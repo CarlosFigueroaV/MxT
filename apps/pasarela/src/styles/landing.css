@@ -24,7 +24,9 @@
 .stat { text-align: center; color: var(--muted); }
 .stat b { display: block; font: 400 italic 52px/1.1 var(--font-serif); color: var(--blue); }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.step .num { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--ink); font-weight: 800; }
+.step .num { width: 36px; height: 36px; margin-bottom: 14px; border-radius: 50%; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); font-weight: 800; box-shadow: inset 0 0 0 2px var(--blue); }
+.step h3 { margin: 0 0 8px; font-size: 20px; }
+.step p { margin: 0; }
 .glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0 56px; }
 .foot { color: var(--muted); font-size: 14px; padding: 32px 0; border-top: 1px solid var(--surface-2); }
 @media (max-width: 760px) {
