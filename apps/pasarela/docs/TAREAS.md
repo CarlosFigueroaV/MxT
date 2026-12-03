@@ -52,6 +52,6 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
 | T27 | Accesibilidad: `aria-live`, foco visible, `prefers-reduced-motion` | libre | [ ] |
-| T28 | CI: job de Node que corre `npm ci`, `npm test` y `npm run build` en `apps/pasarela` | libre | [ ] |
+| T28 | CI: job de Node que corre `npm ci`, `npm test` y `npm run build` en `apps/pasarela`. Ojo: subir cambios a `.github/workflows/` exige un token con el permiso `workflow` (`gh auth refresh -s workflow`) | libre | [ ] |
 | T29 | Publicar el build (GitHub Pages o Vercel) y poner el enlace en este README | libre | [ ] |
 | T30 | Guion de demo de 1 minuto para la presentación | libre | [ ] |
