@@ -36,7 +36,7 @@ export function inicio(): HTMLElement {
       h("div", { class: "steps" },
         h("div", { class: "card step" }, h("div", { class: "num" }, "1"), h("h3", {}, "Abre el enlace de la fundación"), h("p", { class: "muted" }, "Te lo comparten por WhatsApp o lo escaneas con la cámara del celular.")),
         h("div", { class: "card step" }, h("div", { class: "num" }, "2"), h("h3", {}, "Elige cuánto donar"), h("p", { class: "muted" }, "En pesos, como siempre. Tu cuenta se crea sola en un clic.")),
-        h("div", { class: "card step" }, h("div", { class: "num" }, "3"), h("h3", {}, "Tu donación queda registrada"), h("p", { class: "muted" }, "En segundos llega a la fundación y queda en Truway, donde cualquiera puede verificarla.")))),
+        h("div", { class: "card step" }, h("div", { class: "num" }, "3"), h("h3", {}, "Tu donación queda registrada"), h("p", { class: "muted" }, "En segundos llega a la fundación y ", h("strong", {}, "queda registrada en Truway"), ", donde cualquiera puede verificarla.")))),
     h("section", {},
       h("h2", {}, "Palabras nuevas, explicadas"),
       h("div", { class: "glossary" },
