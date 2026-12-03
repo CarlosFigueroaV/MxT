@@ -3,8 +3,8 @@
 .logo { font-weight: 800; font-size: 26px; letter-spacing: -0.05em; color: var(--ink); }
 .logo b { color: var(--blue); font-weight: 800; }
 .hero { display: grid; gap: 56px; justify-items: center; text-align: center; padding: 88px 0 48px; }
-.hero h1 { font-size: clamp(36px, 6vw, 60px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; }
-.hero h1 em { font-style: normal; color: var(--lime); }
+.hero h1 { font-size: clamp(38px, 6.4vw, 68px); line-height: 1.04; letter-spacing: -0.04em; margin: 0 0 20px; text-wrap: balance; }
+.hero h1 em { display: block; margin-top: 4px; font-size: 1.08em; line-height: 1.08; color: var(--blue); }
 .hero > div:first-child { max-width: 860px; margin-inline: auto; }
 .hero p { font-size: 19px; color: var(--muted); max-width: 620px; margin: 0 auto; text-wrap: balance; }
 .hero p strong { color: var(--ink); }
