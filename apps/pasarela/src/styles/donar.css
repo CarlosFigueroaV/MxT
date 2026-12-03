@@ -4,8 +4,8 @@
 .picker-head { display: flex; align-items: center; justify-content: space-between; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .chip { min-height: 48px; padding: 0 18px; border-radius: var(--pill); border: 2px solid var(--surface-2); background: var(--surface); color: var(--text); font: 700 16px var(--font); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-.chip small { font-size: 11px; color: var(--ink); background: var(--lime); border-radius: var(--pill); padding: 2px 8px; }
-.chip[aria-pressed="true"] { border-color: var(--lime); background: rgb(198 244 50 / 0.12); }
+.chip small { font-size: 11px; color: var(--on-primary); background: var(--blue); border-radius: var(--pill); padding: 2px 8px; }
+.chip[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
 .asset-card { display: grid; gap: 4px; }
 .asset-card:disabled { opacity: 0.5; cursor: not-allowed; }
 .asset-dot { width: 22px; height: 22px; border-radius: 50%; }
