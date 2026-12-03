@@ -86,3 +86,19 @@ export async function fundDonation(wallet: Wallet, treasury: string, campaign: s
   }
   throw new Error("La red está tardando en confirmar. Revisa el panel de la fundación en un minuto.");
 }
+
+/** Cuenta cualquiera para simular lecturas: simular no firma ni cobra. */
+const READER = "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH";
+
+/** Total donado a la campaña por la pasarela, en stroops: `funds(project, source)` del contrato. */
+export async function campaignTotal(treasury: string, campaign: string): Promise<bigint> {
+  const rpcServer = sorobanRpc();
+  const call = new Contract(treasury).call("funds", nativeToScVal(await projectId(campaign)), nativeToScVal(await sourceId()));
+  const tx = new TransactionBuilder(await rpcServer.getAccount(READER), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
+    .addOperation(call)
+    .setTimeout(30)
+    .build();
+  const sim = await rpcServer.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error("No pudimos leer el total de la campaña.");
+  return BigInt(scValToNative(sim.result.retval));
+}
