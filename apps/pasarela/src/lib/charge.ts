@@ -17,6 +17,13 @@ export interface Charge {
   merchant: string;
   /** Concepto ("2 cafés"). */
   title: string;
+  /**
+   * Tesorería Truway (budget-treasury, C...) de la fundación. Si está, la donación se hace con
+   * `fund()` y queda registrada en Truway; si no, es un pago directo a `to`.
+   */
+  treasury?: string;
+  /** Campaña dentro de la tesorería (se guarda como SHA-256). Por defecto, el código del cobro. */
+  campaign?: string;
 }
 
 const MEMO_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -69,6 +76,12 @@ export function decodeCharge(data: string): Charge {
   if (typeof raw.memo !== "string" || !/^MxT-[A-Z0-9]{6}$/.test(raw.memo)) {
     throw new Error("El código del cobro no es válido.");
   }
+  if (raw.treasury !== undefined && (typeof raw.treasury !== "string" || !StrKey.isValidContract(raw.treasury))) {
+    throw new Error("La tesorería de la fundación no es válida.");
+  }
+  if (raw.campaign !== undefined && (typeof raw.campaign !== "string" || !/^[A-Za-z0-9-]{1,40}$/.test(raw.campaign))) {
+    throw new Error("La campaña del enlace no es válida.");
+  }
   return {
     v: 1,
     to: raw.to,
@@ -77,6 +90,7 @@ export function decodeCharge(data: string): Charge {
     memo: raw.memo,
     merchant: clip(raw.merchant, 40) || "Comercio",
     title: clip(raw.title, 60),
+    ...(raw.treasury ? { treasury: raw.treasury as string, campaign: (raw.campaign as string | undefined) ?? raw.memo } : {}),
   };
 }
 
