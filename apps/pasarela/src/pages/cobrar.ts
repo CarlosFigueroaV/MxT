@@ -149,7 +149,7 @@ function shareStep(root: HTMLElement, charge: Charge): void {
       window.prompt("Copia el enlace de donación:", link);
     }
   });
-  const panelHref = `#/panel/${charge.treasury}/${charge.campaign}`;
+  const panelHref = `#/panel/${charge.treasury}/${charge.campaign}${charge.goal ? `/${charge.goal}` : ""}`;
   mount(
     root,
     h("p", { class: "muted" }, charge.title || "Campaña"),
@@ -161,6 +161,6 @@ function shareStep(root: HTMLElement, charge: Charge): void {
     h("a", { class: "btn btn-ghost", href: `https://wa.me/?text=${encodeURIComponent(link)}`, target: "_blank", rel: "noopener", style: "display:grid;place-items:center;text-decoration:none" }, "Enviar por WhatsApp"),
     h("a", { class: "btn btn-ghost", href: panelHref, style: "display:grid;place-items:center;text-decoration:none" }, "Abrir el panel público de la campaña"),
     h("p", { class: "muted", style: "text-align:center" }, "Cada donación llega a la tesorería Truway de tu fundación y aparece aquí en segundos."),
-    campaignLive(charge.treasury!, charge.campaign!),
+    campaignLive(charge.treasury!, charge.campaign!, charge.goal),
   );
 }
