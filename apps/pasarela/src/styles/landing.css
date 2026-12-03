@@ -32,6 +32,9 @@
 .glossary .card p { margin: 0; }
 .foot { color: var(--muted); font-size: 14px; text-align: center; padding: 32px 0; border-top: 1px solid var(--line); }
 .wrap > section { margin-bottom: 104px; }
+[data-reveal]:not(.in) { opacity: 0; }
+[data-reveal].in { animation: rise 700ms var(--ease) backwards; animation-delay: var(--d, 0ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 section > h2 { margin: 0 0 8px; text-align: center; font-size: clamp(30px, 4.4vw, 44px); }
 section > h2 em { color: var(--blue); }
 .steps, .glossary { margin-top: 28px; }
