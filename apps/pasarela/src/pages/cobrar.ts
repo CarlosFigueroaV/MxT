@@ -1,6 +1,7 @@
 import { toCanvas } from "qrcode";
 import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, roundStroops, toStroops } from "../lib/amounts";
 import { chargeLink, newMemo, type Charge } from "../lib/charge";
+import { publicBase } from "../lib/public-url";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
 import { campaignLive } from "../ui/campaign-live";
@@ -97,7 +98,7 @@ function amountStep(root: HTMLElement, account: string): void {
 }
 
 function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
-  const link = chargeLink(charge, location.href);
+  const link = chargeLink(charge, publicBase());
   const canvas = h("canvas", { "aria-label": "Código QR del cobro" });
   void toCanvas(canvas, link, { width: 260, margin: 1 });
   const copy = h("button", { class: "btn btn-ghost" }, "Copiar enlace");
