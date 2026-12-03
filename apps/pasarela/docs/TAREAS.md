@@ -28,7 +28,7 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | T11 | `lib/payments.ts`: `payment` o `pathPaymentStrictReceive` con memo; mapa de errores de Horizon a frases claras | Carlos | [x] |
 | T12 | `lib/listener.ts`: stream de `payments().forAccount(comercio).cursor('now')`, comparar memo y monto | Carlos | [x] |
 | T13 | `wallet/demo.ts`: cuenta de prueba (Keypair + Friendbot + trustline USDC; el cliente cambia 100 XLM a USDC con `pathPaymentStrictSend`) | Carlos | [x] |
-| T14 | `wallet/freighter.ts`: conectar Freighter (`@stellar/freighter-api` 6), exigir red TESTNET y firmar | Santiago | [ ] |
+| T14 | `wallet/freighter.ts`: conectar Freighter (`@stellar/freighter-api` 6), exigir red TESTNET y firmar | Santiago | [x] |
 
 ## Pantallas
 
