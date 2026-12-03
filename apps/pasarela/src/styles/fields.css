@@ -1,0 +1,4 @@
+/* Campos grandes y táctiles. */
+.field { width: 100%; min-height: 56px; padding: 0 18px; border-radius: 16px; border: 2px solid var(--surface-2); background: var(--surface); color: var(--text); font: 600 18px var(--font); }
+.field.amount { font-size: 44px; font-weight: 800; }
+.field:focus { border-color: var(--lime); outline: none; }
