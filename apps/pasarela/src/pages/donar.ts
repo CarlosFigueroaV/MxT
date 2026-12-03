@@ -179,13 +179,18 @@ export function donar(encoded: string): HTMLElement {
       renderSteps(status, steps, steps.length);
       picker.stop();
       celebrate();
+      // La barra arranca en lo que había y avanza con esta donación.
+      const after = goalBar();
+      after.update(goalProgress(reg.total - toStroops(donation.amount), rate, charge.goal));
+      window.setTimeout(() => after.update(goalProgress(reg.total, rate, charge.goal)), 300);
       mount(
         root,
         h("div", { class: "success", "aria-live": "polite" },
           h("div", { class: "check" }, "✓"),
           h("h1", {}, `¡Gracias por donar ${label}!`),
           h("p", {}, `Tu donación quedó registrada en Truway: ${formatStroops(toStroops(donation.amount))} dólares digitales para ${charge.merchant}.`),
-          h("p", { class: "muted" }, `La campaña ya suma ${formatStroops(reg.total)} dólares digitales · confirmado en ${seconds(reg.elapsedMs)} s`),
+          h("div", { class: "card", style: "text-align:left" }, after.el),
+          h("p", { class: "muted" }, `Confirmado por la red en ${seconds(reg.elapsedMs)} s`),
           h("a", { href: NETWORK.explorerTx(reg.hash), target: "_blank", rel: "noopener" }, "Ver el registro público en Stellar"),
           h("a", { class: "btn btn-ghost", href: `#/panel/${donation.treasury}/${donation.campaign ?? donation.memo}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver todas las donaciones de la campaña")),
       );
