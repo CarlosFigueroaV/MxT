@@ -1,0 +1,14 @@
+/* Panel de la campaña: total en pesos y donaciones en vivo desde Truway. */
+.campaign-live { display: grid; gap: 14px; }
+.campaign-live h2 { margin: 8px 0 0; font-size: 20px; }
+.total-card { display: grid; gap: 4px; }
+.total-card p { margin: 0; }
+.count-pill { justify-self: start; margin-top: 6px; padding: 4px 12px; border-radius: var(--pill); background: var(--surface-2); font-weight: 700; font-size: 14px; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.feed-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
+.feed-item a { font-weight: 700; }
+.feed-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: var(--ink); }
+.feed-item.new { animation: arrive 900ms var(--ease); }
+.feed-empty { padding: 16px; text-align: center; }
+.contract-note { font-size: 13px; color: var(--muted); text-align: center; }
+@keyframes arrive { from { transform: translateY(-12px) scale(0.97); opacity: 0; box-shadow: 0 0 0 4px var(--lime); } to { transform: none; opacity: 1; } }
