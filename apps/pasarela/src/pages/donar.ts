@@ -2,8 +2,9 @@ import { formatStroops, toStroops } from "../lib/amounts";
 import { decodeCharge, type Charge } from "../lib/charge";
 import { friendlyError } from "../lib/errors";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
-import { pay } from "../lib/payments";
+import { convertToUsdc, pay } from "../lib/payments";
 import { quote, type Quote } from "../lib/quotes";
+import { fundDonation } from "../lib/truway";
 import { amountPicker } from "../ui/amount-picker";
 import { assetPicker } from "../ui/asset-picker";
 import { celebrate } from "../ui/celebrate";
@@ -97,6 +98,7 @@ export function donar(encoded: string): HTMLElement {
     btn.disabled = true;
     const donation: Charge = { ...charge, amount: destAmount };
     const chosen = current;
+    if (charge.treasury) return donateToTruway(donation, chosen);
     const steps = [
       ...(wallet ? [] : ["Creando tu cuenta de prueba (gratis)"]),
       "Preparando tu donación",
@@ -131,6 +133,52 @@ export function donar(encoded: string): HTMLElement {
       refreshButton();
     }
   });
+
+  /**
+   * Donación registrada en Truway: si se dona en lumens, primero se convierten a dólares
+   * digitales en la cuenta de quien dona; luego `fund()` los deposita en la tesorería de la
+   * fundación y el contrato emite el evento público `project_funded`.
+   */
+  async function donateToTruway(donation: Charge, chosen: Quote): Promise<void> {
+    const converts = chosen.send !== "USDC";
+    const steps = [
+      ...(wallet ? [] : ["Creando tu cuenta de prueba (gratis)"]),
+      ...(converts ? ["Convirtiendo tus lumens a dólares digitales"] : []),
+      "Registrando tu donación en Truway",
+      "Confirmado",
+    ];
+    const show = (step: string) => renderSteps(status, steps, steps.indexOf(step));
+    try {
+      if (!wallet) {
+        show(steps[0]);
+        wallet = await createDemo("pagar", () => undefined);
+      }
+      if (converts) {
+        show("Convirtiendo tus lumens a dólares digitales");
+        const fresh = (await quote(chosen.send, "USDC", donation.amount)) ?? chosen;
+        await convertToUsdc(fresh, wallet, donation.amount, donation.memo);
+      }
+      show("Registrando tu donación en Truway");
+      const reg = await fundDonation(wallet, donation.treasury!, donation.campaign ?? donation.memo, donation.amount);
+      renderSteps(status, steps, steps.length);
+      picker.stop();
+      celebrate();
+      mount(
+        root,
+        h("div", { class: "success", "aria-live": "polite" },
+          h("div", { class: "check" }, "✓"),
+          h("h1", {}, `¡Gracias por donar ${label}!`),
+          h("p", {}, `Tu donación quedó registrada en Truway: ${formatStroops(toStroops(donation.amount))} dólares digitales para ${charge.merchant}.`),
+          h("p", { class: "muted" }, `La campaña ya suma ${formatStroops(reg.total)} dólares digitales · confirmado en ${seconds(reg.elapsedMs)} s`),
+          h("a", { href: NETWORK.explorerTx(reg.hash), target: "_blank", rel: "noopener" }, "Ver el registro público en Stellar"),
+          h("a", { class: "btn btn-ghost", href: `#/panel/${donation.treasury}/${donation.campaign ?? donation.memo}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver todas las donaciones de la campaña")),
+      );
+    } catch (e) {
+      const known = e instanceof Error && !("response" in e) ? e.message : friendlyError(e);
+      status.replaceChildren(h("p", { style: "color:var(--coral)" }, known));
+      refreshButton();
+    }
+  }
 
   mount(
     root,
