@@ -11,7 +11,7 @@ const STEPS: [DemoStep, string][] = [
   ["crear", "Creando tu cuenta"],
   ["fondear", "Recibiendo saldo de prueba (gratis)"],
   ["activar", "Activando dólares digitales"],
-  ["listo", "¡Lista para cobrar!"],
+  ["listo", "¡Lista para recibir donaciones!"],
 ];
 
 /** Cobrar en 3 pasos: cuenta → monto en pesos → QR y aviso en vivo. */
@@ -47,7 +47,7 @@ function accountStep(root: HTMLElement): void {
   mount(
     root,
     h("a", { href: "#/", class: "muted" }, "← Volver"),
-    h("h1", {}, "¿Dónde recibes el dinero?"),
+    h("h1", {}, "¿Dónde recibe las donaciones tu fundación?"),
     h("p", { class: "muted" }, "Creamos una cuenta de prueba para ti en unos 10 segundos. No tienes que instalar nada."),
     btn,
     list,
@@ -57,8 +57,8 @@ function accountStep(root: HTMLElement): void {
 function amountStep(root: HTMLElement, account: string): void {
   const amount = h("input", { class: "field amount", inputmode: "numeric", placeholder: "$0", "aria-label": "Monto en pesos" });
   const usd = h("p", { class: "muted", "aria-live": "polite" }, "Escribe el monto en pesos colombianos");
-  const name = h("input", { class: "field", value: "Mi negocio", maxlength: "40", "aria-label": "Nombre de tu negocio" });
-  const title = h("input", { class: "field", placeholder: "¿Qué cobras? (ej. 2 cafés)", maxlength: "60", "aria-label": "Concepto" });
+  const name = h("input", { class: "field", value: "Mi fundación", maxlength: "40", "aria-label": "Nombre de la fundación" });
+  const title = h("input", { class: "field", placeholder: "Causa (ej. Útiles escolares 2027)", maxlength: "60", "aria-label": "Concepto" });
   let rate = "3440";
   const usdc = () => {
     const cop = parseUserAmount(amount.value, 0);
@@ -73,14 +73,14 @@ function amountStep(root: HTMLElement, account: string): void {
     update();
   });
   amount.addEventListener("input", update);
-  const go = h("button", { class: "btn btn-primary" }, "Crear cobro");
+  const go = h("button", { class: "btn btn-primary" }, "Crear enlace de donación");
   go.addEventListener("click", () => {
     const v = usdc();
     if (!v) return amount.focus();
     const charge: Charge = { v: 1, to: account, asset: "USDC", amount: fromStroops(v), memo: newMemo(), merchant: name.value, title: title.value };
     shareStep(root, charge, amount.value);
   });
-  mount(root, h("a", { href: "#/", class: "muted" }, "← Volver"), h("h1", {}, "¿Cuánto cobras?"), amount, usd, name, title, go);
+  mount(root, h("a", { href: "#/", class: "muted" }, "← Volver"), h("h1", {}, "¿Cuánto quieres pedir por donación?"), amount, usd, name, title, go);
   amount.focus();
 }
 
@@ -96,7 +96,7 @@ function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
       root,
       h("div", { class: "success", "aria-live": "polite" },
         h("div", { class: "check" }, "✓"),
-        h("h1", {}, "¡Pago recibido!"),
+        h("h1", {}, "¡Donación recibida!"),
         h("p", {}, `${formatStroops(toStroops(r.amount))} dólares digitales ya están en tu cuenta`),
         h("a", { href: NETWORK.explorerTx(r.hash), target: "_blank", rel: "noopener" }, "Ver el comprobante público en Stellar")),
     );
@@ -107,9 +107,9 @@ function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
     h("div", { class: "amount" }, `$${copText}`),
     h("p", { class: "muted" }, `≈ ${formatStroops(toStroops(charge.amount))} dólares digitales · código ${charge.memo}`),
     h("div", { class: "card", style: "display:grid;place-items:center;background:#fff" }, canvas),
-    h("p", { class: "muted", style: "text-align:center" }, "Tu cliente lo escanea con la cámara del celular"),
+    h("p", { class: "muted", style: "text-align:center" }, "Quien dona lo escanea con la cámara del celular"),
     copy,
     h("a", { class: "btn btn-ghost", href: `https://wa.me/?text=${encodeURIComponent(link)}`, target: "_blank", rel: "noopener", style: "display:grid;place-items:center;text-decoration:none" }, "Enviar por WhatsApp"),
-    h("div", { class: "status-row active", "aria-live": "polite" }, "● Esperando el pago…"),
+    h("div", { class: "status-row active", "aria-live": "polite" }, "● Esperando donaciones…"),
   );
 }
