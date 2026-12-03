@@ -1,0 +1,25 @@
+import "./styles/base.css";
+import "./styles/landing.css";
+import { inicio } from "./pages/inicio";
+import { h, mount } from "./ui/dom";
+
+const app = document.getElementById("app")!;
+
+/** Pantalla pendiente: Santiago y Carlos las van sumando (docs/TAREAS.md). */
+const pronto = (titulo: string) =>
+  h("main", { class: "wrap" },
+    h("a", { href: "#/", class: "muted" }, "← Volver"),
+    h("div", { class: "card", style: "margin-top:24px" }, h("h1", {}, titulo), h("p", { class: "muted" }, "Estamos construyendo esta pantalla.")));
+
+// Rutas por hash: funcionan en cualquier hosting estático, sin servidor.
+function render(): void {
+  const [, route = ""] = location.hash.split("/");
+  if (route === "cobrar") mount(app, pronto("Crear un cobro"));
+  else if (route === "pagar") mount(app, pronto("Pagar"));
+  else if (route === "recibo") mount(app, pronto("Comprobante"));
+  else mount(app, inicio());
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", render);
+render();
