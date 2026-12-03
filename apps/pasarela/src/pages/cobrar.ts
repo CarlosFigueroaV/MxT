@@ -1,6 +1,7 @@
 import { toCanvas } from "qrcode";
 import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, roundStroops, toStroops } from "../lib/amounts";
 import { chargeLink, newMemo, type Charge } from "../lib/charge";
+import { isValidGoal } from "../lib/goal";
 import { publicBase } from "../lib/public-url";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
@@ -15,7 +16,7 @@ const STEPS: [DemoStep, string][] = [
   ["listo", "¡Lista para recibir donaciones!"],
 ];
 
-/** Cobrar en 3 pasos: cuenta → monto en pesos → QR y aviso en vivo. */
+/** Cobrar en 3 pasos: cuenta → campaña (meta o sin límite) → QR y donaciones en vivo. */
 export function cobrar(): HTMLElement {
   const root = h("main", { class: "checkout" });
   const wallet = restoreDemo("cobrar");
@@ -55,49 +56,86 @@ function accountStep(root: HTMLElement): void {
   );
 }
 
+/** Monto de referencia del enlace: quien dona elige libre, pero el enlace siempre lleva uno. */
+const REFERENCE_PESOS = 50_000n;
+
+/**
+ * Tu campaña: nombre, causa y meta en pesos, o "Sin límite". Quien dona elige su propio monto;
+ * la meta solo sirve para mostrar cuánto falta.
+ */
 function amountStep(root: HTMLElement, account: string): void {
-  const amount = h("input", { class: "field amount", inputmode: "numeric", placeholder: "$0", "aria-label": "Monto en pesos" });
-  const usd = h("p", { class: "muted", "aria-live": "polite" }, "Escribe el monto en pesos colombianos");
+  let unlimited = false;
+  const withGoal = h("button", { class: "chip", type: "button", "aria-pressed": "true" }, "Con meta");
+  const noLimit = h("button", { class: "chip", type: "button", "aria-pressed": "false" }, "Sin límite");
+  const goal = h("input", { class: "field amount", inputmode: "numeric", placeholder: "$0", "aria-label": "Meta en pesos" });
+  const hint = h("p", { class: "muted", "aria-live": "polite" }, "¿Cuánto quieres recaudar en total? Escríbelo en pesos.");
   const name = h("input", { class: "field", value: "Mi fundación", maxlength: "40", "aria-label": "Nombre de la fundación" });
-  const title = h("input", { class: "field", placeholder: "Causa (ej. Útiles escolares 2027)", maxlength: "60", "aria-label": "Concepto" });
+  const title = h("input", { class: "field", placeholder: "Causa (ej. Útiles escolares 2027)", maxlength: "60", "aria-label": "Causa" });
   let rate = "3440";
-  const usdc = () => {
-    const cop = parseUserAmount(amount.value, 0);
-    return cop ? roundStroops(mulDiv(cop, STROOPS_PER_UNIT, toStroops(rate)), 2, true) : null;
+  const goalPesos = () => {
+    const cop = parseUserAmount(goal.value, 0);
+    const pesos = cop ? String(cop / STROOPS_PER_UNIT) : "";
+    return isValidGoal(pesos) ? pesos : null;
   };
   const update = () => {
-    const v = usdc();
-    usd.textContent = v ? `Recibirás ≈ ${formatStroops(v)} dólares digitales (USDC)` : "Escribe el monto en pesos colombianos";
+    goal.hidden = unlimited;
+    withGoal.setAttribute("aria-pressed", String(!unlimited));
+    noLimit.setAttribute("aria-pressed", String(unlimited));
+    const g = goalPesos();
+    hint.textContent = unlimited
+      ? "Sin límite: la campaña recibe donaciones sin una cifra final."
+      : g
+        ? `Meta: $${formatStroops(BigInt(g) * STROOPS_PER_UNIT, 0)}. Cada quien dona lo que quiera.`
+        : "¿Cuánto quieres recaudar en total? Escríbelo en pesos.";
   };
-  void copPerUsd().then((r) => {
-    rate = r.copPerUsd;
+  withGoal.addEventListener("click", () => {
+    unlimited = false;
+    update();
+    goal.focus();
+  });
+  noLimit.addEventListener("click", () => {
+    unlimited = true;
     update();
   });
-  amount.addEventListener("input", update);
+  void copPerUsd().then((r) => (rate = r.copPerUsd));
+  goal.addEventListener("input", update);
   const go = h("button", { class: "btn btn-primary" }, "Crear enlace de donación");
   go.addEventListener("click", () => {
-    const v = usdc();
-    if (!v) return amount.focus();
+    const g = goalPesos();
+    if (!unlimited && !g) return goal.focus();
     const memo = newMemo();
+    const reference = roundStroops(mulDiv(REFERENCE_PESOS * STROOPS_PER_UNIT, STROOPS_PER_UNIT, toStroops(rate)), 2, true);
     // Cada enlace es una campaña en la tesorería Truway: así cada donación queda registrada.
     const charge: Charge = {
       v: 1,
       to: account,
       asset: "USDC",
-      amount: fromStroops(v),
+      amount: fromStroops(reference),
       memo,
       merchant: name.value,
       title: title.value,
       treasury: TRUWAY.demoTreasury,
       campaign: memo,
+      ...(unlimited || !g ? {} : { goal: g }),
     };
-    shareStep(root, charge, amount.value);
+    shareStep(root, charge);
   });
-  mount(root, h("a", { href: "#/", class: "muted" }, "← Volver"), h("h1", {}, "¿Cuánto quieres pedir por donación?"), amount, usd, name, title, go);
-  amount.focus();
+  mount(
+    root,
+    h("a", { href: "#/", class: "muted" }, "← Volver"),
+    h("h1", {}, "Tu campaña"),
+    name,
+    title,
+    h("h2", {}, "¿Tiene una meta?"),
+    h("div", { class: "chips", role: "group", "aria-label": "Meta de la campaña" }, withGoal, noLimit),
+    goal,
+    hint,
+    go,
+  );
+  goal.focus();
 }
 
-function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
+function shareStep(root: HTMLElement, charge: Charge): void {
   const link = chargeLink(charge, publicBase());
   const canvas = h("canvas", { "aria-label": "Código QR del cobro" });
   void toCanvas(canvas, link, { width: 260, margin: 1 });
@@ -114,9 +152,9 @@ function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
   const panelHref = `#/panel/${charge.treasury}/${charge.campaign}`;
   mount(
     root,
-    h("p", { class: "muted" }, charge.title || "Cobro"),
-    h("div", { class: "amount" }, `$${copText}`),
-    h("p", { class: "muted" }, `≈ ${formatStroops(toStroops(charge.amount))} dólares digitales · código ${charge.memo}`),
+    h("p", { class: "muted" }, charge.title || "Campaña"),
+    h("div", { class: "amount" }, charge.goal ? `Meta $${formatStroops(BigInt(charge.goal) * STROOPS_PER_UNIT, 0)}` : "Sin límite"),
+    h("p", { class: "muted" }, `Cada quien dona lo que quiera · código ${charge.memo}`),
     h("div", { class: "card", style: "display:grid;place-items:center;background:#fff" }, canvas),
     h("p", { class: "muted", style: "text-align:center" }, "Quien dona lo escanea con la cámara del celular"),
     copy,
