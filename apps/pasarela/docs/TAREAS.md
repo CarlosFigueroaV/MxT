@@ -12,18 +12,18 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 |---|---|---|---|
 | T1 | Esqueleto Vite + TypeScript | Carlos | [x] |
 | T2 | README, guía de UX y este tablero | Carlos | [x] |
-| T3 | `lib/amounts.ts`: montos en stroops con BigInt, formato es-CO, + pruebas | Carlos | [ ] |
-| T4 | `lib/network.ts`: testnet, Horizon, activos XLM y USDC | Carlos | [ ] |
-| T5 | `lib/charge.ts`: tipo `Charge`, memo `MxT-XXXXXX`, codificar/decodificar enlace, + pruebas | Carlos | [ ] |
-| T6 | `lib/sep7.ts`: URI `web+stellar:pay`, + pruebas | Carlos | [ ] |
-| T7 | `styles/tokens.css` y `styles/base.css` según la guía de UX | Carlos | [ ] |
+| T3 | `lib/amounts.ts`: montos en stroops con BigInt, formato es-CO, + pruebas | Carlos | [x] |
+| T4 | `lib/network.ts`: testnet, Horizon, activos XLM y USDC | Carlos | [x] |
+| T5 | `lib/charge.ts`: tipo `Charge`, memo `MxT-XXXXXX`, codificar/decodificar enlace, + pruebas | Carlos | [x] |
+| T6 | `lib/sep7.ts`: URI `web+stellar:pay`, + pruebas | Carlos | [x] |
+| T7 | `styles/tokens.css` y `styles/base.css` según la guía de UX | Carlos | [x] |
 | T8 | `index.html` y `src/main.ts` con enrutador por hash (`#/`, `#/cobrar`, `#/pagar/<cobro>`, `#/recibo/<hash>`) | libre | [ ] |
 
 ## Lógica de red
 
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
-| T9 | `lib/rates.ts`: tasa COP/USD de `open.er-api.com`, caché 10 min, respaldo marcado "estimada" | libre | [ ] |
+| T9 | `lib/rates.ts`: tasa COP/USD de `open.er-api.com`, caché 10 min, respaldo marcado "estimada" | Carlos | [x] |
 | T10 | `lib/quotes.ts`: cotizar con `server.strictReceivePaths`; `sendMax` = cotización + 1 % | libre | [ ] |
 | T11 | `lib/payments.ts`: `payment` o `pathPaymentStrictReceive` con memo; mapa de errores de Horizon a frases claras | libre | [ ] |
 | T12 | `lib/listener.ts`: stream de `payments().forAccount(comercio).cursor('now')`, comparar memo y monto | libre | [ ] |
