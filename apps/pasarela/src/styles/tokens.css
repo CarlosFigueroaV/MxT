@@ -1,25 +1,37 @@
-/* Tokens visuales de MxT Pay (ver docs/GUIA-UX.md). */
+/* Tokens visuales de MxT Pay, con la identidad clara de Truway (docs/GUIA-UX.md). */
 :root {
-  --ink: #0b1020;
-  --surface: #141a2e;
-  --surface-2: #1d2540;
-  --text: #f4f6fb;
-  --muted: #9aa3bd;
-  --lime: #c6f432;
-  --blue: #4c7dff;
-  --green: #2fd67b;
-  --coral: #ff6b5b;
-  --amber: #ffb547;
-  --radius: 20px;
+  /* Superficies y texto */
+  --bg: #f4f7ff;
+  --ink: #111318;
+  --surface: rgb(255 255 255 / 0.86);
+  --surface-2: #eaf0ff;
+  --text: #111318;
+  --muted: #5b6275;
+  --line: #d9e0f5;
+
+  /* Marca: azul Truway y navy; --lime queda como alias del acento para no romper estilos viejos */
+  --blue: #1e42d8;
+  --blue-strong: #1735b0;
+  --blue-soft: #e8edff;
+  --navy: #06154d;
+  --lime: var(--blue);
+  --on-primary: #ffffff;
+
+  /* Estados, con contraste suficiente sobre fondo claro */
+  --green: #0f9d58;
+  --green-soft: #e3f6ec;
+  --coral: #d93a2b;
+  --amber: #8a5a00;
+  --amber-soft: #fff1d6;
+
+  /* Forma y movimiento */
+  --radius: 28px;
+  --radius-sm: 16px;
   --pill: 999px;
   --space: 8px;
-  --shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+  --shadow: 0 12px 40px rgb(30 66 216 / 0.1), 0 2px 8px rgb(17 19 24 / 0.04);
+  --shadow-lift: 0 18px 50px rgb(30 66 216 / 0.18), 0 4px 12px rgb(17 19 24 / 0.06);
   --font: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --navy: #06154d;
-  --blue-soft: #e8edff;
-  --line: #d9e0f5;
-  --on-primary: #ffffff;
-  --radius-sm: 16px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
