@@ -10,7 +10,6 @@ abre el enlace, crea su cuenta de prueba en un clic (sin instalar nada) y dona c
 (XLM o USDC): Stellar convierte la moneda en el mismo pago (*path payment*). Cada donación se
 registra en Truway llamando a `fund(from, project, source, amount)` de la tesorería de la
 fundación, que emite el evento público `project_funded`.
-la red Stellar convierte la moneda en el mismo pago (*path payment*).
 
 > **Solo red de pruebas (testnet).** El dinero es de prueba y no vale nada real.
 
