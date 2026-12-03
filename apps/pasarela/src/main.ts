@@ -1,5 +1,8 @@
 import "./styles/base.css";
 import "./styles/landing.css";
+import "./styles/checkout.css";
+import "./styles/fields.css";
+import { cobrar } from "./pages/cobrar";
 import { inicio } from "./pages/inicio";
 import { h, mount } from "./ui/dom";
 
@@ -14,7 +17,7 @@ const pronto = (titulo: string) =>
 // Rutas por hash: funcionan en cualquier hosting estático, sin servidor.
 function render(): void {
   const [, route = ""] = location.hash.split("/");
-  if (route === "cobrar") mount(app, pronto("Crear un cobro"));
+  if (route === "cobrar") mount(app, cobrar());
   else if (route === "pagar") mount(app, pronto("Pagar"));
   else if (route === "recibo") mount(app, pronto("Comprobante"));
   else mount(app, inicio());
