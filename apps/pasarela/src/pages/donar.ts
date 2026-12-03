@@ -192,7 +192,7 @@ export function donar(encoded: string): HTMLElement {
           h("div", { class: "card", style: "text-align:left" }, after.el),
           h("p", { class: "muted" }, `Confirmado por la red en ${seconds(reg.elapsedMs)} s`),
           h("a", { href: NETWORK.explorerTx(reg.hash), target: "_blank", rel: "noopener" }, "Ver el registro público en Stellar"),
-          h("a", { class: "btn btn-ghost", href: `#/panel/${donation.treasury}/${donation.campaign ?? donation.memo}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver todas las donaciones de la campaña")),
+          h("a", { class: "btn btn-ghost", href: `#/panel/${donation.treasury}/${donation.campaign ?? donation.memo}${charge.goal ? `/${charge.goal}` : ""}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver todas las donaciones de la campaña")),
       );
     } catch (e) {
       const known = userMessage(e);
