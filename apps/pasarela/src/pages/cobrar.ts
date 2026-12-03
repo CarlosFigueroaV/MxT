@@ -102,7 +102,15 @@ function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
   const canvas = h("canvas", { "aria-label": "Código QR del cobro" });
   void toCanvas(canvas, link, { width: 260, margin: 1 });
   const copy = h("button", { class: "btn btn-ghost" }, "Copiar enlace");
-  copy.addEventListener("click", () => void navigator.clipboard.writeText(link).then(() => (copy.textContent = "¡Copiado!")));
+  copy.addEventListener("click", async () => {
+    try {
+      // navigator.clipboard solo existe en HTTPS o localhost.
+      await navigator.clipboard.writeText(link);
+      copy.textContent = "¡Copiado!";
+    } catch {
+      window.prompt("Copia el enlace de donación:", link);
+    }
+  });
   const panelHref = `#/panel/${charge.treasury}/${charge.campaign}`;
   mount(
     root,
