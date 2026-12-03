@@ -1,0 +1,57 @@
+# Tablero de tareas de la pasarela
+
+Reglas: toma una tarea libre poniendo tu nombre en **Dueño** (un commit solo para eso), haz un
+commit por cada paso pequeño y marca `[x]` al terminar (otro commit). Si una tarea es grande,
+pártela aquí en subtareas antes de empezar.
+
+Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `libre`
+
+## Base
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T1 | Esqueleto Vite + TypeScript | Carlos | [x] |
+| T2 | README, guía de UX y este tablero | Carlos | [x] |
+| T3 | `lib/amounts.ts`: montos en stroops con BigInt, formato es-CO, + pruebas | Carlos | [ ] |
+| T4 | `lib/network.ts`: testnet, Horizon, activos XLM y USDC | Carlos | [ ] |
+| T5 | `lib/charge.ts`: tipo `Charge`, memo `MxT-XXXXXX`, codificar/decodificar enlace, + pruebas | Carlos | [ ] |
+| T6 | `lib/sep7.ts`: URI `web+stellar:pay`, + pruebas | Carlos | [ ] |
+| T7 | `styles/tokens.css` y `styles/base.css` según la guía de UX | Carlos | [ ] |
+| T8 | `index.html` y `src/main.ts` con enrutador por hash (`#/`, `#/cobrar`, `#/pagar/<cobro>`, `#/recibo/<hash>`) | libre | [ ] |
+
+## Lógica de red
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T9 | `lib/rates.ts`: tasa COP/USD de `open.er-api.com`, caché 10 min, respaldo marcado "estimada" | libre | [ ] |
+| T10 | `lib/quotes.ts`: cotizar con `server.strictReceivePaths`; `sendMax` = cotización + 1 % | libre | [ ] |
+| T11 | `lib/payments.ts`: `payment` o `pathPaymentStrictReceive` con memo; mapa de errores de Horizon a frases claras | libre | [ ] |
+| T12 | `lib/listener.ts`: stream de `payments().forAccount(comercio).cursor('now')`, comparar memo y monto | libre | [ ] |
+| T13 | `wallet/demo.ts`: cuenta de prueba (Keypair + Friendbot + trustline USDC; el cliente cambia 100 XLM a USDC con `pathPaymentStrictSend`) | libre | [ ] |
+| T14 | `wallet/freighter.ts`: conectar Freighter (`@stellar/freighter-api` 6), exigir red TESTNET y firmar | Santiago | [ ] |
+
+## Pantallas
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T15 | `ui/dom.ts` (helper `h()`) e `ui/icons.ts` (SVG propios) | libre | [ ] |
+| T16 | Portada: titular, dos tarjetas grandes (Quiero cobrar / Cómo funciona), banda de datos (~5 s, < $0,01, 24/7) | Santiago | [ ] |
+| T17 | Sección "Cómo funciona" en 3 pasos ilustrados y glosario "Palabras nuevas, explicadas" | Santiago | [ ] |
+| T18 | Cobrar paso 1: crear cuenta de prueba con pasos animados | libre | [ ] |
+| T19 | Cobrar paso 2: teclado de monto en COP/USD, atajos ($10.000, $35.000, $100.000), conversión en vivo | libre | [ ] |
+| T20 | Cobrar paso 3: QR (pestañas "Cámara del celular" / "Billetera Stellar"), copiar enlace, compartir por WhatsApp | libre | [ ] |
+| T21 | Cobrar: panel en vivo "Esperando pago…" → "¡Pago recibido!" con sonido opcional | libre | [ ] |
+| T22 | Pagar: tarjeta del comercio (nombre declarado, concepto, monto grande) y verificación de que su cuenta existe y acepta USDC | Santiago | [ ] |
+| T23 | Pagar: elegir moneda (USDC / XLM) con cotización y anillo de cuenta regresiva de 15 s | Santiago | [ ] |
+| T24 | Pagar: animación de la ruta del dinero (Tú → Conversión en Stellar → Comercio) | Santiago | [ ] |
+| T25 | Pagar: estados en vivo (Confirmando → Enviando → Confirmado en X s) y celebración | libre | [ ] |
+| T26 | Comprobante `#/recibo/<hash>`: leer la transacción de Horizon y mostrarla como voucher, con enlace a stellar.expert | Santiago | [ ] |
+
+## Cierre
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T27 | Accesibilidad: `aria-live`, foco visible, `prefers-reduced-motion` | libre | [ ] |
+| T28 | CI: job de Node que corre `npm ci`, `npm test` y `npm run build` en `apps/pasarela` | libre | [ ] |
+| T29 | Publicar el build (GitHub Pages o Vercel) y poner el enlace en este README | libre | [ ] |
+| T30 | Guion de demo de 1 minuto para la presentación | libre | [ ] |
