@@ -81,7 +81,7 @@ apps/pasarela/
 
 Lee esto completo antes de tu primer cambio.
 
-1. **Antes de empezar:** `git pull`, trabaja en la rama `feat/pasarela-pagos` y abre
+1. **Antes de empezar:** `git pull`, trabaja directo en `main` (en el evento solo cuentan los commits de `main`; sin merges) y abre
    [`docs/TAREAS.md`](docs/TAREAS.md). Toma una tarea libre, cambia su dueño a tu nombre y haz
    commit de ese cambio solo (`docs(pasarela): Santiago toma T12`). Así nadie hace lo mismo dos veces.
 2. **Un commit por cada cosa pequeña.** Un archivo nuevo, un componente, un arreglo, un texto:
