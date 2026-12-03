@@ -1,0 +1,21 @@
+.wrap { max-width: 1080px; margin: 0 auto; padding: 24px; }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.logo { font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.logo b { color: var(--lime); }
+.hero { display: grid; gap: 40px; grid-template-columns: 1.1fr 0.9fr; align-items: center; padding: 64px 0 40px; }
+.hero h1 { font-size: clamp(36px, 6vw, 60px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; }
+.hero h1 em { font-style: normal; color: var(--lime); }
+.hero p { font-size: 19px; color: var(--muted); max-width: 520px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.route { position: relative; display: grid; gap: 14px; }
+.node { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--radius); background: var(--surface); }
+.dot { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--ink); }
+.coin { width: 14px; height: 14px; border-radius: 50%; background: var(--lime); margin: 0 auto; animation: drop 1.6s var(--ease) infinite; }
+@keyframes drop { from { transform: translateY(-10px); opacity: 0; } 50% { opacity: 1; } to { transform: translateY(10px); opacity: 0; } }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 56px; }
+.stat b { display: block; font-size: 34px; color: var(--lime); }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.step .num { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--ink); font-weight: 800; }
+.glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0 56px; }
+.foot { color: var(--muted); font-size: 14px; padding: 32px 0; border-top: 1px solid var(--surface-2); }
+@media (max-width: 760px) { .hero, .stats, .steps { grid-template-columns: 1fr; } }
