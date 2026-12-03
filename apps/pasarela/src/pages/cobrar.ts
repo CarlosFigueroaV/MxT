@@ -1,10 +1,9 @@
 import { toCanvas } from "qrcode";
 import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, roundStroops, toStroops } from "../lib/amounts";
 import { chargeLink, newMemo, type Charge } from "../lib/charge";
-import { watchCharge } from "../lib/listener";
-import { NETWORK } from "../lib/network";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
+import { campaignLive } from "../ui/campaign-live";
 import { h, mount } from "../ui/dom";
 import { createDemo, restoreDemo, type DemoStep } from "../wallet/demo";
 
@@ -103,17 +102,7 @@ function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
   void toCanvas(canvas, link, { width: 260, margin: 1 });
   const copy = h("button", { class: "btn btn-ghost" }, "Copiar enlace");
   copy.addEventListener("click", () => void navigator.clipboard.writeText(link).then(() => (copy.textContent = "¡Copiado!")));
-  const stop = watchCharge(charge, (r) => {
-    stop();
-    mount(
-      root,
-      h("div", { class: "success", "aria-live": "polite" },
-        h("div", { class: "check" }, "✓"),
-        h("h1", {}, "¡Donación recibida!"),
-        h("p", {}, `${formatStroops(toStroops(r.amount))} dólares digitales ya están en tu cuenta`),
-        h("a", { href: NETWORK.explorerTx(r.hash), target: "_blank", rel: "noopener" }, "Ver el comprobante público en Stellar")),
-    );
-  });
+  const panelHref = `#/panel/${charge.treasury}/${charge.campaign}`;
   mount(
     root,
     h("p", { class: "muted" }, charge.title || "Cobro"),
@@ -123,6 +112,8 @@ function shareStep(root: HTMLElement, charge: Charge, copText: string): void {
     h("p", { class: "muted", style: "text-align:center" }, "Quien dona lo escanea con la cámara del celular"),
     copy,
     h("a", { class: "btn btn-ghost", href: `https://wa.me/?text=${encodeURIComponent(link)}`, target: "_blank", rel: "noopener", style: "display:grid;place-items:center;text-decoration:none" }, "Enviar por WhatsApp"),
-    h("div", { class: "status-row active", "aria-live": "polite" }, "● Esperando donaciones…"),
+    h("a", { class: "btn btn-ghost", href: panelHref, style: "display:grid;place-items:center;text-decoration:none" }, "Abrir el panel público de la campaña"),
+    h("p", { class: "muted", style: "text-align:center" }, "Cada donación llega a la tesorería Truway de tu fundación y aparece aquí en segundos."),
+    campaignLive(charge.treasury!, charge.campaign!),
   );
 }
