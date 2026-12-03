@@ -38,6 +38,8 @@
 section > h2 { margin: 0 0 8px; text-align: center; font-size: clamp(30px, 4.4vw, 44px); }
 section > h2 em { color: var(--blue); }
 .steps, .glossary { margin-top: 28px; }
+.node, .step, .glossary .card, .stat { transition: transform 240ms var(--ease), box-shadow 240ms var(--ease); }
+.node:hover, .step:hover, .glossary .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift); }
 @media (max-width: 960px) { .glossary { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) {
   .stats, .steps, .glossary { grid-template-columns: 1fr; }
