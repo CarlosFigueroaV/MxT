@@ -41,7 +41,7 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | T19 | Cobrar paso 2: teclado de monto en COP/USD, atajos ($10.000, $35.000, $100.000), conversión en vivo | Carlos | [x] |
 | T20 | Cobrar paso 3: QR (pestañas "Cámara del celular" / "Billetera Stellar"), copiar enlace, compartir por WhatsApp | Carlos | [x] |
 | T21 | Cobrar: panel en vivo "Esperando pago…" → "¡Pago recibido!" con sonido opcional | Carlos | [x] |
-| T22 | Pagar: tarjeta del comercio (nombre declarado, concepto, monto grande) y verificación de que su cuenta existe y acepta USDC | Santiago | [ ] |
+| T22 | Pagar: tarjeta del comercio (nombre declarado, concepto, monto grande) y verificación de que su cuenta existe y acepta USDC | Santiago | [x] |
 | T23 | Pagar: elegir moneda (USDC / XLM) con cotización y anillo de cuenta regresiva de 15 s | Santiago | [ ] |
 | T24 | Pagar: animación de la ruta del dinero (Tú → Conversión en Stellar → Comercio) | Santiago | [ ] |
 | T25 | Pagar: estados en vivo (Confirmando → Enviando → Confirmado en X s) y celebración | libre | [ ] |
