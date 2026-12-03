@@ -12,7 +12,7 @@ const term = (word: string, meaning: string) =>
 export function inicio(): HTMLElement {
   return h("main", { class: "wrap" },
     h("header", { class: "top" },
-      h("div", { class: "logo" }, "MxT ", h("b", {}, "Pay")),
+      h("div", { class: "logo" }, "Truway ", h("b", {}, "Pay")),
       h("span", { class: "badge-testnet", title: "Igual a la red real, pero el dinero no vale nada" }, "Red de pruebas")),
     h("section", { class: "hero" },
       h("div", {},
