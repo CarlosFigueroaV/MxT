@@ -35,8 +35,9 @@
 section > h2 { margin: 0 0 8px; text-align: center; font-size: clamp(30px, 4.4vw, 44px); }
 section > h2 em { color: var(--blue); }
 .steps, .glossary { margin-top: 28px; }
+@media (max-width: 960px) { .glossary { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) {
-  .stats, .steps { grid-template-columns: 1fr; }
+  .stats, .steps, .glossary { grid-template-columns: 1fr; }
   .route { grid-template-columns: 1fr; }
   .coin { justify-self: center; width: 2px; height: 36px; background: repeating-linear-gradient(180deg, var(--blue) 0 6px, transparent 6px 12px); }
   .coin::after { top: 0; left: -4px; animation-name: travel-y; }
