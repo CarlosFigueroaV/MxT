@@ -36,3 +36,12 @@ export async function pay(charge: Charge, q: Quote, wallet: Wallet): Promise<Pai
   const res = await horizon().submitTransaction(signed);
   return { hash: res.hash, ledger: res.ledger, elapsedMs: performance.now() - started };
 }
+
+/**
+ * Convierte lo necesario para tener `usdcAmount` dólares digitales en la propia cuenta de quien
+ * dona (path payment a sí mismo). Lo usa la donación a Truway, porque `fund()` recibe USDC.
+ */
+export function convertToUsdc(q: Quote, wallet: Wallet, usdcAmount: string, memo: string): Promise<PaidResult> {
+  const self: Charge = { v: 1, to: wallet.publicKey, asset: "USDC", amount: usdcAmount, memo, merchant: "", title: "" };
+  return pay(self, q, wallet);
+}
