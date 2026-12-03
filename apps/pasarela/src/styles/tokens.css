@@ -1,0 +1,19 @@
+/* Tokens visuales de MxT Pay (ver docs/GUIA-UX.md). */
+:root {
+  --ink: #0b1020;
+  --surface: #141a2e;
+  --surface-2: #1d2540;
+  --text: #f4f6fb;
+  --muted: #9aa3bd;
+  --lime: #c6f432;
+  --blue: #4c7dff;
+  --green: #2fd67b;
+  --coral: #ff6b5b;
+  --amber: #ffb547;
+  --radius: 20px;
+  --pill: 999px;
+  --space: 8px;
+  --shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
