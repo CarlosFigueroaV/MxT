@@ -66,7 +66,7 @@ export function donar(encoded: string): HTMLElement {
   });
   const amountEl =
     charge.asset === "USDC"
-      ? amountPicker(charge.amount, (usdc, pesos) => {
+      ? amountPicker(charge.treasury ? null : charge.amount, (usdc, pesos) => {
           destAmount = usdc;
           label = pesos;
           picker.setAmount(usdc);
