@@ -1,0 +1,11 @@
+/* Barra de progreso de la campaña hacia su meta. */
+.goal { display: grid; gap: 8px; }
+.goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.goal-raised { font-size: 22px; font-variant-numeric: tabular-nums; }
+.goal-pct { font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.goal-track { position: relative; height: 14px; border-radius: var(--pill); background: var(--surface-2); overflow: hidden; }
+.goal-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--blue-strong)); transition: width 900ms var(--ease); position: relative; overflow: hidden; }
+.goal-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent); transform: translateX(-100%); animation: shine 2.4s var(--ease) infinite; }
+.goal.reached .goal-fill { background: var(--green); }
+.goal.reached .goal-pct { color: var(--green); }
+@keyframes shine { to { transform: translateX(100%); } }
