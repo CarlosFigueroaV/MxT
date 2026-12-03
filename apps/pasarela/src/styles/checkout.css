@@ -12,5 +12,5 @@
 .status-row.done { color: var(--green); }
 .status-row.active { color: var(--text); }
 .success { text-align: center; animation: pop 400ms var(--ease); }
-.success .check { width: 88px; height: 88px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: var(--ink); font-size: 44px; font-weight: 800; }
+.success .check { width: 88px; height: 88px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: var(--on-primary); font-size: 44px; font-weight: 800; box-shadow: 0 14px 34px rgb(15 157 88 / 0.35); }
 @keyframes pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
