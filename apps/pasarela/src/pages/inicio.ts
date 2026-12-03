@@ -24,7 +24,7 @@ export function inicio(): HTMLElement {
         h("h1", {}, "Dona en segundos,", h("em", {}, "aunque nunca hayas usado una billetera.")),
         h("p", {}, "La fundación comparte un enlace o un QR. Tú eliges cuánto donar en pesos y confirmas. El dinero llega a la cuenta de la fundación y cada donación ", h("strong", {}, "queda registrada en Truway"), ", a la vista de todos."),
         h("div", { class: "ctas" },
-          h("a", { class: "btn btn-primary", href: "#/cobrar", style: "display:inline-grid;place-items:center;text-decoration:none" }, "Recibir donaciones (fundación)"),
+          h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Recibir donaciones", h("span", { "aria-hidden": "true" }, "→")),
           h("a", { class: "btn btn-ghost", href: "#como", style: "display:inline-grid;place-items:center;text-decoration:none" }, "¿Cómo funciona?"))),
       h("div", { class: "route", "aria-label": "El dinero va del cliente al comercio a través de Stellar" },
         node("Tú donas", "en pesos, con lo que tengas", "1", "donar"),
