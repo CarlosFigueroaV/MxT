@@ -40,6 +40,12 @@ describe("cobro en el enlace", () => {
     expect(() => decodeCharge(encodeCharge({ ...base, treasury, campaign: "<script>" }))).toThrow(/campaña/);
   });
 
+  it("la meta es opcional: con ella viaja en pesos, sin ella la campaña no tiene límite", () => {
+    expect(decodeCharge(encodeCharge({ ...base, goal: "5000000" })).goal).toBe("5000000");
+    expect(decodeCharge(encodeCharge(base)).goal).toBeUndefined();
+    expect(() => decodeCharge(encodeCharge({ ...base, goal: "5.000.000" }))).toThrow(/meta/);
+  });
+
   it("recorta nombres largos", () => {
     expect(decodeCharge(encodeCharge({ ...base, merchant: "x".repeat(99) })).merchant).toHaveLength(40);
   });
