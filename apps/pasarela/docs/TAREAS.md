@@ -42,9 +42,9 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | T20 | Cobrar paso 3: QR (pestañas "Cámara del celular" / "Billetera Stellar"), copiar enlace, compartir por WhatsApp | Carlos | [x] |
 | T21 | Cobrar: panel en vivo "Esperando pago…" → "¡Pago recibido!" con sonido opcional | Carlos | [x] |
 | T22 | Pagar: tarjeta del comercio (nombre declarado, concepto, monto grande) y verificación de que su cuenta existe y acepta USDC | Santiago | [x] |
-| T23 | Pagar: elegir moneda (USDC / XLM) con cotización y anillo de cuenta regresiva de 15 s | Carlos | [ ] |
-| T24 | Pagar: animación de la ruta del dinero (Tú → Conversión en Stellar → Comercio) | Carlos | [ ] |
-| T25 | Pagar: estados en vivo (Confirmando → Enviando → Confirmado en X s) y celebración | Carlos | [ ] |
+| T23 | Pagar: elegir moneda (USDC / XLM) con cotización y anillo de cuenta regresiva de 15 s | Carlos | [x] |
+| T24 | Pagar: animación de la ruta del dinero (Tú → Conversión en Stellar → Comercio) | Carlos | [x] |
+| T25 | Pagar: estados en vivo (Confirmando → Enviando → Confirmado en X s) y celebración | Carlos | [x] |
 | T26 | Comprobante `#/recibo/<hash>`: leer la transacción de Horizon y mostrarla como voucher, con enlace a stellar.expert | Santiago | [ ] |
 
 ## Cierre
@@ -64,7 +64,7 @@ su propia cuenta, todo se ve en pesos y cada donación se registra en Truway.
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
 | T31 | Textos: "Cobrar" pasa a "Recibir donaciones" y "Pagar" a "Donar" en toda la UI | Carlos | [x] |
-| T32 | Pantalla **Donar** (`#/donar/<enlace>`): fundación, causa, montos sugeridos en pesos ($20.000, $50.000, $100.000, otro), cuenta de prueba en un clic y confirmar | Santiago (base) · Carlos (montos sugeridos en pesos, en `ui/amount-picker.ts`) | [ ] |
+| T32 | Pantalla **Donar** (`#/donar/<enlace>`): fundación, causa, montos sugeridos en pesos ($20.000, $50.000, $100.000, otro), cuenta de prueba en un clic y confirmar | Santiago (base) · Carlos (montos sugeridos en pesos, en `ui/amount-picker.ts`) | [x] |
 | T33 | **Registro en Truway:** la donación llama `fund(from, project, source, amount)` de la tesorería `budget-treasury` de la fundación (`project` = SHA-256 de la campaña, `source` = SHA-256 de "donaciones-mxt"), con el cliente de `bindings/typescript/budget-treasury`; mostrar el evento `project_funded` en el comprobante | Santiago | [ ] |
 | T34 | Panel de la fundación: total donado en pesos, número de donaciones y lista en vivo leída de los eventos `project_funded` | libre | [ ] |
 | T35 | Comprobante de donación verificable ("Tu donación quedó registrada en Truway") con enlace a stellar.expert | libre | [ ] |
