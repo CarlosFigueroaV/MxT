@@ -17,17 +17,17 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | T5 | `lib/charge.ts`: tipo `Charge`, memo `MxT-XXXXXX`, codificar/decodificar enlace, + pruebas | Carlos | [x] |
 | T6 | `lib/sep7.ts`: URI `web+stellar:pay`, + pruebas | Carlos | [x] |
 | T7 | `styles/tokens.css` y `styles/base.css` según la guía de UX | Carlos | [x] |
-| T8 | `index.html` y `src/main.ts` con enrutador por hash (`#/`, `#/cobrar`, `#/pagar/<cobro>`, `#/recibo/<hash>`) | libre | [ ] |
+| T8 | `index.html` y `src/main.ts` con enrutador por hash (`#/`, `#/cobrar`, `#/pagar/<cobro>`, `#/recibo/<hash>`) | Carlos | [x] |
 
 ## Lógica de red
 
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
 | T9 | `lib/rates.ts`: tasa COP/USD de `open.er-api.com`, caché 10 min, respaldo marcado "estimada" | Carlos | [x] |
-| T10 | `lib/quotes.ts`: cotizar con `server.strictReceivePaths`; `sendMax` = cotización + 1 % | libre | [ ] |
-| T11 | `lib/payments.ts`: `payment` o `pathPaymentStrictReceive` con memo; mapa de errores de Horizon a frases claras | libre | [ ] |
-| T12 | `lib/listener.ts`: stream de `payments().forAccount(comercio).cursor('now')`, comparar memo y monto | libre | [ ] |
-| T13 | `wallet/demo.ts`: cuenta de prueba (Keypair + Friendbot + trustline USDC; el cliente cambia 100 XLM a USDC con `pathPaymentStrictSend`) | libre | [ ] |
+| T10 | `lib/quotes.ts`: cotizar con `server.strictReceivePaths`; `sendMax` = cotización + 1 % | Carlos | [x] |
+| T11 | `lib/payments.ts`: `payment` o `pathPaymentStrictReceive` con memo; mapa de errores de Horizon a frases claras | Carlos | [x] |
+| T12 | `lib/listener.ts`: stream de `payments().forAccount(comercio).cursor('now')`, comparar memo y monto | Carlos | [x] |
+| T13 | `wallet/demo.ts`: cuenta de prueba (Keypair + Friendbot + trustline USDC; el cliente cambia 100 XLM a USDC con `pathPaymentStrictSend`) | Carlos | [x] |
 | T14 | `wallet/freighter.ts`: conectar Freighter (`@stellar/freighter-api` 6), exigir red TESTNET y firmar | Santiago | [ ] |
 
 ## Pantallas
