@@ -1,0 +1,107 @@
+# MxT Pay: pasarela de pagos sobre Stellar
+
+Pasarela de pagos **muy visual** para personas que **nunca han usado una billetera ni dólares
+digitales**. Un negocio escribe cuánto cobra en pesos, comparte un QR o un enlace, y recibe
+dólares digitales (USDC) en unos 5 segundos. El cliente paga con lo que tenga (XLM o USDC):
+la red Stellar convierte la moneda en el mismo pago (*path payment*).
+
+> **Solo red de pruebas (testnet).** El dinero es de prueba y no vale nada real.
+
+Referencias de producto: [abroad.finance](https://abroad.finance/) (escanear, ver el costo,
+confirmar) y [Stellar cross-border payments](https://stellar.org/es/solutions/cross-border-payments)
+(liquidación en ~5 s, comisión de red menor a un centavo, convertir y entregar en una transacción).
+
+## Cómo correrlo
+
+Requisitos: Node 22.12 o superior.
+
+```bash
+cd apps/pasarela
+npm install
+npm run dev        # http://localhost:5173
+npm test           # pruebas de la lógica (vitest)
+npm run build      # typecheck + build de producción en dist/
+```
+
+No hay servidor propio: el cobro viaja codificado dentro del enlace y del QR, y todo lo demás
+se consulta directo a Horizon testnet (`https://horizon-testnet.stellar.org`).
+
+## Cómo funciona
+
+```
+Comercio                          Red Stellar (testnet)                    Cliente
+────────                          ─────────────────────                    ───────
+1. Escribe $35.000 COP
+   → 10,17 USDC (tasa de ref.)
+2. Comparte QR / enlace  ──────────────────────────────────────────────►  3. Abre el enlace
+                                                                          4. Elige con qué paga
+                                                                             (XLM o USDC)
+                                  5. path payment strict receive  ◄──────     y confirma
+                                     XLM ─► (DEX/pools) ─► USDC
+6. Ve "¡Pago recibido!"  ◄──────  memo "MxT-XXXXXX" identifica el cobro
+   en vivo (stream de Horizon)
+                                                                          7. Comprobante público
+                                                                             verificable
+```
+
+- **Cuenta de prueba en un clic:** se crea un par de llaves en el navegador, se fondea con
+  Friendbot, se habilita USDC (trustline) y, para el cliente, se cambia algo de XLM a USDC.
+  Las llaves viven en `sessionStorage` y solo sirven en testnet.
+- **Identificación del cobro:** cada cobro lleva un memo de texto `MxT-` + 6 caracteres.
+- **QR doble:** uno abre el checkout web (cámara del celular) y otro es un URI
+  [SEP-7](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md)
+  (`web+stellar:pay?...`) para billeteras como LOBSTR o Freighter.
+
+## Estructura
+
+```
+apps/pasarela/
+├── index.html
+├── src/
+│   ├── main.ts               arranque y rutas
+│   ├── lib/                  lógica sin DOM, con pruebas (*.test.ts al lado)
+│   │   ├── amounts.ts        montos exactos en stroops (BigInt), nunca float
+│   │   ├── network.ts        testnet, Horizon, activos XLM y USDC
+│   │   ├── charge.ts         el cobro: tipo, memo, codificar/decodificar el enlace
+│   │   ├── sep7.ts           URI web+stellar:pay para billeteras
+│   │   ├── rates.ts          tasa de referencia COP/USD con respaldo
+│   │   ├── quotes.ts         cotización con strictReceivePaths de Horizon
+│   │   ├── payments.ts       construir y enviar el pago; errores en lenguaje claro
+│   │   └── listener.ts       escuchar pagos del comercio por memo
+│   ├── wallet/               cuenta de prueba (demo) y Freighter
+│   ├── ui/                   helper de DOM, iconos SVG, componentes
+│   ├── pages/                inicio, cobrar, pagar, recibo
+│   └── styles/               tokens, base, componentes, animaciones
+└── docs/
+    ├── GUIA-UX.md            reglas de lenguaje y diseño (leer antes de tocar la UI)
+    └── TAREAS.md             tablero de tareas: qué hay, quién lo toma
+```
+
+## Para el agente de Santiago (y cualquier otro Claude)
+
+Lee esto completo antes de tu primer cambio.
+
+1. **Antes de empezar:** `git pull`, trabaja en la rama `feat/pasarela-pagos` y abre
+   [`docs/TAREAS.md`](docs/TAREAS.md). Toma una tarea libre, cambia su dueño a tu nombre y haz
+   commit de ese cambio solo (`docs(pasarela): Santiago toma T12`). Así nadie hace lo mismo dos veces.
+2. **Un commit por cada cosa pequeña.** Un archivo nuevo, un componente, un arreglo, un texto:
+   cada uno es su propio commit. Nunca juntes dos cambios que se puedan explicar por separado.
+3. **Formato del mensaje:** [Conventional Commits](https://www.conventionalcommits.org/) con
+   el alcance `pasarela`, en español: `feat(pasarela): ...`, `fix(pasarela): ...`,
+   `style(pasarela): ...`, `test(pasarela): ...`, `docs(pasarela): ...`. Si Claude escribió buena
+   parte del cambio, agrega el trailer `Co-Authored-By`.
+4. **Cada commit compila:** corre `npm run typecheck` y `npm test` antes de cada commit. No
+   importes un archivo que todavía no está en el repo.
+5. **Al terminar una tarea:** márcala `[x]` en `docs/TAREAS.md` en un commit aparte y haz
+   `git push` al final de cada sesión.
+6. **UI:** sigue [`docs/GUIA-UX.md`](docs/GUIA-UX.md). La regla número uno: ninguna palabra
+   técnica sin explicación (nada de "trustline", "XDR", "stroops" en pantalla).
+7. **Dinero:** los montos se manejan como `string` o `bigint` en stroops (1 = 10.000.000
+   stroops). Nunca `parseFloat` sobre un monto.
+8. **Seguridad:** el cobro llega por la URL y no es confiable. Valídalo con `decodeCharge` y
+   pinta textos con `textContent`, nunca con `innerHTML`. Nunca pidas ni guardes llaves de
+   mainnet.
+
+## Licencia
+
+Apache-2.0, como el resto del repositorio.
