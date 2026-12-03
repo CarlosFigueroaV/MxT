@@ -68,3 +68,4 @@ su propia cuenta, todo se ve en pesos y cada donación se registra en Truway.
 | T33 | **Registro en Truway:** la donación llama `fund(from, project, source, amount)` de la tesorería `budget-treasury` de la fundación (`project` = SHA-256 de la campaña, `source` = SHA-256 de "donaciones-mxt"), con el cliente de `bindings/typescript/budget-treasury`; mostrar el evento `project_funded` en el comprobante | Carlos (pedido por Carlos; Santiago avisado en el tablero) | [x] |
 | T34 | Panel de la fundación: total donado en pesos, número de donaciones y lista en vivo leída de los eventos `project_funded` | Carlos | [x] |
 | T35 | Comprobante de donación verificable ("Tu donación quedó registrada en Truway") con enlace a stellar.expert | libre | [ ] |
+| T36 | **Meta de la campaña:** la fundación pone una meta en pesos o elige "Sin límite"; quien dona elige su monto y ve la barra de avance (en donar, el panel y el éxito) | Carlos | [x] |
