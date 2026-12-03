@@ -1,8 +1,15 @@
-# MxT Pay: pasarela de pagos sobre Stellar
+# MxT Pay: donaciones para fundaciones sobre Stellar
 
-Pasarela de pagos **muy visual** para personas que **nunca han usado una billetera ni dólares
-digitales**. Un negocio escribe cuánto cobra en pesos, comparte un QR o un enlace, y recibe
-dólares digitales (USDC) en unos 5 segundos. El cliente paga con lo que tenga (XLM o USDC):
+**Reto Machea x Truway, "Pasarela de pagos":** ¿cómo dona alguien sin saber qué es una wallet?
+Una pasarela para que **cualquier persona done en Stellar** y **la fundación reciba en su propia
+cuenta**, con **enlaces de pago**, **conversión a pesos** y **el registro de cada donación en
+Truway** (contrato `budget-treasury`, estándar Proof of Spend de este repositorio).
+
+La fundación crea un enlace o QR de donación con montos sugeridos en pesos. La persona donante
+abre el enlace, crea su cuenta de prueba en un clic (sin instalar nada) y dona con lo que tenga
+(XLM o USDC): Stellar convierte la moneda en el mismo pago (*path payment*). Cada donación se
+registra en Truway llamando a `fund(from, project, source, amount)` de la tesorería de la
+fundación, que emite el evento público `project_funded`.
 la red Stellar convierte la moneda en el mismo pago (*path payment*).
 
 > **Solo red de pruebas (testnet).** El dinero es de prueba y no vale nada real.
