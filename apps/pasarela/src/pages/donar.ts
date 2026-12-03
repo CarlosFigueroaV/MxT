@@ -3,12 +3,19 @@ import { decodeCharge, type Charge } from "../lib/charge";
 import { friendlyError } from "../lib/errors";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import { pay } from "../lib/payments";
-import { quote } from "../lib/quotes";
+import { quote, type Quote } from "../lib/quotes";
+import { amountPicker } from "../ui/amount-picker";
+import { assetPicker } from "../ui/asset-picker";
+import { celebrate } from "../ui/celebrate";
 import { h, mount } from "../ui/dom";
+import { moneyRoute } from "../ui/money-route";
+import { renderSteps } from "../ui/progress";
 import { createDemo, restoreDemo } from "../wallet/demo";
+import { connectFreighter } from "../wallet/freighter";
 import type { Wallet } from "../wallet/types";
 
 const back = () => h("a", { href: "#/", class: "muted" }, "← Volver");
+const seconds = (ms: number) => (ms / 1000).toFixed(1).replace(".", ",");
 
 /** Revisa que la cuenta de quien recibe exista y acepte dólares digitales. */
 async function checkReceiver(charge: Charge): Promise<string | null> {
@@ -22,7 +29,10 @@ async function checkReceiver(charge: Charge): Promise<string | null> {
   }
 }
 
-/** Donar / pagar un cobro: tarjeta de quien recibe, cuenta de prueba en un clic y confirmar. */
+/**
+ * Donar: tarjeta de la fundación, monto en pesos, con qué donar (con cotización en vivo), ruta
+ * animada del dinero, cuenta de prueba en un clic (o Freighter) y pasos hasta "¡Gracias!".
+ */
 export function donar(encoded: string): HTMLElement {
   const root = h("main", { class: "checkout" });
   let charge: Charge;
@@ -34,41 +44,91 @@ export function donar(encoded: string): HTMLElement {
   }
 
   const status = h("div", { class: "status", "aria-live": "polite" });
-  const btn = h("button", { class: "btn btn-primary" }, "Confirmar y donar");
-  const row = (text: string, state: "active" | "done") => h("div", { class: `status-row ${state}` }, state === "done" ? "✓ " : "• ", text);
+  const btn = h("button", { class: "btn btn-primary", disabled: true }, "Elige un monto");
+  let destAmount: string | null = charge.amount;
+  let label = `${formatStroops(toStroops(charge.amount))} ${ASSETS[charge.asset].code}`;
+  let current: Quote | null = null;
+  let blocked = false;
+  let wallet: Wallet | null = restoreDemo("pagar");
+
+  function refreshButton(): void {
+    btn.disabled = blocked || !destAmount || !current;
+    btn.textContent = destAmount ? `Donar ${label}` : "Elige un monto";
+  }
+
+  const route = moneyRoute(charge.merchant);
+  route.set(charge.asset, charge.asset);
+  const picker = assetPicker(charge.asset, (q) => {
+    current = q;
+    if (q) route.set(q.send, q.dest);
+    refreshButton();
+  });
+  const amountEl =
+    charge.asset === "USDC"
+      ? amountPicker(charge.amount, (usdc, pesos) => {
+          destAmount = usdc;
+          label = pesos;
+          picker.setAmount(usdc);
+          refreshButton();
+        })
+      : h("div", { class: "amount" }, label);
+  if (charge.asset !== "USDC") picker.setAmount(charge.amount);
 
   void checkReceiver(charge).then((problem) => {
     if (!problem) return;
-    btn.disabled = true;
+    blocked = true;
+    refreshButton();
     status.replaceChildren(h("p", { style: "color:var(--coral)" }, problem));
   });
 
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
+  const freighter = h("button", { class: "btn btn-ghost", type: "button" }, "Ya tengo billetera Freighter");
+  freighter.addEventListener("click", async () => {
     try {
-      let wallet: Wallet | null = restoreDemo("pagar");
+      wallet = await connectFreighter();
+      freighter.textContent = `Freighter conectada · ${wallet.publicKey.slice(0, 4)}…${wallet.publicKey.slice(-4)}`;
+      freighter.disabled = true;
+    } catch (e) {
+      status.replaceChildren(h("p", { style: "color:var(--coral)" }, (e as Error).message));
+    }
+  });
+
+  btn.addEventListener("click", async () => {
+    if (!destAmount || !current) return;
+    btn.disabled = true;
+    const donation: Charge = { ...charge, amount: destAmount };
+    const chosen = current;
+    const steps = [
+      ...(wallet ? [] : ["Creando tu cuenta de prueba (gratis)"]),
+      "Preparando tu donación",
+      "Enviando a la red Stellar",
+      "Confirmado",
+    ];
+    const show = (step: string) => renderSteps(status, steps, steps.indexOf(step));
+    try {
       if (!wallet) {
-        status.replaceChildren(row("Creando tu cuenta de prueba", "active"));
+        show(steps[0]);
         wallet = await createDemo("pagar", () => undefined);
       }
-      status.replaceChildren(row("Confirmando", "active"));
-      const q = await quote("USDC", charge.asset, charge.amount);
-      if (!q) throw new Error("Ahora mismo no hay cómo convertir esa moneda.");
-      status.replaceChildren(row("Enviando tu pago", "active"));
-      const paid = await pay(charge, q, wallet);
+      show("Preparando tu donación");
+      const fresh = (await quote(chosen.send, donation.asset, donation.amount)) ?? chosen;
+      show("Enviando a la red Stellar");
+      const paid = await pay(donation, fresh, wallet);
+      renderSteps(status, steps, steps.length);
+      picker.stop();
+      celebrate();
       mount(
         root,
         h("div", { class: "success", "aria-live": "polite" },
           h("div", { class: "check" }, "✓"),
-          h("h1", {}, "¡Gracias!"),
-          h("p", {}, `Enviaste ${formatStroops(toStroops(charge.amount))} dólares digitales a ${charge.merchant}.`),
-          h("p", { class: "muted" }, `Confirmado en ${(paid.elapsedMs / 1000).toFixed(1)} s`),
+          h("h1", {}, `¡Gracias por donar ${label}!`),
+          h("p", {}, `${charge.merchant} recibió ${formatStroops(toStroops(donation.amount))} dólares digitales en su cuenta.`),
+          h("p", { class: "muted" }, `La red lo confirmó en ${seconds(paid.elapsedMs)} s · costo de la red: 0,00001 XLM`),
           h("a", { href: NETWORK.explorerTx(paid.hash), target: "_blank", rel: "noopener" }, "Ver el comprobante público en Stellar")),
       );
     } catch (e) {
       const known = e instanceof Error && !("response" in e) ? e.message : friendlyError(e);
       status.replaceChildren(h("p", { style: "color:var(--coral)" }, known));
-      btn.disabled = false;
+      refreshButton();
     }
   });
 
@@ -78,12 +138,16 @@ export function donar(encoded: string): HTMLElement {
     h("span", { class: "badge-testnet" }, "Red de pruebas · dinero sin valor real"),
     h("div", { class: "merchant" },
       h("div", { class: "avatar" }, charge.merchant.slice(0, 1).toUpperCase()),
-      h("div", {}, h("strong", {}, charge.merchant), h("div", { class: "declared" }, "nombre declarado por quien cobra"))),
+      h("div", {}, h("strong", {}, charge.merchant), h("div", { class: "declared" }, "nombre declarado por la fundación"))),
     h("p", { class: "muted" }, charge.title || "Donación"),
-    h("div", { class: "amount" }, `${formatStroops(toStroops(charge.amount))} USDC`),
-    h("p", { class: "muted" }, "dólares digitales · siempre valen 1 dólar"),
+    amountEl,
+    picker.el,
+    route.el,
     btn,
+    wallet ? null : freighter,
+    h("p", { class: "muted", style: "text-align:center;font-size:14px" }, "¿Nunca has usado una billetera? No pasa nada: creamos una cuenta de prueba por ti al donar."),
     status,
   );
+  refreshButton();
   return root;
 }
