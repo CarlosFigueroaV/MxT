@@ -4,8 +4,11 @@ import { userMessage } from "../lib/errors";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import { convertToUsdc, pay } from "../lib/payments";
 import { quote, type Quote } from "../lib/quotes";
-import { fundDonation } from "../lib/truway";
+import { goalProgress } from "../lib/goal";
+import { copPerUsd } from "../lib/rates";
+import { campaignTotal, fundDonation } from "../lib/truway";
 import { amountPicker } from "../ui/amount-picker";
+import { goalBar } from "../ui/goal-bar";
 import { assetPicker } from "../ui/asset-picker";
 import { celebrate } from "../ui/celebrate";
 import { h, mount } from "../ui/dom";
@@ -74,6 +77,19 @@ export function donar(encoded: string): HTMLElement {
         })
       : h("div", { class: "amount" }, label);
   if (charge.asset !== "USDC") picker.setAmount(charge.amount);
+
+  // Cuánto lleva la campaña hacia su meta (o recaudado, si no tiene límite), leído de Truway.
+  const progress = charge.treasury ? goalBar() : null;
+  let rate = "3440";
+  if (progress && charge.treasury) {
+    const treasury = charge.treasury;
+    void Promise.all([campaignTotal(treasury, charge.campaign ?? charge.memo), copPerUsd()])
+      .then(([total, r]) => {
+        rate = r.copPerUsd;
+        progress.update(goalProgress(total, rate, charge.goal));
+      })
+      .catch(() => (progress.el.hidden = true));
+  }
 
   void checkReceiver(charge).then((problem) => {
     if (!problem) return;
@@ -188,6 +204,7 @@ export function donar(encoded: string): HTMLElement {
       h("div", { class: "avatar" }, charge.merchant.slice(0, 1).toUpperCase()),
       h("div", {}, h("strong", {}, charge.merchant), h("div", { class: "declared" }, "nombre declarado por la fundación"))),
     h("p", { class: "muted" }, charge.title || "Donación"),
+    progress ? h("div", { class: "card" }, progress.el) : null,
     amountEl,
     picker.el,
     route.el,
