@@ -3,6 +3,7 @@ import { copPerUsd } from "../lib/rates";
 import { h } from "./dom";
 
 const PRESETS = [20_000n, 50_000n, 100_000n];
+const DEFAULT = 50_000n;
 
 /** Pesos → dólares digitales, redondeado hacia arriba a centavos. */
 function copToUsdc(copStroops: bigint, rate: string): bigint {
@@ -19,10 +20,11 @@ function usdcToCopThousands(usdc: string, rate: string): bigint {
 const pesos = (units: bigint) => `$${formatStroops(units * STROOPS_PER_UNIT, 0)}`;
 
 /**
- * Montos sugeridos en pesos como botones grandes, más "Otro monto". Avisa con el monto en
- * dólares digitales (formato Stellar) y la etiqueta en pesos ("$50.000").
+ * Montos en pesos como botones grandes, más "Otro monto". Avisa con el monto en dólares
+ * digitales (formato Stellar) y la etiqueta en pesos ("$50.000"). Con `suggestedUsdc`, ese monto
+ * va primero con la etiqueta "sugerido"; con null, quien dona elige libre y arranca en $50.000.
  */
-export function amountPicker(suggestedUsdc: string, onChange: (usdc: string | null, label: string) => void): HTMLElement {
+export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: string | null, label: string) => void): HTMLElement {
   let rate = "3440";
   let selected: bigint | "otro" = 0n;
   const display = h("div", { class: "amount", "aria-live": "polite" }, "$0");
@@ -46,9 +48,9 @@ export function amountPicker(suggestedUsdc: string, onChange: (usdc: string | nu
   };
 
   const drawChips = () => {
-    const suggested = usdcToCopThousands(suggestedUsdc, rate);
-    const values = [suggested, ...PRESETS.filter((p) => p !== suggested)];
-    if (selected === 0n) selected = suggested;
+    const suggested = suggestedUsdc ? usdcToCopThousands(suggestedUsdc, rate) : null;
+    const values = suggested ? [suggested, ...PRESETS.filter((p) => p !== suggested)] : PRESETS;
+    if (selected === 0n) selected = suggested ?? DEFAULT;
     chips.replaceChildren(
       ...values.map((v) => {
         const b = h("button", { class: "chip", type: "button", "aria-pressed": String(selected === v) },
