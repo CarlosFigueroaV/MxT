@@ -3,7 +3,7 @@
 Este repositorio tiene dos partes:
 
 - **Contratos Soroban (Rust)** en `contracts/` y `packages/`: siguen `CONTRIBUTING.md`.
-- **Pasarela de donaciones MxT Pay (TypeScript)** en `apps/pasarela/`: reto "¿Cómo dona alguien sin saber qué es una wallet?" de Machea x
+- **Pasarela de donaciones Truway Pay (TypeScript)** en `apps/pasarela/`: reto "¿Cómo dona alguien sin saber qué es una wallet?" de Machea x
   Truway.
 
 ## Si vas a trabajar en la pasarela
