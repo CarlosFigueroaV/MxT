@@ -19,7 +19,7 @@
 .flow-coin.late { animation-delay: 0.9s; }
 @keyframes travel { to { left: 100%; } }
 .step-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; border: 2px solid var(--surface-2); font-size: 13px; }
-.status-row.done .step-dot { background: var(--green); border-color: var(--green); color: var(--ink); }
+.status-row.done .step-dot { background: var(--green); border-color: var(--green); color: var(--on-primary); }
 .status-row.active .step-dot { border-color: var(--lime); border-top-color: transparent; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
