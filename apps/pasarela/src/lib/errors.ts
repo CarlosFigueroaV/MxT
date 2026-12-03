@@ -22,3 +22,13 @@ export function friendlyError(error: unknown): string {
   for (const code of resultCodes(error)) if (MESSAGES[code]) return MESSAGES[code];
   return "No pudimos completar el pago. Tu dinero no se movió; inténtalo de nuevo.";
 }
+
+/**
+ * Mensaje para la persona usuaria. Los errores propios de la pasarela (`Error` simple, escritos
+ * en español) se muestran tal cual; los de Horizon se traducen; los técnicos del navegador o de
+ * las librerías (TypeError, errores de red...) nunca llegan a la pantalla.
+ */
+export function userMessage(error: unknown): string {
+  if (error instanceof Error && error.name === "Error" && !("response" in error)) return error.message;
+  return friendlyError(error);
+}
