@@ -1,5 +1,6 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { toStroops } from "./amounts";
+import { isValidGoal } from "./goal";
 import { isAssetId, type AssetId } from "./network";
 
 /** Un cobro. Viaja completo dentro del enlace: no hay servidor. */
@@ -24,6 +25,8 @@ export interface Charge {
   treasury?: string;
   /** Campaña dentro de la tesorería (se guarda como SHA-256). Por defecto, el código del cobro. */
   campaign?: string;
+  /** Meta de la campaña en pesos enteros ("5000000"). Sin meta, la campaña no tiene límite. */
+  goal?: string;
 }
 
 const MEMO_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -82,6 +85,7 @@ export function decodeCharge(data: string): Charge {
   if (raw.campaign !== undefined && (typeof raw.campaign !== "string" || !/^[A-Za-z0-9-]{1,40}$/.test(raw.campaign))) {
     throw new Error("La campaña del enlace no es válida.");
   }
+  if (raw.goal !== undefined && !isValidGoal(raw.goal)) throw new Error("La meta de la campaña no es válida.");
   return {
     v: 1,
     to: raw.to,
@@ -91,6 +95,7 @@ export function decodeCharge(data: string): Charge {
     merchant: clip(raw.merchant, 40) || "Comercio",
     title: clip(raw.title, 60),
     ...(raw.treasury ? { treasury: raw.treasury as string, campaign: (raw.campaign as string | undefined) ?? raw.memo } : {}),
+    ...(raw.goal ? { goal: raw.goal as string } : {}),
   };
 }
 
