@@ -102,3 +102,62 @@ export async function campaignTotal(treasury: string, campaign: string): Promise
   if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error("No pudimos leer el total de la campaña.");
   return BigInt(scValToNative(sim.result.retval));
 }
+
+export interface Donation {
+  from: string;
+  /** Stroops de dólares digitales. */
+  amount: bigint;
+  at: string;
+  txHash: string;
+}
+
+/** Ledgers hacia atrás que se consultan: el RPC de testnet guarda unos 7 días de eventos. */
+const LOOKBACK_LEDGERS = 100_000; // ≈ 6 días de ledgers de 5 s
+
+const sameBytes = (a: unknown, b: Uint8Array) =>
+  a instanceof Uint8Array && a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** El RPC recorre una ventana de ledgers por consulta y devuelve un cursor para seguir. */
+const MAX_PAGES = 12;
+
+export interface DonationsPage {
+  /** Las más nuevas primero. */
+  donations: Donation[];
+  /** Último ledger consultado: pásalo como `sinceLedger` para traer solo lo nuevo. */
+  latestLedger: number;
+}
+
+/**
+ * Donaciones de la campaña, leídas de los eventos públicos `project_funded` del contrato.
+ * Cualquiera puede repetir esta consulta. Sin `sinceLedger` mira unos 6 días hacia atrás.
+ */
+export async function campaignDonations(treasury: string, campaign: string, sinceLedger?: number): Promise<DonationsPage> {
+  const rpcServer = sorobanRpc();
+  const [project, source, latest] = await Promise.all([projectId(campaign), sourceId(), rpcServer.getLatestLedger()]);
+  const filters: rpc.Api.EventFilter[] = [
+    {
+      type: "contract",
+      contractIds: [treasury],
+      topics: [[nativeToScVal("project_funded", { type: "symbol" }).toXDR("base64"), nativeToScVal(project).toXDR("base64")]],
+    },
+  ];
+  const events: rpc.Api.EventResponse[] = [];
+  let res = await rpcServer.getEvents({
+    startLedger: Math.max(1, sinceLedger ?? latest.sequence - LOOKBACK_LEDGERS),
+    filters,
+    limit: 200,
+  });
+  events.push(...res.events);
+  for (let page = 1; page < MAX_PAGES && res.cursor; page++) {
+    const cursor = res.cursor;
+    res = await rpcServer.getEvents({ cursor, filters, limit: 200 });
+    events.push(...res.events);
+    if (res.cursor === cursor) break;
+  }
+  const donations = events
+    .map((e) => ({ e, v: scValToNative(e.value) as { from: string; amount: bigint; source: Uint8Array } }))
+    .filter(({ v }) => sameBytes(v.source, source))
+    .map(({ e, v }) => ({ from: v.from, amount: BigInt(v.amount), at: e.ledgerClosedAt, txHash: e.txHash }))
+    .reverse();
+  return { donations, latestLedger: latest.sequence };
+}
