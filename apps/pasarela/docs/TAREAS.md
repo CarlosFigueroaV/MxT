@@ -55,3 +55,16 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | T28 | CI: job de Node que corre `npm ci`, `npm test` y `npm run build` en `apps/pasarela`. Ojo: subir cambios a `.github/workflows/` exige un token con el permiso `workflow` (`gh auth refresh -s workflow`) | libre | [ ] |
 | T29 | Publicar el build (GitHub Pages o Vercel) y poner el enlace en este README | libre | [ ] |
 | T30 | Guion de demo de 1 minuto para la presentación | libre | [ ] |
+
+## Reto de la fundación (prioridad)
+
+El reto es de **donaciones**: la persona donante no sabe qué es una wallet, la fundación recibe en
+su propia cuenta, todo se ve en pesos y cada donación se registra en Truway.
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T31 | Textos: "Cobrar" pasa a "Recibir donaciones" y "Pagar" a "Donar" en toda la UI | Carlos | [ ] |
+| T32 | Pantalla **Donar** (`#/donar/<enlace>`): fundación, causa, montos sugeridos en pesos ($20.000, $50.000, $100.000, otro), cuenta de prueba en un clic y confirmar | Santiago | [ ] |
+| T33 | **Registro en Truway:** la donación llama `fund(from, project, source, amount)` de la tesorería `budget-treasury` de la fundación (`project` = SHA-256 de la campaña, `source` = SHA-256 de "donaciones-mxt"), con el cliente de `bindings/typescript/budget-treasury`; mostrar el evento `project_funded` en el comprobante | Santiago | [ ] |
+| T34 | Panel de la fundación: total donado en pesos, número de donaciones y lista en vivo leída de los eventos `project_funded` | libre | [ ] |
+| T35 | Comprobante de donación verificable ("Tu donación quedó registrada en Truway") con enlace a stellar.expert | libre | [ ] |
