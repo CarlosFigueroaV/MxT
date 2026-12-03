@@ -31,6 +31,15 @@ describe("cobro en el enlace", () => {
     expect(() => decodeCharge(encodeCharge({ ...base, memo: "otro" }))).toThrow(/código/);
   });
 
+  it("lleva la tesorería de Truway y la campaña (por defecto, el código del cobro)", () => {
+    const treasury = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
+    expect(decodeCharge(encodeCharge({ ...base, treasury, campaign: "utiles-2027" }))).toMatchObject({ treasury, campaign: "utiles-2027" });
+    expect(decodeCharge(encodeCharge({ ...base, treasury })).campaign).toBe("MxT-AB23CD");
+    expect(decodeCharge(encodeCharge(base)).treasury).toBeUndefined();
+    expect(() => decodeCharge(encodeCharge({ ...base, treasury: base.to }))).toThrow(/tesorería/);
+    expect(() => decodeCharge(encodeCharge({ ...base, treasury, campaign: "<script>" }))).toThrow(/campaña/);
+  });
+
   it("recorta nombres largos", () => {
     expect(decodeCharge(encodeCharge({ ...base, merchant: "x".repeat(99) })).merchant).toHaveLength(40);
   });
