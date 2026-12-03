@@ -14,6 +14,12 @@
   --pill: 999px;
   --space: 8px;
   --shadow: 0 20px 60px rgb(0 0 0 / 0.35);
-  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --navy: #06154d;
+  --blue-soft: #e8edff;
+  --line: #d9e0f5;
+  --on-primary: #ffffff;
+  --radius-sm: 16px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
