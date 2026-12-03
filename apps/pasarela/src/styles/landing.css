@@ -14,6 +14,10 @@
 .node { display: grid; align-content: start; gap: 10px; padding: 22px 24px 28px; border-radius: var(--radius); background: var(--surface); border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--shadow); backdrop-filter: blur(14px); }
 .node-tile { display: grid; place-items: center; height: 128px; margin-bottom: 8px; border-radius: 20px; background: linear-gradient(160deg, #f1f4ff, #d9e3ff); color: var(--blue); }
 .dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+.node-tile svg { animation: bob 3.2s ease-in-out infinite; }
+.node:nth-child(3) .node-tile svg { animation-delay: 0.5s; }
+.node:nth-child(5) .node-tile svg { animation-delay: 1s; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .node-title { font-size: 21px; letter-spacing: -0.02em; }
 .node .muted { font-size: 15px; }
 .node .muted strong { color: var(--ink); }
