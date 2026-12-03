@@ -1,4 +1,4 @@
-import { Address, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, Contract, TransactionBuilder, hash, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { toStroops } from "./amounts";
 import { NETWORK } from "./network";
 import type { Wallet } from "../wallet/types";
@@ -15,9 +15,13 @@ export const TRUWAY = {
   explorerContract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`,
 } as const;
 
-/** SHA-256 de un texto: el contrato identifica proyectos y fuentes por su hash, nunca en claro. */
+/**
+ * SHA-256 de un texto: el contrato identifica proyectos y fuentes por su hash, nunca en claro.
+ * Usa el SHA-256 de la librería de Stellar y no `crypto.subtle`, que el navegador solo habilita
+ * en HTTPS o localhost (desde el celular por la red local no existe).
+ */
 export async function sha256(text: string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return new Uint8Array(hash(new TextEncoder().encode(text)));
 }
 
 /** Identificador on-chain de la campaña (el `project` del contrato). */
