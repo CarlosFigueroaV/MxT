@@ -2,6 +2,7 @@ import "./styles/base.css";
 import "./styles/landing.css";
 import "./styles/checkout.css";
 import "./styles/fields.css";
+import "./styles/donar.css";
 import { cobrar } from "./pages/cobrar";
 import { donar } from "./pages/donar";
 import { inicio } from "./pages/inicio";
