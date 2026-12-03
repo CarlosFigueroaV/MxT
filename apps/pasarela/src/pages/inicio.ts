@@ -1,8 +1,8 @@
 import { h } from "../ui/dom";
 
-const node = (label: string, sub: string | Node, color: string, letter: string) =>
+const node = (label: string, sub: string | Node, letter: string) =>
   h("div", { class: "node" },
-    h("div", { class: "dot", style: `background:${color}` }, letter),
+    h("div", { class: "dot", "aria-hidden": "true" }, letter),
     h("div", {}, h("strong", {}, label), h("div", { class: "muted" }, sub)));
 
 const term = (word: string, meaning: string) =>
@@ -22,11 +22,11 @@ export function inicio(): HTMLElement {
           h("a", { class: "btn btn-primary", href: "#/cobrar", style: "display:inline-grid;place-items:center;text-decoration:none" }, "Recibir donaciones (fundación)"),
           h("a", { class: "btn btn-ghost", href: "#como", style: "display:inline-grid;place-items:center;text-decoration:none" }, "¿Cómo funciona?"))),
       h("div", { class: "route", "aria-label": "El dinero va del cliente al comercio a través de Stellar" },
-        node("Tú donas", "en pesos, con lo que tengas", "#C6F432", "1"),
+        node("Tú donas", "en pesos, con lo que tengas", "1"),
         h("div", { class: "coin" }),
-        node("Stellar convierte", "automático, en el mismo pago", "#4C7DFF", "2"),
+        node("Stellar convierte", "automático, en el mismo pago", "2"),
         h("div", { class: "coin" }),
-        node("La fundación recibe", h("span", {}, "en su propia cuenta, ", h("strong", {}, "registrado en Truway")), "#2FD67B", "3"))),
+        node("La fundación recibe", h("span", {}, "en su propia cuenta, ", h("strong", {}, "registrado en Truway")), "3"))),
     h("section", { class: "stats" },
       h("div", { class: "card stat" }, h("b", {}, "≈ 5 s"), "para confirmar el pago"),
       h("div", { class: "card stat" }, h("b", {}, "< $0,01"), "de costo de la red"),
