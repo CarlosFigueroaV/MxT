@@ -1,6 +1,6 @@
 # Guía de UX y lenguaje
 
-Para quien escribe pantallas de la pasarela. La persona usuaria **nunca ha usado una billetera,
+Para quien escribe pantallas de la pasarela de **donaciones**. La persona que dona **nunca ha usado una billetera,
 ni cripto, ni dólares digitales**. Si una pantalla necesita un manual, está mal.
 
 ## Principios
@@ -52,3 +52,10 @@ ni cripto, ni dólares digitales**. Si una pantalla necesita un manual, está ma
 - Contraste mínimo 4.5:1 en texto.
 - Cambios de estado ("Esperando pago…" → "¡Pago recibido!") en una región `aria-live="polite"`.
 - Todo lo clicable es `<button>` o `<a>`, con foco visible.
+
+## Donaciones
+
+- Decir **donar** y **donación**, nunca "pagar" ni "cobro", en las pantallas de quien dona.
+- Montos sugeridos en pesos como botones grandes ($20.000, $50.000, $100.000) y "Otro monto".
+- Después de donar, mostrar **"Tu donación quedó registrada en Truway"** con el enlace para verificarla.
+- La fundación ve el **total donado en pesos** primero; USDC va debajo.
