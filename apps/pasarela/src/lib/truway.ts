@@ -1,4 +1,7 @@
-import { rpc } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { toStroops } from "./amounts";
+import { NETWORK } from "./network";
+import type { Wallet } from "../wallet/types";
 
 // Registro de donaciones en Truway: cada donación es un `fund(from, project, source, amount)`
 // en la tesorería budget-treasury de la fundación, que emite el evento público `project_funded`
@@ -29,4 +32,57 @@ let server: rpc.Server | null = null;
 export function sorobanRpc(): rpc.Server {
   server ??= new rpc.Server(TRUWAY.rpcUrl);
   return server;
+}
+
+export interface Registered {
+  hash: string;
+  ledger: number;
+  elapsedMs: number;
+  /** Lo que la campaña tiene ahora de esta fuente, en stroops (lo devuelve `fund`). */
+  total: bigint;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Dona `amount` dólares digitales a la campaña: `fund(from, project, source, amount)` en la
+ * tesorería de la fundación. El dinero sale de quien dona y el contrato emite `project_funded`.
+ */
+export async function fundDonation(wallet: Wallet, treasury: string, campaign: string, amount: string): Promise<Registered> {
+  const rpcServer = sorobanRpc();
+  const call = new Contract(treasury).call(
+    "fund",
+    new Address(wallet.publicKey).toScVal(),
+    nativeToScVal(await projectId(campaign)),
+    nativeToScVal(await sourceId()),
+    nativeToScVal(toStroops(amount), { type: "i128" }),
+  );
+  const built = new TransactionBuilder(await rpcServer.getAccount(wallet.publicKey), {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK.passphrase,
+  })
+    .addOperation(call)
+    .setTimeout(60)
+    .build();
+  const prepared = await rpcServer.prepareTransaction(built);
+  const signed = TransactionBuilder.fromXDR(await wallet.sign(prepared.toXDR()), NETWORK.passphrase);
+  const started = performance.now();
+  const sent = await rpcServer.sendTransaction(signed);
+  if (sent.status === "ERROR") throw new Error("La red no aceptó el registro de tu donación. Tu dinero no se movió.");
+  for (let i = 0; i < 40; i++) {
+    const got = await rpcServer.getTransaction(sent.hash);
+    if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      return {
+        hash: sent.hash,
+        ledger: got.ledger,
+        elapsedMs: performance.now() - started,
+        total: got.returnValue ? BigInt(scValToNative(got.returnValue)) : 0n,
+      };
+    }
+    if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
+      throw new Error("El registro en Truway falló. Tu dinero no se movió; inténtalo de nuevo.");
+    }
+    await sleep(1000);
+  }
+  throw new Error("La red está tardando en confirmar. Revisa el panel de la fundación en un minuto.");
 }
