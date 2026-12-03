@@ -5,8 +5,9 @@ Una pasarela para que **cualquier persona done en Stellar** y **la fundación re
 cuenta**, con **enlaces de pago**, **conversión a pesos** y **el registro de cada donación en
 Truway** (contrato `budget-treasury`, estándar Proof of Spend de este repositorio).
 
-La fundación crea un enlace o QR de donación con montos sugeridos en pesos. La persona donante
-abre el enlace, crea su cuenta de prueba en un clic (sin instalar nada) y dona con lo que tenga
+La fundación crea su campaña con una **meta en pesos** (o **sin límite**) y comparte un enlace o
+QR. La persona donante abre el enlace, ve cuánto lleva la campaña, **elige libremente cuánto
+donar**, crea su cuenta de prueba en un clic (sin instalar nada) y dona con lo que tenga
 (XLM o USDC): Stellar convierte la moneda en el mismo pago (*path payment*). Cada donación se
 registra en Truway llamando a `fund(from, project, source, amount)` de la tesorería de la
 fundación, que emite el evento público `project_funded`.
