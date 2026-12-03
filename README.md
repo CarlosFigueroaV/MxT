@@ -12,6 +12,10 @@ auditor or public official can check it without asking Truway.
 > **Status: pre-release, testnet only.** `budget-treasury` runs on testnet (see
 > [`deployments/testnet.json`](deployments/testnet.json)). Interfaces may change before `v1.0.0`.
 
+## MxT Pay: pasarela de pagos
+
+Pasarela visual sobre Stellar testnet para personas sin experiencia con billeteras: cobra en pesos, comparte un QR y recibe dólares digitales (USDC) en segundos. Código y guía para agentes en [`apps/pasarela/`](apps/pasarela/README.md).
+
 ## Proof of Spend
 
 A payment on Stellar proves that money moved. [Proof of Spend](docs/proof-of-spend.md)
