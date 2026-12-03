@@ -49,6 +49,7 @@ export function inicio(): HTMLElement {
         term("Dólares digitales (USDC)", "Siempre valen 1 dólar. Los emite Circle y viajan por Stellar."),
         term("Lumens (XLM)", "La moneda propia de Stellar. Su precio sube y baja."),
         term("Stellar", "Una red abierta para mover dinero entre países en segundos."),
+        term("Truway", "La plataforma que registra cada donación para que cualquiera vea a dónde fue el dinero."),
         term("Red de pruebas", "Igual a la real, pero el dinero no vale nada. Perfecta para probar."))),
     h("footer", { class: "foot" }, "Proyecto de demostración del reto Machea x Truway sobre la red de pruebas de Stellar. No uses dinero real.")));
 }
