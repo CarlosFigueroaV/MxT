@@ -63,7 +63,7 @@ su propia cuenta, todo se ve en pesos y cada donación se registra en Truway.
 
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
-| T31 | Textos: "Cobrar" pasa a "Recibir donaciones" y "Pagar" a "Donar" en toda la UI | Carlos | [ ] |
+| T31 | Textos: "Cobrar" pasa a "Recibir donaciones" y "Pagar" a "Donar" en toda la UI | Carlos | [x] |
 | T32 | Pantalla **Donar** (`#/donar/<enlace>`): fundación, causa, montos sugeridos en pesos ($20.000, $50.000, $100.000, otro), cuenta de prueba en un clic y confirmar | Santiago | [ ] |
 | T33 | **Registro en Truway:** la donación llama `fund(from, project, source, amount)` de la tesorería `budget-treasury` de la fundación (`project` = SHA-256 de la campaña, `source` = SHA-256 de "donaciones-mxt"), con el cliente de `bindings/typescript/budget-treasury`; mostrar el evento `project_funded` en el comprobante | Santiago | [ ] |
 | T34 | Panel de la fundación: total donado en pesos, número de donaciones y lista en vivo leída de los eventos `project_funded` | libre | [ ] |
