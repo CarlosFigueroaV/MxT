@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 // Rutas relativas: el build funciona en cualquier subcarpeta (GitHub Pages, Vercel, IPFS).
 export default defineConfig({
