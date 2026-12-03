@@ -4,6 +4,7 @@ import { chargeLink, newMemo, type Charge } from "../lib/charge";
 import { watchCharge } from "../lib/listener";
 import { NETWORK } from "../lib/network";
 import { copPerUsd } from "../lib/rates";
+import { TRUWAY } from "../lib/truway";
 import { h, mount } from "../ui/dom";
 import { createDemo, restoreDemo, type DemoStep } from "../wallet/demo";
 
@@ -77,7 +78,19 @@ function amountStep(root: HTMLElement, account: string): void {
   go.addEventListener("click", () => {
     const v = usdc();
     if (!v) return amount.focus();
-    const charge: Charge = { v: 1, to: account, asset: "USDC", amount: fromStroops(v), memo: newMemo(), merchant: name.value, title: title.value };
+    const memo = newMemo();
+    // Cada enlace es una campaña en la tesorería Truway: así cada donación queda registrada.
+    const charge: Charge = {
+      v: 1,
+      to: account,
+      asset: "USDC",
+      amount: fromStroops(v),
+      memo,
+      merchant: name.value,
+      title: title.value,
+      treasury: TRUWAY.demoTreasury,
+      campaign: memo,
+    };
     shareStep(root, charge, amount.value);
   });
   mount(root, h("a", { href: "#/", class: "muted" }, "← Volver"), h("h1", {}, "¿Cuánto quieres pedir por donación?"), amount, usd, name, title, go);
