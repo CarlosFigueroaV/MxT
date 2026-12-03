@@ -1,4 +1,4 @@
-# MxT Pay: donaciones para fundaciones sobre Stellar
+# Truway Pay: donaciones para fundaciones sobre Stellar
 
 **Reto Machea x Truway, "Pasarela de pagos":** ¿cómo dona alguien sin saber qué es una wallet?
 Una pasarela para que **cualquier persona done en Stellar** y **la fundación reciba en su propia
