@@ -8,7 +8,7 @@
 .hero p { font-size: 19px; color: var(--muted); max-width: 520px; }
 .ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
 .route { width: 100%; max-width: 1000px; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; text-align: left; }
-.node { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--radius); background: var(--surface); }
+.node { display: grid; align-content: start; gap: 10px; padding: 22px 24px 28px; border-radius: var(--radius); background: var(--surface); border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--shadow); backdrop-filter: blur(14px); }
 .dot { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--ink); }
 .coin { width: 14px; height: 14px; border-radius: 50%; background: var(--lime); margin: 0 auto; animation: drop 1.6s var(--ease) infinite; }
 @keyframes drop { from { transform: translateY(-10px); opacity: 0; } 50% { opacity: 1; } to { transform: translateY(10px); opacity: 0; } }
