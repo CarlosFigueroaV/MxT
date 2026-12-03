@@ -13,10 +13,11 @@ const term = (word: string, meaning: string) =>
 
 /** Portada: qué es, cómo funciona y palabras nuevas explicadas, sin jerga. */
 export function inicio(): HTMLElement {
-  return h("main", { class: "wrap" },
+  return h("div", { class: "page" },
     h("header", { class: "top" },
       h("div", { class: "logo" }, "Truway ", h("b", {}, "Pay")),
       h("span", { class: "badge-testnet", title: "Igual a la red real, pero el dinero no vale nada" }, "Red de pruebas")),
+    h("main", { class: "wrap" },
     h("section", { class: "hero" },
       h("div", {},
         h("p", { class: "eyebrow" }, "Donaciones trazables"),
@@ -49,5 +50,5 @@ export function inicio(): HTMLElement {
         term("Lumens (XLM)", "La moneda propia de Stellar. Su precio sube y baja."),
         term("Stellar", "Una red abierta para mover dinero entre países en segundos."),
         term("Red de pruebas", "Igual a la real, pero el dinero no vale nada. Perfecta para probar."))),
-    h("footer", { class: "foot" }, "Proyecto de demostración del reto Machea x Truway sobre la red de pruebas de Stellar. No uses dinero real."));
+    h("footer", { class: "foot" }, "Proyecto de demostración del reto Machea x Truway sobre la red de pruebas de Stellar. No uses dinero real.")));
 }
