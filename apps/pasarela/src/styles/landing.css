@@ -14,8 +14,9 @@
 .node-title { font-size: 21px; letter-spacing: -0.02em; }
 .node .muted { font-size: 15px; }
 .node .muted strong { color: var(--ink); }
-.coin { width: 14px; height: 14px; border-radius: 50%; background: var(--lime); margin: 0 auto; animation: drop 1.6s var(--ease) infinite; }
-@keyframes drop { from { transform: translateY(-10px); opacity: 0; } 50% { opacity: 1; } to { transform: translateY(10px); opacity: 0; } }
+.coin { position: relative; align-self: center; width: 56px; height: 2px; background: repeating-linear-gradient(90deg, var(--blue) 0 6px, transparent 6px 12px); opacity: 0.5; }
+.coin::after { content: ""; position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); animation: travel-x 1.8s linear infinite; }
+@keyframes travel-x { from { left: 0; opacity: 0; } 20% { opacity: 1; } to { left: calc(100% - 10px); opacity: 0; } }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 56px; }
 .stat b { display: block; font-size: 34px; color: var(--lime); }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
