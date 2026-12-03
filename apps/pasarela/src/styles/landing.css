@@ -26,4 +26,10 @@
 .step .num { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--ink); font-weight: 800; }
 .glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0 56px; }
 .foot { color: var(--muted); font-size: 14px; padding: 32px 0; border-top: 1px solid var(--surface-2); }
-@media (max-width: 760px) { .hero, .stats, .steps { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .stats, .steps { grid-template-columns: 1fr; }
+  .route { grid-template-columns: 1fr; }
+  .coin { justify-self: center; width: 2px; height: 36px; background: repeating-linear-gradient(180deg, var(--blue) 0 6px, transparent 6px 12px); }
+  .coin::after { top: 0; left: -4px; animation-name: travel-y; }
+}
+@keyframes travel-y { from { top: 0; opacity: 0; } 20% { opacity: 1; } to { top: calc(100% - 10px); opacity: 0; } }
