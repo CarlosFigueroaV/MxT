@@ -13,6 +13,8 @@ fundación, que emite el evento público `project_funded`.
 
 > **Solo red de pruebas (testnet).** El dinero es de prueba y no vale nada real.
 
+**Pruébala:** https://carlosfigueroav.github.io/MxT/ (los QR abren desde cualquier celular).
+
 Referencias de producto: [abroad.finance](https://abroad.finance/) (escanear, ver el costo,
 confirmar) y [Stellar cross-border payments](https://stellar.org/es/solutions/cross-border-payments)
 (liquidación en ~5 s, comisión de red menor a un centavo, convertir y entregar en una transacción).
