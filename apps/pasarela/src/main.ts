@@ -3,9 +3,11 @@ import "./styles/landing.css";
 import "./styles/checkout.css";
 import "./styles/fields.css";
 import "./styles/donar.css";
+import "./styles/panel.css";
 import { cobrar } from "./pages/cobrar";
 import { donar } from "./pages/donar";
 import { inicio } from "./pages/inicio";
+import { panel } from "./pages/panel";
 import { h, mount } from "./ui/dom";
 
 const app = document.getElementById("app")!;
@@ -18,9 +20,10 @@ const pronto = (titulo: string) =>
 
 // Rutas por hash: funcionan en cualquier hosting estático, sin servidor.
 function render(): void {
-  const [, route = "", data = ""] = location.hash.split("/");
+  const [, route = "", data = "", extra = ""] = location.hash.split("/");
   if (route === "cobrar") mount(app, cobrar());
   else if (route === "pagar" || route === "donar") mount(app, donar(data));
+  else if (route === "panel") mount(app, panel(data, extra));
   else if (route === "recibo") mount(app, pronto("Comprobante"));
   else mount(app, inicio());
   window.scrollTo(0, 0);
