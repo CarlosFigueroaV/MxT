@@ -1,0 +1,49 @@
+import { h } from "../ui/dom";
+
+const node = (label: string, sub: string, color: string, letter: string) =>
+  h("div", { class: "node" },
+    h("div", { class: "dot", style: `background:${color}` }, letter),
+    h("div", {}, h("strong", {}, label), h("div", { class: "muted" }, sub)));
+
+const term = (word: string, meaning: string) =>
+  h("div", { class: "card" }, h("strong", {}, word), h("p", { class: "muted" }, meaning));
+
+/** Portada: qué es, cómo funciona y palabras nuevas explicadas, sin jerga. */
+export function inicio(): HTMLElement {
+  return h("main", { class: "wrap" },
+    h("header", { class: "top" },
+      h("div", { class: "logo" }, "MxT ", h("b", {}, "Pay")),
+      h("span", { class: "badge-testnet", title: "Igual a la red real, pero el dinero no vale nada" }, "Red de pruebas")),
+    h("section", { class: "hero" },
+      h("div", {},
+        h("h1", {}, "Cobra en pesos. Recibe ", h("em", {}, "dólares digitales"), " en 5 segundos."),
+        h("p", {}, "Escribe cuánto cobras, comparte un QR y listo. Tu cliente paga con lo que tenga; Stellar convierte la moneda sola. Sin bancos de por medio y sin instalar nada."),
+        h("div", { class: "ctas" },
+          h("a", { class: "btn btn-primary", href: "#/cobrar", style: "display:inline-grid;place-items:center;text-decoration:none" }, "Crear mi primer cobro"),
+          h("a", { class: "btn btn-ghost", href: "#como", style: "display:inline-grid;place-items:center;text-decoration:none" }, "¿Cómo funciona?"))),
+      h("div", { class: "route", "aria-label": "El dinero va del cliente al comercio a través de Stellar" },
+        node("Tu cliente paga", "con lumens (XLM) o dólares digitales", "#C6F432", "1"),
+        h("div", { class: "coin" }),
+        node("Stellar convierte", "automático, en el mismo pago", "#4C7DFF", "2"),
+        h("div", { class: "coin" }),
+        node("Tú recibes", "dólares digitales: siempre valen 1 USD", "#2FD67B", "3"))),
+    h("section", { class: "stats" },
+      h("div", { class: "card stat" }, h("b", {}, "≈ 5 s"), "para confirmar el pago"),
+      h("div", { class: "card stat" }, h("b", {}, "< $0,01"), "de costo de la red"),
+      h("div", { class: "card stat" }, h("b", {}, "24/7"), "sin horarios de banco")),
+    h("section", { id: "como" },
+      h("h2", {}, "Cómo funciona"),
+      h("div", { class: "steps" },
+        h("div", { class: "card step" }, h("div", { class: "num" }, "1"), h("h3", {}, "Escribe cuánto cobras"), h("p", { class: "muted" }, "En pesos, como siempre. Te mostramos cuánto es en dólares digitales.")),
+        h("div", { class: "card step" }, h("div", { class: "num" }, "2"), h("h3", {}, "Comparte el QR"), h("p", { class: "muted" }, "Tu cliente lo escanea con la cámara o abre el enlace por WhatsApp.")),
+        h("div", { class: "card step" }, h("div", { class: "num" }, "3"), h("h3", {}, "Recibe en segundos"), h("p", { class: "muted" }, "Ves \"¡Pago recibido!\" en tu pantalla y un comprobante que cualquiera puede verificar.")))),
+    h("section", {},
+      h("h2", {}, "Palabras nuevas, explicadas"),
+      h("div", { class: "glossary" },
+        term("Tu cuenta", "Como una cuenta bancaria, pero tuya y en internet. La creamos por ti en un clic."),
+        term("Dólares digitales (USDC)", "Siempre valen 1 dólar. Los emite Circle y viajan por Stellar."),
+        term("Lumens (XLM)", "La moneda propia de Stellar. Su precio sube y baja."),
+        term("Stellar", "Una red abierta para mover dinero entre países en segundos."),
+        term("Red de pruebas", "Igual a la real, pero el dinero no vale nada. Perfecta para probar."))),
+    h("footer", { class: "foot" }, "Proyecto de demostración del reto Machea x Truway sobre la red de pruebas de Stellar. No uses dinero real."));
+}
