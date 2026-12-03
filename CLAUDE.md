@@ -13,5 +13,5 @@ Este repositorio tiene dos partes:
 2. Toma una tarea de `apps/pasarela/docs/TAREAS.md` poniendo tu nombre, en un commit propio.
 3. **Un commit por cada cambio pequeño**, en Conventional Commits con alcance `pasarela` y en
    español. Corre `npm run typecheck` y `npm test` en `apps/pasarela` antes de cada commit.
-4. Rama de trabajo: `feat/pasarela-pagos`. Haz `git pull` al empezar y `git push` al terminar.
+4. Trabaja directo en `main`: en el evento solo cuentan los commits de `main` subidos antes de las 12:45 (hora de Colombia) y los merges no cuentan. Haz `git pull --rebase` antes de cada commit y `git push` justo después. Usa en git un correo que esté en tu cuenta de GitHub.
 5. Solo testnet. Nunca pidas, generes ni guardes llaves de mainnet.
