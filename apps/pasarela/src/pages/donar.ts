@@ -1,6 +1,6 @@
 import { formatStroops, toStroops } from "../lib/amounts";
 import { decodeCharge, type Charge } from "../lib/charge";
-import { friendlyError } from "../lib/errors";
+import { userMessage } from "../lib/errors";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import { convertToUsdc, pay } from "../lib/payments";
 import { quote, type Quote } from "../lib/quotes";
@@ -128,7 +128,7 @@ export function donar(encoded: string): HTMLElement {
           h("a", { href: NETWORK.explorerTx(paid.hash), target: "_blank", rel: "noopener" }, "Ver el comprobante público en Stellar")),
       );
     } catch (e) {
-      const known = e instanceof Error && !("response" in e) ? e.message : friendlyError(e);
+      const known = userMessage(e);
       status.replaceChildren(h("p", { style: "color:var(--coral)" }, known));
       refreshButton();
     }
@@ -174,7 +174,7 @@ export function donar(encoded: string): HTMLElement {
           h("a", { class: "btn btn-ghost", href: `#/panel/${donation.treasury}/${donation.campaign ?? donation.memo}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver todas las donaciones de la campaña")),
       );
     } catch (e) {
-      const known = e instanceof Error && !("response" in e) ? e.message : friendlyError(e);
+      const known = userMessage(e);
       status.replaceChildren(h("p", { style: "color:var(--coral)" }, known));
       refreshButton();
     }
