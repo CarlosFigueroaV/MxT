@@ -1,6 +1,6 @@
 import { h } from "../ui/dom";
 
-const node = (label: string, sub: string, color: string, letter: string) =>
+const node = (label: string, sub: string | Node, color: string, letter: string) =>
   h("div", { class: "node" },
     h("div", { class: "dot", style: `background:${color}` }, letter),
     h("div", {}, h("strong", {}, label), h("div", { class: "muted" }, sub)));
@@ -26,7 +26,7 @@ export function inicio(): HTMLElement {
         h("div", { class: "coin" }),
         node("Stellar convierte", "automático, en el mismo pago", "#4C7DFF", "2"),
         h("div", { class: "coin" }),
-        node("La fundación recibe", "en su propia cuenta, registrado en Truway", "#2FD67B", "3"))),
+        node("La fundación recibe", h("span", {}, "en su propia cuenta, ", h("strong", {}, "registrado en Truway")), "#2FD67B", "3"))),
     h("section", { class: "stats" },
       h("div", { class: "card stat" }, h("b", {}, "≈ 5 s"), "para confirmar el pago"),
       h("div", { class: "card stat" }, h("b", {}, "< $0,01"), "de costo de la red"),
