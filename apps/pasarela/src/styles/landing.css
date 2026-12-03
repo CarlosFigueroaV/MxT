@@ -21,7 +21,8 @@
 .coin::after { content: ""; position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); animation: travel-x 1.8s linear infinite; }
 @keyframes travel-x { from { left: 0; opacity: 0; } 20% { opacity: 1; } to { left: calc(100% - 10px); opacity: 0; } }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 56px; }
-.stat b { display: block; font-size: 34px; color: var(--lime); }
+.stat { text-align: center; color: var(--muted); }
+.stat b { display: block; font: 400 italic 52px/1.1 var(--font-serif); color: var(--blue); }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .step .num { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--ink); font-weight: 800; }
 .glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0 56px; }
