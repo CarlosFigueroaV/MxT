@@ -68,6 +68,9 @@ Comercio                          Red Stellar (testnet)                    Clien
   Friendbot, se habilita USDC (trustline) y, para el cliente, se cambia algo de XLM a USDC.
   Las llaves viven en `localStorage` (la cuenta y su saldo de prueba siguen ahí al volver) y solo
   sirven en testnet.
+- **Mis donaciones:** cada donación confirmada se recuerda en el navegador (`lib/my-donations.ts`,
+  hasta 50). La portada las lista con enlace a su comprobante y a la campaña, y un botón de la
+  cabecera baja hasta ellas. Solo guarda dónde encontrarlas: el registro real vive en la red Stellar.
 - **Identificación del cobro:** cada cobro lleva un memo de texto `MxT-` + 6 caracteres.
 - **QR doble:** uno abre el checkout web (cámara del celular) y otro es un URI
   [SEP-7](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md)
