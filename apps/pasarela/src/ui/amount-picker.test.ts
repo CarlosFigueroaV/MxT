@@ -6,8 +6,6 @@ const rate = vi.hoisted(() => ({ value: { copPerUsd: "4000", source: "prueba", e
 vi.mock("../lib/rates", () => ({ copPerUsd: async () => rate.value }));
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
-const chip = (el: HTMLElement, text: string) =>
-  [...el.querySelectorAll<HTMLButtonElement>(".chip")].find((b) => b.textContent?.startsWith(text))!;
 const field = (el: HTMLElement) => el.querySelector<HTMLInputElement>("input")!;
 const type = (input: HTMLInputElement, value: string) => {
   input.value = value;
@@ -17,21 +15,22 @@ const type = (input: HTMLInputElement, value: string) => {
 beforeEach(() => (rate.value = { copPerUsd: "4000", source: "prueba", estimated: false }));
 
 describe("selector de monto en pesos", () => {
-  it("el campo para escribir el monto está visible desde el inicio y arranca en $50.000", async () => {
+  it("el campo está vacío y visible: la persona elige libremente cuánto donar", async () => {
     const onChange = vi.fn();
     const el = amountPicker(null, onChange);
     await flush();
     expect(field(el).hidden).toBe(false);
-    expect(field(el).value).toBe("$50.000");
-    expect(onChange).toHaveBeenLastCalledWith("12.5", "$50.000");
-    expect(chip(el, "$50.000").getAttribute("aria-pressed")).toBe("true");
-    expect(el.textContent).toContain("≈ 12,50 dólares digitales (USDC)");
-    expect(el.querySelector("small")).toBeNull();
+    expect(field(el).value).toBe("");
+    expect(onChange).toHaveBeenLastCalledWith(null, "");
+    expect(el.textContent).toContain("Escribe cuánto quieres donar");
   });
 
-  it("no hay un botón 'Otro monto': escribir es siempre posible", () => {
+  it("no ofrece atajos ni etiquetas: solo el campo", async () => {
     const el = amountPicker(null, () => undefined);
-    expect(chip(el, "Otro monto")).toBeUndefined();
+    await flush();
+    expect(el.querySelectorAll("button")).toHaveLength(0);
+    expect(el.querySelector(".chip, small")).toBeNull();
+    expect(el.textContent).not.toContain("sugerido");
   });
 
   it("escribir cualquier monto lo usa y lo muestra con separador de miles", async () => {
@@ -41,36 +40,16 @@ describe("selector de monto en pesos", () => {
     type(field(el), "150000");
     expect(field(el).value).toBe("$150.000");
     expect(onChange).toHaveBeenLastCalledWith("37.5", "$150.000");
+    expect(el.textContent).toContain("≈ 37,50 dólares digitales (USDC)");
     type(field(el), "7.500");
     expect(onChange).toHaveBeenLastCalledWith("1.875", "$7.500");
   });
 
-  it("los atajos solo rellenan el campo y no pierden el foco", async () => {
+  it("al borrar o dejar en cero no deja donar y lo explica", async () => {
     const onChange = vi.fn();
     const el = amountPicker(null, onChange);
-    document.body.append(el);
-    await flush();
-    chip(el, "$20.000").focus();
-    chip(el, "$20.000").click();
-    expect(field(el).value).toBe("$20.000");
-    expect(onChange).toHaveBeenLastCalledWith("5", "$20.000");
-    expect(chip(el, "$20.000").getAttribute("aria-pressed")).toBe("true");
-    expect(chip(el, "$50.000").getAttribute("aria-pressed")).toBe("false");
-    expect(document.activeElement?.textContent).toBe("$20.000");
-    el.remove();
-  });
-
-  it("al escribir un monto distinto ningún atajo queda marcado", async () => {
-    const el = amountPicker(null, () => undefined);
     await flush();
     type(field(el), "12000");
-    for (const c of el.querySelectorAll(".chip")) expect(c.getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("sin monto o en cero no deja donar y lo explica", async () => {
-    const onChange = vi.fn();
-    const el = amountPicker(null, onChange);
-    await flush();
     type(field(el), "");
     expect(onChange).toHaveBeenLastCalledWith(null, "");
     expect(el.textContent).toContain("Escribe cuánto quieres donar");
@@ -78,15 +57,13 @@ describe("selector de monto en pesos", () => {
     expect(onChange).toHaveBeenLastCalledWith(null, "");
   });
 
-  it("con monto sugerido lo pone primero y escrito, redondeado al millar", async () => {
+  it("con el monto de un enlace directo lo deja escrito, sin etiqueta, redondeado al millar", async () => {
     const onChange = vi.fn();
     const el = amountPicker("8.75", onChange);
     await flush();
-    const first = el.querySelector<HTMLButtonElement>(".chip")!;
-    expect(first.textContent).toBe("$35.000sugerido");
-    expect(first.getAttribute("aria-pressed")).toBe("true");
     expect(field(el).value).toBe("$35.000");
     expect(onChange).toHaveBeenLastCalledWith("8.75", "$35.000");
+    expect(el.textContent).not.toContain("sugerido");
   });
 
   it("si la persona ya escribió, la tasa que llega después no le cambia el monto", async () => {

@@ -25,6 +25,7 @@ const m = vi.hoisted(() => ({
   restoreDemo: vi.fn(),
   forgetDemo: vi.fn(),
   connectFreighter: vi.fn(),
+  prepareWallet: vi.fn(),
   celebrate: vi.fn(),
 }));
 vi.mock("../lib/network", async (importOriginal) => ({
@@ -42,21 +43,32 @@ vi.mock("../lib/truway", () => ({
 vi.mock("../lib/payments", () => ({ pay: m.pay, convertToUsdc: m.convertToUsdc }));
 vi.mock("../wallet/demo", () => ({ createDemo: m.createDemo, restoreDemo: m.restoreDemo, forgetDemo: m.forgetDemo }));
 vi.mock("../wallet/freighter", () => ({ connectFreighter: m.connectFreighter }));
+vi.mock("../wallet/prepare-wallet", () => ({ prepareWallet: m.prepareWallet }));
 vi.mock("../ui/celebrate", () => ({ celebrate: m.celebrate }));
 
 const wallet: Wallet = { kind: "demo", publicKey: DONOR, sign: async (x) => x };
 const q = (send: "USDC" | "XLM", destAmount: string): Quote => ({ send, sendAmount: send === "USDC" ? destAmount : "80", sendMax: "81", dest: "USDC", destAmount, path: [], at: 0 });
 const campaign: Charge = { v: 1, to: FOUNDATION, asset: "USDC", amount: "12.5", memo: "MxT-AB23CD", merchant: "Fundación Luz", title: "Útiles 2027", treasury: TREASURY, campaign: "MxT-AB23CD", goal: "200000" };
 const flush = () => new Promise((r) => setTimeout(r, 0));
-const donateButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>(".btn-primary")!;
+const donateButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>(".btn-dark")!;
 const button = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(text))!;
 
-/** Abre el enlace y espera la tasa, la meta y las cotizaciones. */
-async function open(charge: Charge = campaign): Promise<HTMLElement> {
+/** Escribe el monto en el campo libre, como lo haría una persona, y espera las cotizaciones. */
+async function typeAmount(el: HTMLElement, pesos: string): Promise<void> {
+  const input = el.querySelector<HTMLInputElement>("input.amount-input")!;
+  input.value = pesos;
+  input.dispatchEvent(new Event("input"));
+  await flush();
+  await flush();
+}
+
+/** Abre el enlace y espera la tasa y la meta. Con `pesos` escribe ese monto; con "" lo deja vacío. */
+async function open(charge: Charge = campaign, pesos = "50000"): Promise<HTMLElement> {
   const el = donar(encodeCharge(charge));
   document.body.append(el);
   await flush();
   await flush();
+  if (pesos && el.querySelector("input.amount-input")) await typeAmount(el, pesos);
   return el;
 }
 
@@ -73,6 +85,7 @@ beforeEach(() => {
   m.forgetDemo.mockReset();
   localStorage.clear();
   m.connectFreighter.mockReset();
+  m.prepareWallet.mockReset().mockResolvedValue(undefined);
   m.celebrate.mockReset();
 });
 afterEach(() => document.body.replaceChildren());
@@ -91,7 +104,18 @@ describe("Donar a una campaña de Truway", () => {
     expect(el.querySelector(".goal")!.textContent).toContain("$100.000");
     expect(el.querySelector(".goal")!.textContent).toContain("de $200.000");
     expect(m.campaignTotal).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD");
-    expect(donateButton(el).textContent).toBe("Donar $50.000");
+    expect(donateButton(el).textContent).toContain("Donar $50.000");
+    expect(donateButton(el).disabled).toBe(false);
+  });
+
+  it("el monto se escribe libremente: arranca vacío, sin atajos ni etiquetas, y no deja donar hasta escribir", async () => {
+    const el = await open(campaign, "");
+    expect(el.querySelector<HTMLInputElement>("input.amount-input")!.value).toBe("");
+    expect(el.querySelector(".picker .chip, .picker small")).toBeNull();
+    expect(donateButton(el).textContent).toContain("Elige un monto");
+    expect(donateButton(el).disabled).toBe(true);
+    await typeAmount(el, "35000");
+    expect(donateButton(el).textContent).toContain("Donar $35.000");
     expect(donateButton(el).disabled).toBe(false);
   });
 
@@ -175,7 +199,7 @@ describe("Donar a una campaña de Truway", () => {
     m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
     m.fundDonation.mockRejectedValueOnce(new Error("No te alcanza el saldo para este pago."));
     const el = await open();
-    button(el, "Freighter").click();
+    button(el, "Mi billetera").click();
     await flush();
     donateButton(el).click();
     await flush();
@@ -200,25 +224,77 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
     expect(donateButton(el).disabled).toBe(true);
   });
 
-  it("conecta Freighter y la usa en vez de la cuenta de prueba", async () => {
-    m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
+  it("ofrece pagar con la cuenta de prueba o con la billetera, y empieza con la cuenta de prueba", async () => {
     const el = await open();
-    const freighter = button(el, "Freighter");
-    freighter.click();
-    await flush();
-    expect(freighter.textContent).toBe("Freighter conectada · GBGS…J4MH");
-    expect(freighter.disabled).toBe(true);
-    donateButton(el).click();
-    await flush();
-    expect(m.createDemo).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("¿Cómo pagas?");
+    expect(button(el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("true");
+    expect(button(el, "Mi billetera").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("si Freighter falla muestra por qué", async () => {
+  it("paga con la billetera Freighter: la prepara, la usa y no crea una cuenta de prueba", async () => {
+    const freighter: Wallet = { ...wallet, kind: "freighter" };
+    m.connectFreighter.mockResolvedValue(freighter);
+    const el = await open();
+    button(el, "Mi billetera").click();
+    await flush();
+    expect(button(el, "Mi billetera").textContent).toContain("GBGS…J4MH");
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(m.createDemo).not.toHaveBeenCalled();
+    expect(m.prepareWallet).toHaveBeenCalledWith(freighter, "USDC", "12.5");
+    expect(m.fundDonation).toHaveBeenCalledWith(freighter, TREASURY, "MxT-AB23CD", "12.5");
+    expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $50.000!");
+  });
+
+  it("con la billetera y lumens, prepara con lumens antes de convertir", async () => {
+    const freighter: Wallet = { ...wallet, kind: "freighter" };
+    m.connectFreighter.mockResolvedValue(freighter);
+    const el = await open();
+    button(el, "Mi billetera").click();
+    await flush();
+    button(el, "Lumens").click();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(m.prepareWallet).toHaveBeenCalledWith(freighter, "XLM", "80");
+    expect(m.convertToUsdc).toHaveBeenCalledWith(q("XLM", "12.5"), freighter, "12.5", "MxT-AB23CD");
+  });
+
+  it("si la billetera no está lista (sin saldo) lo explica y no registra nada", async () => {
+    m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
+    m.prepareWallet.mockRejectedValueOnce(new Error("Tu billetera no tiene suficientes dólares digitales de prueba."));
+    const el = await open();
+    button(el, "Mi billetera").click();
+    await flush();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(el.textContent).toContain("no tiene suficientes dólares digitales");
+    expect(m.fundDonation).not.toHaveBeenCalled();
+    expect(donateButton(el).disabled).toBe(false);
+  });
+
+  it("volver a la cuenta de prueba después de conectar la billetera usa la cuenta de prueba", async () => {
+    m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
+    const el = await open();
+    button(el, "Mi billetera").click();
+    await flush();
+    button(el, "Cuenta de prueba").click();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
+    expect(m.prepareWallet).not.toHaveBeenCalled();
+  });
+
+  it("si Freighter falla muestra por qué y deja pagar con la cuenta de prueba", async () => {
     m.connectFreighter.mockRejectedValue(new Error("Tu billetera está en la red real."));
     const el = await open();
-    button(el, "Freighter").click();
+    button(el, "Mi billetera").click();
     await flush();
     expect(el.textContent).toContain("Tu billetera está en la red real.");
+    expect(button(el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("true");
   });
 });
 
@@ -247,10 +323,11 @@ describe("Donar: enlaces manipulados", () => {
 describe("Donar sin Truway (pago directo)", () => {
   const direct: Charge = { v: 1, to: FOUNDATION, asset: "USDC", amount: "12.5", memo: "MxT-AB23CD", merchant: "Fundación Luz", title: "" };
 
-  it("sugiere el monto del enlace y paga directo a la cuenta de la fundación", async () => {
-    const el = await open(direct);
+  it("deja escrito el monto del enlace, sin etiquetas, y paga directo a la cuenta de la fundación", async () => {
+    const el = await open(direct, "");
     expect(el.querySelector(".goal")).toBeNull();
-    expect(el.querySelector(".chip small")!.textContent).toBe("sugerido");
+    expect(el.querySelector<HTMLInputElement>("input.amount-input")!.value).toBe("$50.000");
+    expect(el.textContent).not.toContain("sugerido");
     donateButton(el).click();
     await flush();
     await flush();
