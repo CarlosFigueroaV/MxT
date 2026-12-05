@@ -4,6 +4,7 @@ import {
   fromStroops,
   mulDiv,
   parseUserAmount,
+  roundPesos,
   roundStroops,
   toStroops,
   withSlippage,
@@ -48,5 +49,23 @@ describe("montos en stroops", () => {
     expect(parseUserAmount("1.000", 2)).toBe(toStroops("1000"));
     expect(parseUserAmount("abc", 2)).toBeNull();
     expect(parseUserAmount("", 2)).toBeNull();
+  });
+});
+
+describe("pesos que salen de convertir dólares digitales", () => {
+  it("redondea a los $100 más cercanos para no mostrar ruido de la conversión", () => {
+    expect(roundPesos(toStroops("20021"))).toBe(toStroops("20000"));
+    expect(roundPesos(toStroops("20049"))).toBe(toStroops("20000"));
+    expect(roundPesos(toStroops("20050"))).toBe(toStroops("20100"));
+    expect(roundPesos(toStroops("50020.8"))).toBe(toStroops("50000"));
+  });
+
+  it("deja igual lo que ya es un múltiplo", () => {
+    expect(roundPesos(toStroops("1250000"))).toBe(toStroops("1250000"));
+    expect(roundPesos(0n)).toBe(0n);
+  });
+
+  it("acepta otro paso", () => {
+    expect(roundPesos(toStroops("20021"), 1000n)).toBe(toStroops("20000"));
   });
 });

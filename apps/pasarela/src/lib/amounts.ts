@@ -36,6 +36,16 @@ export function mulDiv(a: bigint, num: bigint, den: bigint, up = false): bigint 
   return up && product % den !== 0n ? q + 1n : q;
 }
 
+/**
+ * Pesos (en stroops de peso) redondeados al múltiplo de `step` pesos más cercano. Los pesos que
+ * salen de convertir dólares digitales cambian con la tasa y arrastran centavos de la conversión
+ * ($20.021 en vez de $20.000); redondear evita mostrar una exactitud que no existe.
+ */
+export function roundPesos(pesos: bigint, step = 100n): bigint {
+  const unit = step * STROOPS_PER_UNIT;
+  return ((pesos + unit / 2n) / unit) * unit;
+}
+
 /** Suma un margen en puntos básicos (100 = 1 %), redondeando hacia arriba. */
 export function withSlippage(stroops: bigint, bps: number): bigint {
   return mulDiv(stroops, 10_000n + BigInt(bps), 10_000n, true);
