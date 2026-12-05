@@ -3,6 +3,7 @@ import { copPerUsd } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
 import { h } from "./dom";
+import { donationCharts } from "./donation-charts";
 import { goalBar } from "./goal-bar";
 import { timeAgo } from "./time-ago";
 
@@ -12,9 +13,10 @@ const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 /**
  * Total donado (en pesos primero), número de donaciones y lista en vivo de la campaña, leídos
  * de Truway: el total sale de `funds()` y la lista de los eventos `project_funded`. Se renueva
- * cada 6 s y deja de consultar cuando el elemento sale de la pantalla.
+ * cada 6 s y deja de consultar cuando el elemento sale de la pantalla. Con `charts` agrega
+ * indicadores y gráficas (el panel público); sin ellas queda compacto, para el paso de compartir.
  */
-export function campaignLive(treasury: string, campaign: string, goal?: string): HTMLElement {
+export function campaignLive(treasury: string, campaign: string, goal?: string, options: { charts?: boolean } = {}): HTMLElement {
   let rate = "3440";
   let total = 0n;
   let since: number | undefined;
@@ -23,9 +25,11 @@ export function campaignLive(treasury: string, campaign: string, goal?: string):
   const usdEl = h("p", { class: "muted" }, "Leyendo el registro en Truway…");
   const countEl = h("span", { class: "count-pill" }, "0 donaciones");
   const bar = goalBar();
+  const charts = options.charts ? donationCharts() : null;
   const list = h("ol", { class: "feed", "aria-live": "polite", "aria-label": "Donaciones recientes" });
   const el = h("section", { class: "campaign-live" },
     h("div", { class: "card total-card" }, h("p", { class: "muted" }, "Total donado"), totalEl, bar.el, usdEl, countEl),
+    charts?.el,
     h("h2", {}, "Donaciones en vivo"),
     list);
 
@@ -36,6 +40,7 @@ export function campaignLive(treasury: string, campaign: string, goal?: string):
     bar.update(goalProgress(total, rate, goal));
     usdEl.textContent = `≈ ${formatStroops(total)} dólares digitales, guardados en la tesorería Truway de la fundación`;
     countEl.textContent = seen.size === 1 ? "1 donación" : `${seen.size} donaciones`;
+    charts?.update([...seen.values()], rate);
     const items = [...seen.values()].sort((a, b) => b.at.localeCompare(a.at));
     if (items.length === 0) {
       list.replaceChildren(h("li", { class: "feed-empty muted" }, "Todavía no hay donaciones. ¡Comparte el enlace!"));

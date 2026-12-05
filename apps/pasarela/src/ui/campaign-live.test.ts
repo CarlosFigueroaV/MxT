@@ -68,6 +68,35 @@ describe("campaña en vivo", () => {
     expect(el.querySelector(".feed-item.new")!.textContent).toContain("$20.000");
   });
 
+  it("por defecto no dibuja gráficas: el paso de compartir se queda compacto", async () => {
+    truway.campaignTotal.mockResolvedValue(usdc(10));
+    truway.campaignDonations.mockResolvedValue({ donations: [donation(10, "t1", "2026-12-05T11:00:00Z")], latestLedger: 10 });
+    const el = campaignLive(TREASURY, "MxT-AB23CD");
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.querySelector(".insights")).toBeNull();
+  });
+
+  it("con gráficas: invita a compartir si no hay nada y se actualiza con cada donación nueva", async () => {
+    truway.campaignTotal.mockResolvedValue(0n);
+    truway.campaignDonations.mockResolvedValueOnce({ donations: [], latestLedger: 10 });
+    const el = campaignLive(TREASURY, "MxT-AB23CD", undefined, { charts: true });
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.querySelector(".insights")!.textContent).toContain("Las gráficas aparecen con la primera donación");
+
+    truway.campaignTotal.mockResolvedValue(usdc(10));
+    truway.campaignDonations.mockResolvedValueOnce({ donations: [donation(10, "t1", "2026-12-05T11:00:00Z")], latestLedger: 12 });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(el.querySelectorAll(".insights svg.chart-total circle.chart-dot")).toHaveLength(1);
+    expect(el.querySelector(".insights .kpi-value")!.textContent).toBe("$40.000");
+
+    truway.campaignTotal.mockResolvedValue(usdc(15));
+    truway.campaignDonations.mockResolvedValueOnce({ donations: [donation(5, "t2", "2026-12-05T11:59:00Z")], latestLedger: 14 });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(el.querySelectorAll(".insights svg.chart-total circle.chart-dot")).toHaveLength(2);
+  });
+
   it("si la red falla avisa y reintenta; al salir de la pantalla deja de consultar", async () => {
     truway.campaignTotal.mockRejectedValue(new Error("sin red"));
     truway.campaignDonations.mockResolvedValue({ donations: [], latestLedger: 10 });
