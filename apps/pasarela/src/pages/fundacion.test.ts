@@ -61,7 +61,8 @@ describe("Mi fundación: sin cuenta", () => {
   it("ofrece entrar con el código o crear la primera campaña, y no busca nada en la red", async () => {
     m.wallet = null;
     const el = await open();
-    expect(el.querySelector('a[href="#/ingresar"]')).not.toBeNull();
+    // Lleva a iniciar sesión (con correo, o desde ahí con el código), y el enlace lo dice.
+    expect(el.querySelector('a[href="#/ingresar"]')!.textContent).toBe("Iniciar sesión");
     expect(el.querySelector('a[href="#/cobrar"]')).not.toBeNull();
     expect(m.load).not.toHaveBeenCalled();
   });

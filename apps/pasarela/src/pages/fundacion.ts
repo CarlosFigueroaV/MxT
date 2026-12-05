@@ -54,9 +54,9 @@ function emptyAccount(): HTMLElement {
     h("h1", {}, "Mi fundación"),
     h("div", { class: "card saved-empty" },
       h("p", {}, "Todavía no has entrado a una fundación en este navegador."),
-      h("p", { class: "muted" }, "Entra con tu código de acceso, o crea tu primera campaña."),
+      h("p", { class: "muted" }, "Inicia sesión con tu correo o con tu código de acceso, o crea tu primera campaña."),
       h("div", { class: "saved-links" },
-        h("a", { href: "#/ingresar" }, "Entrar con mi código"),
+        h("a", { href: "#/ingresar" }, "Iniciar sesión"),
         h("a", { href: "#/cobrar" }, "Crear mi primera campaña"))));
 }
 
