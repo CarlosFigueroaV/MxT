@@ -81,7 +81,7 @@ un commit por paso.
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
 | T37 | **Medir la cobertura.** Falta `@vitest/coverage-v8`: instálalo, agrega `npm run test:coverage` y súbelo al CI. Las pantallas (`pages/`) y los componentes (`ui/`) no tienen pruebas; la regla del repo exige 80 %. **Hecho (Carlos):** `npm run test:coverage` con umbral de 80 %; hoy 98 % de sentencias y 91 % de ramas, 144 pruebas (lib, ui, pages y el enrutador, con happy-dom). **Falta solo el CI:** el token de Carlos no tiene el permiso `workflow`; Santiago, cambia `- run: npm test` por `- run: npm run test:coverage` en `.github/workflows/pasarela.yml` | Carlos | [x] |
-| T38 | **E2E dentro del repo.** Hoy el flujo completo (campaña → enlace → donar → comprobante → panel) solo se probó con scripts locales que no están en el repositorio. Súbelo como prueba Playwright que corra contra testnet, aparte de `npm test` para no hacerlo lento | Carlos | [ ] |
+| T38 | **E2E dentro del repo.** Hoy el flujo completo (campaña → enlace → donar → comprobante → panel) solo se probó con scripts locales que no están en el repositorio. Súbelo como prueba Playwright que corra contra testnet, aparte de `npm test` para no hacerlo lento | Carlos | [~] |
 | T39 | **Prueba en dispositivos reales.** Escanear el QR con un celular en la misma red Wi-Fi, Freighter en testnet, Safari de iPhone y Chrome de Android; revisar pantallas de 320 a 1920 px. Anota los hallazgos aquí | Carlos | [ ] |
 
 ### Seguridad y rendimiento
