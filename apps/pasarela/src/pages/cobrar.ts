@@ -98,7 +98,12 @@ function amountStep(root: HTMLElement, account: string): void {
     update();
   });
   void copPerUsd().then((r) => (rate = r.copPerUsd));
-  goal.addEventListener("input", update);
+  goal.addEventListener("input", () => {
+    // Separador de miles mientras se escribe: 5000000 se ve como $5.000.000.
+    const cop = parseUserAmount(goal.value, 0);
+    if (cop) goal.value = "$" + formatStroops(cop, 0);
+    update();
+  });
   const go = h("button", { class: "btn btn-primary" }, "Crear enlace de donación");
   go.addEventListener("click", () => {
     const g = goalPesos();
