@@ -62,6 +62,14 @@ describe("preparar la billetera de quien dona", () => {
     await expect(prepareWallet(wallet, "USDC", "12.5")).rejects.toThrow("lumens");
   });
 
+  it("sin dólares digitales activados, avisa que elija lumens antes de pedir ninguna firma", async () => {
+    m.loadAccount.mockRejectedValueOnce(notFound()).mockResolvedValue(account([{ asset_type: "native", balance: "10000" }]));
+    await expect(prepareWallet(wallet, "USDC", "12.5")).rejects.toThrow("lumens");
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(sign).not.toHaveBeenCalled();
+    expect(m.submitTransaction).not.toHaveBeenCalled();
+  });
+
   it("donar con lumens no exige saldo en dólares digitales", async () => {
     m.loadAccount.mockResolvedValue(account([{ asset_type: "native", balance: "100" }, usdcLine("0")]));
     await expect(prepareWallet(wallet, "XLM", "12.5")).resolves.toBeUndefined();

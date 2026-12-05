@@ -30,6 +30,9 @@ export async function prepareWallet(wallet: Wallet, sendWith: AssetId, sendAmoun
   const account = await load();
   const usdc = ASSETS.USDC.asset();
   const line = account.balances.find((b) => "asset_code" in b && b.asset_code === usdc.code && b.asset_issuer === usdc.issuer);
+  // Primero el saldo y después la firma: no se le pide a la persona activar los dólares digitales
+  // (una firma y un costo de red) para luego decirle que no le alcanzan.
+  if (sendWith === "USDC" && toStroops(line && "balance" in line ? line.balance : "0") < toStroops(sendAmount)) throw new Error(NO_USDC);
 
   if (!line) {
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
@@ -38,5 +41,4 @@ export async function prepareWallet(wallet: Wallet, sendWith: AssetId, sendAmoun
       .build();
     await server.submitTransaction(TransactionBuilder.fromXDR(await wallet.sign(tx.toXDR()), NETWORK.passphrase));
   }
-  if (sendWith === "USDC" && toStroops(line && "balance" in line ? line.balance : "0") < toStroops(sendAmount)) throw new Error(NO_USDC);
 }
