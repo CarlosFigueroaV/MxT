@@ -21,3 +21,15 @@
 .campaign-card .field { min-height: 58px; border: 1.5px solid var(--line); background: #fff; font-size: 17px; transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease); }
 .campaign-card .field::placeholder { color: var(--muted); font-weight: 500; }
 .campaign-card .field:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgb(30 66 216 / 0.15); }
+
+/* Meta: control segmentado, monto grande centrado y atajos. */
+.campaign-card h2.flabel { margin: 0; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--pill); background: var(--surface-2); }
+.seg { min-height: 46px; border: 0; border-radius: var(--pill); background: transparent; color: var(--muted); font: 700 16px var(--font); cursor: pointer; transition: background 200ms var(--ease), color 200ms var(--ease), box-shadow 200ms var(--ease); }
+.seg:hover:not([aria-pressed="true"]) { color: var(--ink); }
+.seg[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgb(17 19 24 / 0.12); }
+.goal-box { display: grid; gap: 12px; }
+.campaign-card .field.goal-amount { min-height: 84px; text-align: center; font-size: clamp(36px, 8vw, 48px); font-weight: 800; letter-spacing: -0.03em; }
+.goal-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.goal-quick .chip { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.goal-note { margin: 0; text-align: center; font-size: 14px; color: var(--muted); }
