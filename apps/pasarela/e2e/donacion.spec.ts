@@ -73,3 +73,12 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
 
   expect(problems).toEqual([]);
 });
+
+// Quien abre un panel desde un enlace no tiene pantalla anterior en la app: "← Volver" va a la portada.
+test("un panel abierto directo: ← Volver lleva a la portada", async ({ page }) => {
+  await page.goto("./#/panel/CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN/MxT-AB23CD");
+  await expect(page.getByRole("heading", { name: "Donaciones de la campaña" })).toBeVisible();
+  await page.getByRole("link", { name: "← Volver" }).click();
+  await expect(page).toHaveURL(/\/#\/$/);
+  await expect(page.getByRole("link", { name: /Recibir donaciones/ })).toBeVisible();
+});
