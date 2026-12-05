@@ -8,3 +8,11 @@
 .saved-cause { overflow-wrap: anywhere; }
 .saved-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 700; }
 .saved-note { margin: 0; text-align: center; font-size: 13px; }
+
+/* Botón de la cabecera que baja hasta Mis donaciones. */
+.top-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
+.mine-link { min-height: 36px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: var(--pill); background: #fff; color: var(--ink); font: 700 13px var(--font); cursor: pointer; transition: border-color 180ms var(--ease), color 180ms var(--ease); }
+.mine-link:hover { border-color: var(--blue); color: var(--blue); }
+.saved-donations { scroll-margin-top: 20px; }
+.saved-donations:focus { outline: none; }
+.top .logo { white-space: nowrap; }
