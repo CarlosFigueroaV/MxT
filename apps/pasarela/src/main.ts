@@ -10,6 +10,7 @@ import "./styles/motion.css";
 import "./styles/goal.css";
 import "./styles/recibo.css";
 import "./styles/campaign-form.css";
+import { trackNavigation } from "./lib/navigation";
 import { inicio } from "./pages/inicio";
 import { h, mount } from "./ui/dom";
 
@@ -63,6 +64,7 @@ let navigation = 0;
 async function render(): Promise<void> {
   const [, route = "", data = "", extra = "", goal = ""] = location.hash.split("/");
   if (location.hash === "#como") return goToAnchor("como");
+  trackNavigation(location.hash);
   const mine = ++navigation;
   // Al abrir un enlace directo la página está vacía mientras llega la pantalla.
   if (!app.firstElementChild) mount(app, h("main", { class: "checkout", "aria-busy": "true" }, h("p", { class: "muted" }, "Cargando…")));

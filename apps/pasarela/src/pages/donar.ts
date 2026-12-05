@@ -9,6 +9,7 @@ import { goalProgress } from "../lib/goal";
 import { copPerUsd } from "../lib/rates";
 import { NOT_OFFICIAL_TREASURY, campaignTotal, fundDonation, isOfficialTreasury } from "../lib/truway";
 import { amountPicker } from "../ui/amount-picker";
+import { backLink } from "../ui/back-link";
 import { goalBar } from "../ui/goal-bar";
 import { assetPicker } from "../ui/asset-picker";
 import { celebrate } from "../ui/celebrate";
@@ -22,7 +23,7 @@ import { connectFreighter } from "../wallet/freighter";
 import { prepareWallet } from "../wallet/prepare-wallet";
 import type { Wallet } from "../wallet/types";
 
-const back = () => h("a", { href: "#/", class: "muted" }, "← Volver");
+const back = backLink;
 const CREATING = "Creando tu cuenta de prueba (gratis)";
 const PREPARING = "Preparando tu billetera";
 const seconds = (ms: number) => (ms / 1000).toFixed(1).replace(".", ",");

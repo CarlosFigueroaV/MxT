@@ -3,6 +3,7 @@ import { NETWORK } from "../lib/network";
 import { ReceiptError, fetchReceipt, type Receipt } from "../lib/receipt";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
+import { backLink } from "../ui/back-link";
 import { h, mount } from "../ui/dom";
 
 const WHEN = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
@@ -53,7 +54,7 @@ function voucher(receipt: Receipt, rate: string): HTMLElement {
  */
 export function recibo(hash: string): HTMLElement {
   const root = h("main", { class: "checkout" });
-  const back = h("a", { href: "#/", class: "muted" }, "← Volver");
+  const back = backLink();
   mount(root, back, h("p", { class: "muted", role: "status", "aria-live": "polite" }, "Buscando tu donación en la red Stellar…"));
 
   void (async () => {

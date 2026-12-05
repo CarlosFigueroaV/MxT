@@ -5,6 +5,7 @@ import { isValidGoal } from "../lib/goal";
 import { publicBase } from "../lib/public-url";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
+import { backLink } from "../ui/back-link";
 import { campaignLive } from "../ui/campaign-live";
 import { h, mount } from "../ui/dom";
 import type { DemoStep } from "../wallet/demo";
@@ -123,7 +124,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   });
   mount(
     root,
-    h("a", { href: "#/", class: "muted campaign-back" }, "← Volver"),
+    backLink("campaign-back"),
     h("header", { class: "campaign-head" },
       h("p", { class: "campaign-eyebrow" }, "Nueva campaña"),
       h("h1", {}, "Cuéntanos de ", h("em", {}, "tu campaña")),

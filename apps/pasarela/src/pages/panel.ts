@@ -1,6 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { isValidGoal } from "../lib/goal";
 import { TRUWAY } from "../lib/truway";
+import { backLink } from "../ui/back-link";
 import { campaignLive } from "../ui/campaign-live";
 import { h, mount } from "../ui/dom";
 
@@ -11,7 +12,7 @@ import { h, mount } from "../ui/dom";
  */
 export function panel(treasury: string, campaign: string, goal?: string): HTMLElement {
   const root = h("main", { class: "checkout panel" });
-  const back = h("a", { href: "#/", class: "muted" }, "← Volver");
+  const back = backLink();
   if (!StrKey.isValidContract(treasury) || !/^[A-Za-z0-9-]{1,40}$/.test(campaign) || (goal && !isValidGoal(goal))) {
     mount(root, back, h("h1", {}, "Este panel no existe"), h("p", { class: "muted" }, "Revisa el enlace que te compartieron."));
     return root;

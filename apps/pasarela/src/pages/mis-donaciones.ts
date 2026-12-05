@@ -1,3 +1,4 @@
+import { backLink } from "../ui/back-link";
 import { h } from "../ui/dom";
 import { myDonations } from "../ui/my-donations";
 
@@ -5,7 +6,7 @@ import { myDonations } from "../ui/my-donations";
 export function misDonaciones(): HTMLElement {
   const list = myDonations();
   return h("main", { class: "checkout mine" },
-    h("a", { href: "#/", class: "muted" }, "← Volver"),
+    backLink(),
     h("h1", {}, "Mis donaciones"),
     list ?? h("div", { class: "card saved-empty" },
       h("p", {}, "Todavía no has donado desde este navegador."),
