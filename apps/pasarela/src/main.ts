@@ -14,6 +14,15 @@ import { recibo } from "./pages/recibo";
 import { mount } from "./ui/dom";
 
 const app = document.getElementById("app")!;
+const HOME_TITLE = document.title;
+const TITLES: Record<string, string> = {
+  cobrar: "Recibir donaciones",
+  pagar: "Donar",
+  donar: "Donar",
+  panel: "Donaciones de la campaña",
+  recibo: "Comprobante de donación",
+};
+let firstRender = true;
 
 /** "#como" no es una pantalla sino un ancla de la portada: baja hasta esa sección. */
 function goToAnchor(id: string): void {
@@ -32,6 +41,15 @@ function render(): void {
   else if (route === "recibo") mount(app, recibo(data));
   else mount(app, inicio());
   window.scrollTo(0, 0);
+  // Una app de una sola página no avisa sola de que cambió de pantalla: se actualiza el título de
+  // la pestaña y, al navegar, el foco pasa al contenido nuevo para quien usa teclado o lector.
+  document.title = TITLES[route] ? `${TITLES[route]} · Truway Pay` : HOME_TITLE;
+  if (!firstRender) {
+    const main = app.querySelector("main");
+    main?.setAttribute("tabindex", "-1");
+    main?.focus({ preventScroll: true });
+  }
+  firstRender = false;
 }
 
 window.addEventListener("hashchange", render);
