@@ -1,14 +1,9 @@
-import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, roundStroops, toStroops } from "../lib/amounts";
+import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, pesosToUsdc, toStroops } from "../lib/amounts";
 import { copPerUsd } from "../lib/rates";
 import { h } from "./dom";
 
 const PRESETS = [20_000n, 50_000n, 100_000n];
 const DEFAULT = 50_000n;
-
-/** Pesos → dólares digitales, redondeado hacia arriba a centavos. */
-function copToUsdc(copStroops: bigint, rate: string): bigint {
-  return roundStroops(mulDiv(copStroops, STROOPS_PER_UNIT, toStroops(rate)), 2, true);
-}
 
 /** Dólares digitales → pesos, redondeado al millar más cercano (mínimo $1.000). */
 function usdcToCopThousands(usdc: string, rate: string): bigint {
@@ -40,7 +35,7 @@ export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: stri
       onChange(null, "");
       return;
     }
-    const usdc = copToUsdc(cop, rate);
+    const usdc = pesosToUsdc(cop, rate);
     const label = `$${formatStroops(cop, 0)}`;
     display.textContent = label;
     equiv.textContent = `≈ ${formatStroops(usdc)} dólares digitales (USDC)`;
