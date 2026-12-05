@@ -11,6 +11,7 @@ import "./styles/goal.css";
 import "./styles/recibo.css";
 import "./styles/campaign-form.css";
 import "./styles/foundation.css";
+import "./styles/auth.css";
 import { trackNavigation } from "./lib/navigation";
 import { inicio } from "./pages/inicio";
 import { h, mount } from "./ui/dom";
