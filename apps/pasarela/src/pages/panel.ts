@@ -19,7 +19,6 @@ export function panel(treasury: string, campaign: string, goal?: string): HTMLEl
   mount(
     root,
     back,
-    h("span", { class: "badge-testnet" }, "Red de pruebas · dinero sin valor real"),
     h("h1", {}, "Donaciones de la campaña"),
     h("p", { class: "muted" }, "Cada donación queda registrada en Truway. Cualquiera puede verificar estas cifras: nadie las puede editar ni borrar."),
     campaignLive(treasury, campaign, goal || undefined),
