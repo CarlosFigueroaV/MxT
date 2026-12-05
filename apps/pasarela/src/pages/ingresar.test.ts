@@ -159,6 +159,13 @@ describe("iniciar sesión", () => {
 });
 
 describe("crear la fundación", () => {
+  it("pide una contraseña nueva, nunca la del correo, y avisa que no se recupera", () => {
+    const hint = open("cobrar").querySelector<HTMLElement>(".auth-hint")!;
+    expect(hint.hidden).toBe(false);
+    expect(hint.textContent).toContain("nunca la de tu correo");
+    expect(hint.textContent).toContain("no podemos recuperarla");
+  });
+
   const fill = (el: HTMLElement) => {
     type(el, "Correo", "ana@fundacion.org");
     type(el, "Contraseña", "12345678");
