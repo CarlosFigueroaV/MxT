@@ -17,11 +17,12 @@ const term = (word: string, meaning: string) =>
 /** Portada: qué es, cómo funciona y palabras nuevas explicadas, sin jerga. */
 export function inicio(): HTMLElement {
   const hasSaved = savedDonations().length > 0;
+  const signedIn = hasSavedAccount("cobrar");
   const page = h("div", { class: "page" },
     h("header", { class: "top" },
       h("div", { class: "logo" }, "Truway ", h("b", {}, "Pay")),
       h("div", { class: "top-actions" },
-        hasSavedAccount("cobrar")
+        signedIn
           ? h("a", { class: "foundation-link", href: "#/fundacion" }, "Mi fundación")
           : h("a", { class: "foundation-link", href: "#/ingresar" }, "Ingresar"),
         hasSaved ? h("a", { class: "mine-link", href: "#/mis-donaciones" }, "Mis donaciones") : null)),
@@ -32,7 +33,7 @@ export function inicio(): HTMLElement {
         h("h1", {}, "Dona en segundos,", h("em", {}, "aunque nunca hayas usado una billetera.")),
         h("p", {}, "La fundación comparte un enlace o un QR. Tú eliges cuánto donar en pesos y confirmas. El dinero llega a la cuenta de la fundación y cada donación ", h("strong", {}, "queda registrada en Truway"), ", a la vista de todos."),
         h("div", { class: "ctas" },
-          h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Recibir donaciones", h("span", { "aria-hidden": "true" }, "→")),
+          h("a", { class: "btn btn-dark", href: signedIn ? "#/cobrar" : "#/ingresar/cobrar" }, "Recibir donaciones", h("span", { "aria-hidden": "true" }, "→")),
           h("a", { class: "btn btn-ghost", href: "#como" }, "¿Cómo funciona?"))),
       h("div", { class: "route", "data-stagger": true, "aria-label": "El dinero va del cliente al comercio a través de Stellar" },
         node("Tú donas", "en pesos, con lo que tengas", "1", "donar"),

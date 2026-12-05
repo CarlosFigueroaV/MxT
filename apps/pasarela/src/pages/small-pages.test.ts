@@ -55,7 +55,7 @@ describe("portada", () => {
   it("explica la pasarela y lleva a recibir donaciones", () => {
     const el = inicio();
     expect(el.textContent).toContain("Truway Pay");
-    expect(el.querySelector('a[href="#/cobrar"]')).not.toBeNull();
+    expect(el.querySelector('a[href="#/ingresar/cobrar"]')).not.toBeNull();
   });
 
   it("la cabecera no lleva el letrero amarillo de red de pruebas", () => {
@@ -80,6 +80,23 @@ describe("portada", () => {
     // La portada no muestra la lista: ni el bloque ni los datos de la donación.
     expect(el.querySelector(".saved-donations")).toBeNull();
     expect(el.textContent).not.toContain("Fundación Luz");
+    localStorage.clear();
+  });
+});
+
+describe("botón Recibir donaciones de la portada", () => {
+  const cta = () => inicio().querySelector<HTMLAnchorElement>(".ctas .btn-dark")!;
+
+  it("sin cuenta pasa primero por entrar o crear la fundación, y de ahí sigue a la campaña", () => {
+    localStorage.clear();
+    expect(cta().textContent).toContain("Recibir donaciones");
+    expect(cta().getAttribute("href")).toBe("#/ingresar/cobrar");
+  });
+
+  it("con la fundación ya dentro va directo a crear la campaña", () => {
+    localStorage.clear();
+    localStorage.setItem("mxt.demo.cobrar", "S");
+    expect(cta().getAttribute("href")).toBe("#/cobrar");
     localStorage.clear();
   });
 });

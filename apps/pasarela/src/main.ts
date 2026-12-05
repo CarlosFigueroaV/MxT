@@ -26,6 +26,7 @@ const TITLES: Record<string, string> = {
   recibo: "Comprobante de donación",
   "mis-donaciones": "Mis donaciones",
   ingresar: "Entrar a tu fundación",
+  codigo: "Código de acceso",
   fundacion: "Mi fundación",
 };
 let firstRender = true;
@@ -56,7 +57,11 @@ async function load(route: string, data: string, extra: string, goal: string): P
     return () => panel(data, extra, goal);
   }
   if (route === "mis-donaciones") return (await import("./pages/mis-donaciones")).misDonaciones;
-  if (route === "ingresar") return (await import("./pages/ingresar")).ingresar;
+  if (route === "ingresar") {
+    const { ingresar } = await import("./pages/ingresar");
+    return () => ingresar(data);
+  }
+  if (route === "codigo") return (await import("./pages/codigo")).codigo;
   if (route === "fundacion") return (await import("./pages/fundacion")).fundacion;
   if (route === "recibo") {
     const { recibo } = await import("./pages/recibo");
