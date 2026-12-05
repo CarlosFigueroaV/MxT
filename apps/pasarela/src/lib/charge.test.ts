@@ -50,3 +50,56 @@ describe("cobro en el enlace", () => {
     expect(decodeCharge(encodeCharge({ ...base, merchant: "x".repeat(99) })).merchant).toHaveLength(40);
   });
 });
+
+describe("enlaces manipulados (revisión de seguridad T40)", () => {
+  const tampered = (patch: Record<string, unknown>) => encodeCharge({ ...base, ...patch } as Charge);
+
+  it("rechaza montos que no son un monto de Stellar", () => {
+    for (const amount of ["-1", "1e5", "0x10", "1.12345678", "Infinity", "NaN", "", "0.0000000", 10, null]) {
+      expect(() => decodeCharge(tampered({ amount })), String(amount)).toThrow(/monto/);
+    }
+  });
+
+  it("rechaza montos que no caben en Stellar y normaliza los válidos", () => {
+    expect(() => decodeCharge(tampered({ amount: "922337203685.4775808" }))).toThrow(/monto/);
+    expect(decodeCharge(tampered({ amount: "922337203685.4775807" })).amount).toBe("922337203685.4775807");
+    expect(decodeCharge(tampered({ amount: " 010.500 " })).amount).toBe("10.5");
+  });
+
+  it("rechaza cuentas que no son una cuenta Stellar normal", () => {
+    const contract = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
+    const muxed = "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAPCICA";
+    const secret = "SBKGCMBY56MHTT4EGE3YJIYL4CPWKSGJ7VDEQF4J3B3VO7YLQDGD3KCT";
+    for (const to of [contract, muxed, secret, base.to.toLowerCase(), 42]) {
+      expect(() => decodeCharge(tampered({ to })), String(to)).toThrow(/cuenta/);
+    }
+  });
+
+  it("rechaza tesorerías que no son contratos y metas raras", () => {
+    for (const treasury of [base.to, "C123", 7]) {
+      expect(() => decodeCharge(tampered({ treasury })), String(treasury)).toThrow(/tesorería/);
+    }
+    for (const goal of ["0", "-5", "05000", "1".repeat(13), "1e6", 5000000]) {
+      expect(() => decodeCharge(tampered({ goal })), String(goal)).toThrow(/meta/);
+    }
+  });
+
+  it("solo acepta USDC o XLM", () => {
+    expect(() => decodeCharge(tampered({ asset: "BTC" }))).toThrow(/moneda/);
+  });
+
+  it("quita caracteres de control y no deja pasar campos extra", () => {
+    const charge = decodeCharge(tampered({ merchant: "Fundación\u0000\u001b Luz", title: "\nCausa\t", extra: "x", __proto__: { admin: true } }));
+    expect(charge.merchant).toBe("Fundación Luz");
+    expect(charge.title).toBe("Causa");
+    expect(Object.keys(charge).sort()).toEqual(["amount", "asset", "memo", "merchant", "title", "to", "v"]);
+    expect((charge as unknown as Record<string, unknown>).admin).toBeUndefined();
+  });
+
+  it("un JSON que no es un objeto se rechaza como enlace dañado", () => {
+    const b64 = (text: string) => btoa(text).replace(/=+$/, "");
+    for (const json of ["null", "[]", "5", "\"texto\""]) {
+      expect(() => decodeCharge(b64(json)), json).toThrow("El enlace de pago está incompleto o dañado.");
+    }
+  });
+});

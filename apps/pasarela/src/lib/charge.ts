@@ -1,5 +1,5 @@
 import { StrKey } from "@stellar/stellar-sdk";
-import { toStroops } from "./amounts";
+import { fromStroops, toStroops } from "./amounts";
 import { isValidGoal } from "./goal";
 import { isAssetId, type AssetId } from "./network";
 
@@ -52,11 +52,16 @@ export function encodeCharge(charge: Charge): string {
   return toBase64Url(JSON.stringify(charge));
 }
 
-function positive(value: unknown): boolean {
+/** Lo máximo que cabe en un monto de Stellar (int64 de stroops). */
+const MAX_STROOPS = 9_223_372_036_854_775_807n;
+
+/** Monto del enlace en formato Stellar canónico ("10.5"), o null si no es un monto válido. */
+function validAmount(value: unknown): string | null {
   try {
-    return typeof value === "string" && toStroops(value) > 0n;
+    const stroops = typeof value === "string" ? toStroops(value) : 0n;
+    return stroops > 0n && stroops <= MAX_STROOPS ? fromStroops(stroops) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -71,11 +76,15 @@ export function decodeCharge(data: string): Charge {
   } catch {
     throw new Error("El enlace de pago está incompleto o dañado.");
   }
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("El enlace de pago está incompleto o dañado.");
+  }
   if (typeof raw.to !== "string" || !StrKey.isValidEd25519PublicKey(raw.to)) {
     throw new Error("La cuenta del comercio no es válida.");
   }
   if (!isAssetId(raw.asset)) throw new Error("La moneda del cobro no es válida.");
-  if (!positive(raw.amount)) throw new Error("El monto del cobro no es válido.");
+  const amount = validAmount(raw.amount);
+  if (!amount) throw new Error("El monto del cobro no es válido.");
   if (typeof raw.memo !== "string" || !/^MxT-[A-Z0-9]{6}$/.test(raw.memo)) {
     throw new Error("El código del cobro no es válido.");
   }
@@ -90,7 +99,7 @@ export function decodeCharge(data: string): Charge {
     v: 1,
     to: raw.to,
     asset: raw.asset,
-    amount: raw.amount as string,
+    amount,
     memo: raw.memo,
     merchant: clip(raw.merchant, 40) || "Comercio",
     title: clip(raw.title, 60),
