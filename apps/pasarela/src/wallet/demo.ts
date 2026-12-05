@@ -72,16 +72,30 @@ const CANNOT_CHECK = "No pudimos revisar el código ahora. Revisa tu internet e 
 export async function importDemo(role: DemoRole, code: string): Promise<Wallet> {
   const secret = code.trim();
   if (!StrKey.isValidEd25519SecretSeed(secret)) throw new Error(INVALID_CODE);
-  const kp = Keypair.fromSecret(secret);
+  if (!(await demoAccountExists(secret))) throw new Error(NOT_ON_TESTNET);
+  return saveDemo(role, secret);
+}
+
+/**
+ * ¿Existe en la red de pruebas la cuenta de esa llave? Un fallo de la red no se confunde con "no existe":
+ * se avisa para que la persona reintente.
+ */
+export async function demoAccountExists(secret: string): Promise<boolean> {
   try {
-    await horizon().loadAccount(kp.publicKey());
+    await horizon().loadAccount(Keypair.fromSecret(secret).publicKey());
+    return true;
   } catch (e) {
-    throw new Error((e as { response?: { status?: number } } | null)?.response?.status === 404 ? NOT_ON_TESTNET : CANNOT_CHECK);
+    if ((e as { response?: { status?: number } } | null)?.response?.status === 404) return false;
+    throw new Error(CANNOT_CHECK);
   }
+}
+
+/** Deja guardada en este navegador una cuenta que ya se verificó o se acaba de crear. */
+export function saveDemo(role: DemoRole, secret: string): Wallet {
   try {
     localStorage.setItem(key(role), secret);
   } catch {
-    // sin almacenamiento la sesión sirve en esta visita, pero no se conserva
+    // sin almacenamiento la cuenta sirve en esta visita, pero no se conserva
   }
   return fromSecret(secret);
 }
@@ -101,9 +115,17 @@ export function forgetDemo(role: DemoRole): void {
  * Crea la cuenta, la fondea con Friendbot y activa los dólares digitales. El cliente además
  * cambia 100 XLM a USDC para poder pagar con cualquiera de las dos monedas.
  */
-export async function createDemo(role: DemoRole, onStep: (s: DemoStep) => void): Promise<Wallet> {
+export function createDemo(role: DemoRole, onStep: (s: DemoStep) => void): Promise<Wallet> {
+  return provision(role, Keypair.random(), onStep);
+}
+
+/** Lo mismo, pero con la cuenta de una llave dada: la de quien entra con correo y contraseña. */
+export function createDemoFrom(role: DemoRole, secret: string, onStep: (s: DemoStep) => void): Promise<Wallet> {
+  return provision(role, Keypair.fromSecret(secret), onStep);
+}
+
+async function provision(role: DemoRole, kp: Keypair, onStep: (s: DemoStep) => void): Promise<Wallet> {
   onStep("crear");
-  const kp = Keypair.random();
   onStep("fondear");
   const res = await fetch(`${NETWORK.friendbotUrl}/?addr=${kp.publicKey()}`);
   if (!res.ok) throw new Error("No pudimos darte saldo de prueba. Inténtalo en un minuto.");
@@ -126,11 +148,7 @@ export async function createDemo(role: DemoRole, onStep: (s: DemoStep) => void):
   const tx = builder.setTimeout(60).build();
   tx.sign(kp);
   await horizon().submitTransaction(tx);
-  try {
-    localStorage.setItem(key(role), kp.secret());
-  } catch {
-    // sin almacenamiento la cuenta sirve en esta visita, pero no se conserva
-  }
+  const wallet = saveDemo(role, kp.secret());
   onStep("listo");
-  return fromSecret(kp.secret());
+  return wallet;
 }

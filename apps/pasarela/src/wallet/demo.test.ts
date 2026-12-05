@@ -2,7 +2,7 @@
 import { Account, Transaction, TransactionBuilder, Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NETWORK } from "../lib/network";
-import { createDemo, forgetDemo, restoreDemo, type DemoStep } from "./demo";
+import { createDemo, createDemoFrom, forgetDemo, restoreDemo, type DemoStep } from "./demo";
 
 const submitted = vi.hoisted(() => ({ txs: [] as unknown[] }));
 
@@ -107,5 +107,26 @@ describe("cuenta de prueba", () => {
     const signed = TransactionBuilder.fromXDR(await wallet.sign(tx.toXDR()), NETWORK.passphrase);
     expect(signed.signatures).toHaveLength(1);
     expect(wallet.kind).toBe("demo");
+  });
+});
+
+describe("cuenta de prueba con una llave dada (correo y contraseña)", () => {
+  it("crea justo la cuenta de esa llave: Friendbot, dólares digitales y queda guardada", async () => {
+    const friendbot = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", friendbot);
+    const kp = Keypair.random();
+    const steps: DemoStep[] = [];
+    const wallet = await createDemoFrom("cobrar", kp.secret(), (s) => steps.push(s));
+    expect(wallet.publicKey).toBe(kp.publicKey());
+    expect(steps).toEqual(["crear", "fondear", "activar", "listo"]);
+    expect(friendbot).toHaveBeenCalledWith(`${NETWORK.friendbotUrl}/?addr=${kp.publicKey()}`);
+    expect((submitted.txs[0] as Transaction).operations.map((o) => o.type)).toEqual(["changeTrust"]);
+    expect(restoreDemo("cobrar")?.publicKey).toBe(kp.publicKey());
+  });
+
+  it("si Friendbot falla no guarda nada", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    await expect(createDemoFrom("cobrar", Keypair.random().secret(), () => undefined)).rejects.toThrow("saldo de prueba");
+    expect(restoreDemo("cobrar")).toBeNull();
   });
 });

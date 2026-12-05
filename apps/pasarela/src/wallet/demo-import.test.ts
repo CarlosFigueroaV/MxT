@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { Account, Keypair } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { demoSecret, importDemo, restoreDemo } from "./demo";
+import { demoAccountExists, demoSecret, importDemo, restoreDemo, saveDemo } from "./demo";
 
 const horizon = vi.hoisted(() => ({ loadAccount: vi.fn() }));
 vi.mock("../lib/network", async (importOriginal) => ({
@@ -62,5 +62,29 @@ describe("código de acceso de la fundación", () => {
     localStorage.setItem("mxt.demo.cobrar", first.secret());
     await importDemo("cobrar", second.secret());
     expect(restoreDemo("cobrar")?.publicKey).toBe(second.publicKey());
+  });
+});
+
+describe("¿la cuenta de esa llave ya existe en la red de pruebas?", () => {
+  it("si existe, sí", async () => {
+    expect(await demoAccountExists(Keypair.random().secret())).toBe(true);
+  });
+
+  it("si la red dice que no existe, no", async () => {
+    horizon.loadAccount.mockRejectedValue(notFound());
+    expect(await demoAccountExists(Keypair.random().secret())).toBe(false);
+  });
+
+  it("si la red falla no lo confunde con que no existe", async () => {
+    horizon.loadAccount.mockRejectedValue(new Error("sin red"));
+    await expect(demoAccountExists(Keypair.random().secret())).rejects.toThrow("internet");
+  });
+});
+
+describe("guardar la cuenta que ya se verificó", () => {
+  it("la deja guardada y devuelve su billetera", () => {
+    const kp = Keypair.random();
+    expect(saveDemo("cobrar", kp.secret()).publicKey).toBe(kp.publicKey());
+    expect(restoreDemo("cobrar")?.publicKey).toBe(kp.publicKey());
   });
 });
