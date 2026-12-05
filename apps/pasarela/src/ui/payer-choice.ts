@@ -22,43 +22,45 @@ export interface PayerChoice {
 const short = (key: string) => `${key.slice(0, 4)}…${key.slice(-4)}`;
 
 /**
- * "¿Cómo pagas?": dos tarjetas para elegir con qué cuenta se dona. La cuenta de prueba se crea sola
- * al donar (un clic, sin instalar nada); "Mi billetera" conecta Freighter y la persona firma el pago.
+ * "¿Tienes billetera?": quien no sabe qué es una billetera no hace nada, porque la cuenta de prueba se
+ * crea sola al donar. Quien sí tiene una (Freighter) la conecta con un botón y el pago sale de ella.
  */
 export function payerChoice(options: PayerChoiceOptions): PayerChoice {
-  let selected: PayerKind = "demo";
+  let kind: PayerKind = "demo";
   let connected: Wallet | null = null;
   let connecting = false;
 
-  const card = (title: string) => {
-    const sub = h("span", { class: "option-sub" }, "");
-    const button = h("button", { class: "option", type: "button", "aria-pressed": "false" },
-      h("span", { class: "option-check", "aria-hidden": "true" }, "✓"),
-      h("strong", {}, title),
-      sub);
-    return { button, sub };
-  };
-  const demo = card("Cuenta de prueba");
-  const wallet = card("Mi billetera");
+  const title = h("strong", {}, "");
+  const detail = h("span", { class: "payer-detail" }, "");
+  const action = h("button", { class: "btn btn-ghost payer-action", type: "button" }, "");
+  const el = h("section", { class: "payer card" }, h("div", { class: "payer-text" }, title, detail), action);
 
   const render = () => {
     const key = options.demoKey();
-    demo.sub.textContent = key ? `Tu cuenta guardada · ${short(key)}` : "Se crea sola, sin instalar nada";
-    wallet.sub.textContent = connecting ? "Conectando…" : connected ? `Freighter conectada · ${short(connected.publicKey)}` : "Freighter · tú firmas el pago";
-    demo.button.setAttribute("aria-pressed", String(selected === "demo"));
-    wallet.button.setAttribute("aria-pressed", String(selected === "freighter"));
+    if (kind === "freighter" && connected) {
+      title.textContent = "Pagas con tu billetera";
+      detail.textContent = `Freighter · ${short(connected.publicKey)}. Tú firmas el pago.`;
+      action.textContent = "Usar cuenta de prueba";
+    } else {
+      title.textContent = "¿Tienes billetera?";
+      detail.textContent = key
+        ? `Si no, usaremos tu cuenta de prueba guardada · ${short(key)}.`
+        : "Si no, no pasa nada: creamos una cuenta de prueba por ti al donar.";
+      action.textContent = connecting ? "Conectando…" : "Sí, conectar mi billetera";
+    }
+    action.disabled = connecting;
   };
 
-  demo.button.addEventListener("click", () => {
-    selected = "demo";
-    render();
-    options.onChange("demo", null);
-  });
-
-  wallet.button.addEventListener("click", async () => {
+  action.addEventListener("click", async () => {
     if (connecting) return;
+    if (kind === "freighter") {
+      kind = "demo";
+      render();
+      options.onChange("demo", null);
+      return;
+    }
     if (connected) {
-      selected = "freighter";
+      kind = "freighter";
       render();
       options.onChange("freighter", connected);
       return;
@@ -67,7 +69,7 @@ export function payerChoice(options: PayerChoiceOptions): PayerChoice {
     render();
     try {
       connected = await options.connect();
-      selected = "freighter";
+      kind = "freighter";
       connecting = false;
       render();
       options.onChange("freighter", connected);
@@ -79,10 +81,5 @@ export function payerChoice(options: PayerChoiceOptions): PayerChoice {
   });
 
   render();
-  return {
-    el: h("section", { class: "picker payer" },
-      h("h2", {}, "¿Cómo pagas?"),
-      h("div", { class: "options", role: "group", "aria-label": "Cómo pagas" }, demo.button, wallet.button)),
-    refresh: render,
-  };
+  return { el, refresh: render };
 }

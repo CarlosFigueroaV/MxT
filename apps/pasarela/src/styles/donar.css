@@ -24,22 +24,25 @@
 /* Título de la pantalla (h1 para lectores de pantalla) con el aspecto discreto de antes. */
 .donar-title { margin: 0; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.55; color: var(--muted); }
 
-/* Opciones elegibles (con qué se dona, cómo se paga): tarjetas blancas con marca de selección. */
-.options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+/* Opciones elegibles (con qué se dona): tarjetas blancas con marca de selección. */
 .pay-with { width: 100%; }
-.option, .asset-card { position: relative; display: grid; align-content: start; justify-items: start; gap: 4px; padding: 18px 16px 16px; border: 1.5px solid var(--line); border-radius: 22px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease), background 180ms var(--ease); }
-.option:hover:not(:disabled):not([aria-pressed="true"]), .asset-card:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--blue); transform: translateY(-2px); }
-.option:active, .asset-card:active:not(:disabled) { transform: scale(0.98); }
-.option:focus-visible, .asset-card:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-.option[aria-pressed="true"], .asset-card[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 4px rgb(30 66 216 / 0.14); }
+.asset-card { position: relative; display: grid; align-content: start; justify-items: start; gap: 4px; padding: 18px 16px 16px; border: 1.5px solid var(--line); border-radius: 22px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease), background 180ms var(--ease); }
+.asset-card:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--blue); transform: translateY(-2px); }
+.asset-card:active:not(:disabled) { transform: scale(0.98); }
+.asset-card:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.asset-card[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 4px rgb(30 66 216 / 0.14); }
 .asset-card:disabled { opacity: 0.5; cursor: not-allowed; }
-.option strong, .asset-card strong { font-size: 16px; }
-.option strong { padding-right: 30px; }
-.option-sub { font-size: 13px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.asset-card strong { font-size: 16px; }
 .option-check { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: transparent; font-size: 13px; font-weight: 800; transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease); }
 [aria-pressed="true"] > .option-check { background: var(--blue); border-color: var(--blue); color: #fff; }
 .asset-dot { width: 32px; height: 32px; margin-bottom: 6px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 800; }
-@media (max-width: 359px) { .options, .pay-with { grid-template-columns: 1fr; } }
+@media (max-width: 359px) { .pay-with { grid-template-columns: 1fr; } }
+
+/* ¿Tienes billetera?: una fila discreta; quien no tiene billetera no tiene que hacer nada. */
+.payer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 16px 18px; border-radius: 22px; text-align: left; }
+.payer-text { display: grid; flex: 1 1 220px; gap: 2px; min-width: 0; }
+.payer-detail { font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.payer-action { flex: 0 0 auto; min-height: 44px; padding: 0 18px; font-size: 14px; }
 
 /* Botón de donar: el mismo botón oscuro y redondeado de la campaña, a todo el ancho. */
 .pay-button { width: 100%; min-height: 60px; justify-content: center; gap: 10px; font-size: 17px; }

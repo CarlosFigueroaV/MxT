@@ -218,7 +218,7 @@ describe("Donar a una campaña de Truway", () => {
     m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
     m.fundDonation.mockRejectedValueOnce(new Error("No te alcanza el saldo para este pago."));
     const el = await open();
-    button(el, "Mi billetera").click();
+    button(el, "conectar mi billetera").click();
     await flush();
     donateButton(el).click();
     await flush();
@@ -243,20 +243,21 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
     expect(donateButton(el).disabled).toBe(true);
   });
 
-  it("ofrece pagar con la cuenta de prueba o con la billetera, y empieza con la cuenta de prueba", async () => {
+  it("pregunta si tienes billetera y, si no, dona con una cuenta de prueba que se crea sola", async () => {
     const el = await open();
-    expect(el.textContent).toContain("¿Cómo pagas?");
-    expect(button(el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("true");
-    expect(button(el, "Mi billetera").getAttribute("aria-pressed")).toBe("false");
+    expect(el.textContent).toContain("¿Tienes billetera?");
+    expect(button(el, "conectar mi billetera")).toBeDefined();
+    expect(el.textContent).not.toContain("¿Cómo pagas?");
   });
 
   it("paga con la billetera Freighter: la prepara, la usa y no crea una cuenta de prueba", async () => {
     const freighter: Wallet = { ...wallet, kind: "freighter" };
     m.connectFreighter.mockResolvedValue(freighter);
     const el = await open();
-    button(el, "Mi billetera").click();
+    button(el, "conectar mi billetera").click();
     await flush();
-    expect(button(el, "Mi billetera").textContent).toContain("GBGS…J4MH");
+    expect(el.querySelector(".payer")!.textContent).toContain("Pagas con tu billetera");
+    expect(el.querySelector(".payer")!.textContent).toContain("GBGS…J4MH");
     donateButton(el).click();
     await flush();
     await flush();
@@ -270,7 +271,7 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
     const freighter: Wallet = { ...wallet, kind: "freighter" };
     m.connectFreighter.mockResolvedValue(freighter);
     const el = await open();
-    button(el, "Mi billetera").click();
+    button(el, "conectar mi billetera").click();
     await flush();
     button(el, "Lumens").click();
     donateButton(el).click();
@@ -284,7 +285,7 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
     m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
     m.prepareWallet.mockRejectedValueOnce(new Error("Tu billetera no tiene suficientes dólares digitales de prueba."));
     const el = await open();
-    button(el, "Mi billetera").click();
+    button(el, "conectar mi billetera").click();
     await flush();
     donateButton(el).click();
     await flush();
@@ -297,9 +298,9 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
   it("volver a la cuenta de prueba después de conectar la billetera usa la cuenta de prueba", async () => {
     m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
     const el = await open();
-    button(el, "Mi billetera").click();
+    button(el, "conectar mi billetera").click();
     await flush();
-    button(el, "Cuenta de prueba").click();
+    button(el, "Usar cuenta de prueba").click();
     donateButton(el).click();
     await flush();
     await flush();
@@ -310,10 +311,10 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
   it("si Freighter falla muestra por qué y deja pagar con la cuenta de prueba", async () => {
     m.connectFreighter.mockRejectedValue(new Error("Tu billetera está en la red real."));
     const el = await open();
-    button(el, "Mi billetera").click();
+    button(el, "conectar mi billetera").click();
     await flush();
     expect(el.textContent).toContain("Tu billetera está en la red real.");
-    expect(button(el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("true");
+    expect(el.querySelector(".payer")!.textContent).toContain("¿Tienes billetera?");
   });
 });
 

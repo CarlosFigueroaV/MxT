@@ -6,7 +6,7 @@ import { payerChoice } from "./payer-choice";
 const KEY = "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH";
 const freighter: Wallet = { kind: "freighter", publicKey: KEY, sign: async (x) => x };
 const flush = () => new Promise((r) => setTimeout(r, 0));
-const option = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(text))!;
+const button = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(text))!;
 
 function setup(connect = vi.fn(async () => freighter), demoKey: string | null = null) {
   const onChange = vi.fn();
@@ -15,64 +15,66 @@ function setup(connect = vi.fn(async () => freighter), demoKey: string | null = 
   return { choice, connect, onChange, onError };
 }
 
-describe("¿Cómo pagas?", () => {
-  it("ofrece la cuenta de prueba y la billetera, con la cuenta de prueba elegida", () => {
+describe("¿Tienes billetera?", () => {
+  it("pregunta si tiene billetera y tranquiliza: si no, se crea una cuenta de prueba al donar", () => {
     const { choice } = setup();
-    expect(choice.el.querySelector("h2")!.textContent).toBe("¿Cómo pagas?");
-    expect(option(choice.el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("true");
-    expect(option(choice.el, "Mi billetera").getAttribute("aria-pressed")).toBe("false");
-    expect(choice.el.textContent).toContain("Freighter");
+    expect(choice.el.textContent).toContain("¿Tienes billetera?");
+    expect(choice.el.textContent).toContain("creamos una cuenta de prueba por ti");
+    expect(button(choice.el, "conectar mi billetera")).toBeDefined();
+    expect(button(choice.el, "Usar cuenta de prueba")).toBeUndefined();
   });
 
-  it("con una cuenta de prueba guardada muestra cuál es", () => {
+  it("con una cuenta de prueba guardada dice cuál se usará", () => {
     const { choice } = setup(undefined, KEY);
-    expect(option(choice.el, "Cuenta de prueba").textContent).toContain("GBGS…J4MH");
+    expect(choice.el.textContent).toContain("tu cuenta de prueba guardada");
+    expect(choice.el.textContent).toContain("GBGS…J4MH");
   });
 
-  it("al elegir la billetera la conecta, la marca y avisa con ella", async () => {
+  it("al conectar, avisa con la billetera y muestra que se paga con ella", async () => {
     const { choice, onChange, connect } = setup();
-    option(choice.el, "Mi billetera").click();
+    button(choice.el, "conectar mi billetera").click();
     await flush();
     expect(connect).toHaveBeenCalledOnce();
     expect(onChange).toHaveBeenLastCalledWith("freighter", freighter);
-    expect(option(choice.el, "Mi billetera").getAttribute("aria-pressed")).toBe("true");
-    expect(option(choice.el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("false");
-    expect(option(choice.el, "Mi billetera").textContent).toContain("GBGS…J4MH");
+    expect(choice.el.textContent).toContain("Pagas con tu billetera");
+    expect(choice.el.textContent).toContain("GBGS…J4MH");
+    expect(button(choice.el, "conectar mi billetera")).toBeUndefined();
   });
 
   it("mientras conecta lo dice y no deja pulsar dos veces", async () => {
     let finish: (w: Wallet) => void = () => undefined;
     const connect = vi.fn(() => new Promise<Wallet>((resolve) => (finish = resolve)));
     const { choice } = setup(connect);
-    const wallet = option(choice.el, "Mi billetera");
-    wallet.click();
-    expect(wallet.textContent).toContain("Conectando");
-    wallet.click();
+    const connectButton = button(choice.el, "conectar mi billetera");
+    connectButton.click();
+    expect(connectButton.textContent).toContain("Conectando");
+    expect(connectButton.disabled).toBe(true);
+    connectButton.click();
     expect(connect).toHaveBeenCalledOnce();
     finish(freighter);
     await flush();
-    expect(wallet.textContent).not.toContain("Conectando");
+    expect(choice.el.textContent).toContain("Pagas con tu billetera");
   });
 
   it("si la billetera falla explica por qué y se queda con la cuenta de prueba", async () => {
     const connect = vi.fn(async () => Promise.reject(new Error("No encontramos Freighter.")));
     const { choice, onError, onChange } = setup(connect);
-    option(choice.el, "Mi billetera").click();
+    button(choice.el, "conectar mi billetera").click();
     await flush();
     expect(onError).toHaveBeenCalledWith("No encontramos Freighter.");
     expect(onChange).not.toHaveBeenCalled();
-    expect(option(choice.el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("true");
-    expect(option(choice.el, "Mi billetera").getAttribute("aria-pressed")).toBe("false");
+    expect(choice.el.textContent).toContain("¿Tienes billetera?");
+    expect(button(choice.el, "conectar mi billetera").disabled).toBe(false);
   });
 
   it("se puede volver a la cuenta de prueba y luego a la billetera ya conectada sin pedirla otra vez", async () => {
     const { choice, onChange, connect } = setup();
-    option(choice.el, "Mi billetera").click();
+    button(choice.el, "conectar mi billetera").click();
     await flush();
-    option(choice.el, "Cuenta de prueba").click();
+    button(choice.el, "Usar cuenta de prueba").click();
     expect(onChange).toHaveBeenLastCalledWith("demo", null);
-    expect(option(choice.el, "Cuenta de prueba").getAttribute("aria-pressed")).toBe("true");
-    option(choice.el, "Mi billetera").click();
+    expect(choice.el.textContent).toContain("¿Tienes billetera?");
+    button(choice.el, "conectar mi billetera").click();
     await flush();
     expect(connect).toHaveBeenCalledOnce();
     expect(onChange).toHaveBeenLastCalledWith("freighter", freighter);
@@ -81,9 +83,9 @@ describe("¿Cómo pagas?", () => {
   it("refresh pone al día la cuenta de prueba que se acaba de crear u olvidar", () => {
     let key: string | null = null;
     const choice = payerChoice({ connect: async () => freighter, demoKey: () => key, onChange: vi.fn(), onError: vi.fn() });
-    expect(option(choice.el, "Cuenta de prueba").textContent).not.toContain("GBGS");
+    expect(choice.el.textContent).not.toContain("GBGS");
     key = KEY;
     choice.refresh();
-    expect(option(choice.el, "Cuenta de prueba").textContent).toContain("GBGS…J4MH");
+    expect(choice.el.textContent).toContain("GBGS…J4MH");
   });
 });
