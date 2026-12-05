@@ -44,10 +44,11 @@ function totalChart(donations: readonly Donation[], rate: string, nowMs: number,
   const H = narrow ? 240 : 250;
   const m = { left: narrow ? 54 : 62, right: 16, top: 20, bottom: 36 };
   const series = cumulativeSeries(donations);
-  const first = series[0].at;
-  const end = Math.max(series[series.length - 1].at, nowMs);
+  // Sin donaciones el eje cubre el último día y la línea queda plana en cero.
+  const first = series.length > 0 ? series[0].at : nowMs - DAY_MS;
+  const end = Math.max(series.length > 0 ? series[series.length - 1].at : nowMs, nowMs);
   const start = first - Math.max(60_000, (end - first) * 0.06);
-  const total = series[series.length - 1].total;
+  const total = series.length > 0 ? series[series.length - 1].total : 0n;
   const yMax = niceMax(pesosNumber(total, rate));
   const x = scaleLinear([start, end], [m.left, W - m.right]);
   const y = scaleLinear([0, yMax], [H - m.bottom, m.top]);
@@ -128,17 +129,17 @@ const card = (title: string, ...body: (Node | string)[]) => h("article", { class
  * Indicadores y gráficas de una campaña, calculados de sus donaciones públicas: promedio, mayor,
  * donantes, recaudado en el tiempo, tamaño de las donaciones y actividad de la semana.
  */
-export function donationCharts(): DonationCharts {
+export function donationCharts(options: { whenEmpty?: "message" | "charts" } = {}): DonationCharts {
   const el = h("section", { class: "insights", "aria-label": "Gráficas de la campaña" });
   let animated = false; // la línea se dibuja una sola vez; los refrescos cada 6 s no deben repetirlo
 
   const update = (donations: readonly Donation[], rate: string, nowMs: number = Date.now()) => {
-    if (donations.length === 0) {
+    if (donations.length === 0 && options.whenEmpty !== "charts") {
       el.replaceChildren(h("p", { class: "insights-empty muted" }, "Las gráficas aparecen con la primera donación. ¡Comparte el enlace!"));
       return;
     }
-    const animate = !animated;
-    animated = true;
+    const animate = !animated && donations.length > 0;
+    if (donations.length > 0) animated = true;
     el.replaceChildren(
       kpis(donations, rate),
       card("Recaudado en el tiempo", totalChart(donations, rate, nowMs, animate)),

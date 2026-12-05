@@ -12,13 +12,14 @@ const SECRET = "SBNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MHGBGS46GSNU";
 const m = vi.hoisted(() => ({
   wallet: null as unknown,
   load: vi.fn(),
+  local: vi.fn(),
   total: vi.fn(),
   donations: vi.fn(),
   secret: vi.fn(),
   forget: vi.fn(),
 }));
 vi.mock("../wallet/demo", () => ({ restoreDemo: () => m.wallet, demoSecret: m.secret, forgetDemo: m.forget }));
-vi.mock("../lib/foundation", () => ({ loadFoundation: m.load }));
+vi.mock("../lib/foundation", () => ({ loadFoundation: m.load, localFoundation: m.local }));
 vi.mock("../lib/truway", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/truway")>()), campaignTotal: m.total, campaignDonations: m.donations }));
 vi.mock("../lib/rates", () => ({ copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 
@@ -45,6 +46,7 @@ const open = async () => {
 beforeEach(() => {
   m.wallet = { kind: "demo", publicKey: KEY, sign: async (x: string) => x };
   m.load.mockReset().mockResolvedValue(foundation);
+  m.local.mockReset().mockReturnValue({ name: "", campaigns: [] });
   m.total.mockReset().mockResolvedValue(usdc(25));
   m.donations.mockReset().mockResolvedValue({ donations: [], latestLedger: 1 });
   m.secret.mockReset().mockReturnValue(SECRET);
@@ -143,23 +145,56 @@ describe("Mi fundación: con cuenta", () => {
 });
 
 describe("Mi fundación: el panel completo desde el inicio", () => {
-  it("se arma de inmediato, sin esperar a la red, con todo en cero", () => {
+  it("se arma de inmediato, sin esperar a la red, con los indicadores y las gráficas en cero", () => {
     m.load.mockReturnValue(new Promise(() => undefined));
     const el = fundacion();
-    expect(el.querySelectorAll(".kpi")).toHaveLength(4);
+    expect(el.querySelectorAll(".kpi").length).toBeGreaterThanOrEqual(4);
     expect(tile(el, "Recaudado")).toBe("$0");
     expect(el.textContent).toContain("Tus campañas");
     expect(el.textContent).toContain("Actividad");
-    expect(el.textContent).toContain("Donaciones recientes");
+    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
+    expect(el.querySelector(".overview-activity svg.chart-total")).not.toBeNull();
   });
 
-  it("sin campañas ni donaciones muestra igual los indicadores, las gráficas y el listado, vacíos", async () => {
+  it("si ya conoce la fundación en este navegador y no tiene campañas, lo dice al instante sin esperar a la red", () => {
+    m.load.mockReturnValue(new Promise(() => undefined));
+    m.local.mockReturnValue({ name: "Fundación Luz", country: "CO", campaigns: [] });
+    const el = fundacion();
+    expect(el.querySelector("h1")!.textContent).toBe("Fundación Luz");
+    expect(el.querySelector(".foundation-country")!.textContent).toBe("Colombia");
+    expect(el.textContent).toContain("Todavía no tienes campañas");
+    expect(el.querySelector(".saved-empty a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+  });
+
+  it("si no conoce nada todavía, espera a la red antes de decir que no hay campañas", () => {
+    m.load.mockReturnValue(new Promise(() => undefined));
+    const el = fundacion();
+    expect(el.textContent).toContain("Buscando tus campañas");
+    expect(el.textContent).not.toContain("Todavía no tienes campañas");
+  });
+
+  it("si la red encuentra campañas que este navegador no recordaba, las muestra", async () => {
+    m.local.mockReturnValue({ name: "Fundación Luz", campaigns: [] });
+    const el = await open();
+    expect(el.querySelectorAll(".fcampaign")).toHaveLength(2);
+    expect(el.textContent).not.toContain("Todavía no tienes campañas");
+  });
+
+  it("sin campañas ni donaciones deja los indicadores, las gráficas vacías y crear la primera campaña, sin mensajes de relleno", async () => {
     m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
     expect([tile(el, "Recaudado"), tile(el, "Campañas"), tile(el, "Donaciones"), tile(el, "Donantes")]).toEqual(["$0", "0", "0", "0"]);
-    expect(el.textContent).toContain("Las gráficas aparecen con la primera donación");
-    expect(el.textContent).toContain("Todavía no hay donaciones");
-    expect(el.textContent).toContain("Todavía no tienes campañas");
+    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
+    expect(el.textContent).not.toContain("Las gráficas aparecen");
+    expect(el.querySelector<HTMLElement>(".overview-recent")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(':scope > a[href="#/cobrar"]')!.hidden).toBe(true);
+    expect(el.querySelector(".saved-empty a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+  });
+
+  it("con campañas pero sin donaciones, las gráficas siguen visibles y la lista de recientes oculta", async () => {
+    const el = await open();
+    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
+    expect(el.querySelector<HTMLElement>(".overview-recent")!.hidden).toBe(true);
   });
 
   it("cuenta las campañas", async () => {
@@ -175,7 +210,9 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     const el = await open();
     expect(tile(el, "Donaciones")).toBe("2");
     expect(tile(el, "Donantes")).toBe("2");
-    const recent = el.querySelector(".overview-recent")!;
+    const recent = el.querySelector<HTMLElement>(".overview-recent")!;
+    expect(recent.hidden).toBe(false);
+    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
     expect(recent.textContent).toContain("Útiles 2027");
     expect(recent.textContent).toContain("Sin meta");
     expect(recent.querySelector('a[href="#/recibo/h1"]')).not.toBeNull();

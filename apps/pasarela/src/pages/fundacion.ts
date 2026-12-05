@@ -2,7 +2,7 @@ import { buildCampaignCharge } from "../lib/campaign-charge";
 import { encodeCharge } from "../lib/charge";
 import { countryName } from "../lib/countries";
 import { forgetEmail, readEmail } from "../lib/credentials";
-import { loadFoundation, type FoundationCampaign } from "../lib/foundation";
+import { loadFoundation, localFoundation, type Foundation, type FoundationCampaign } from "../lib/foundation";
 import { goalProgress } from "../lib/goal";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY, campaignDonations, campaignTotal, type Donation } from "../lib/truway";
@@ -79,36 +79,54 @@ export function fundacion(): HTMLElement {
     location.hash = "#/";
   });
 
-  void (async () => {
-    const [foundation, rate] = await Promise.all([loadFoundation(wallet), rateOrDefault()]);
-    title.textContent = foundation.name || "Mi fundación";
-    const countryText = foundation.country ? countryName(foundation.country) : null;
+  // Las gráficas se ven siempre (vacías al inicio); la lista de recientes solo cuando hay donaciones.
+  const newCampaign = h("a", { class: "btn btn-dark", href: "#/cobrar", hidden: true }, "Nueva campaña", h("span", { "aria-hidden": "true" }, "→"));
+  const activity = h("section", { class: "overview-activity" }, h("h2", {}, "Actividad"), overview.charts);
+  overview.recent.hidden = true;
+
+  const results = new Map<string, { total: bigint; donations: OverviewDonation[] }>();
+  let current: Foundation = { name: "", campaigns: [] };
+  const draw = (rate: string) => {
+    const all = [...results.values()];
+    const donations = all.flatMap((r) => r.donations);
+    overview.update({ campaigns: current.campaigns.length, totalUsdc: all.reduce((sum, r) => sum + r.total, 0n), donations, rate });
+    overview.recent.hidden = donations.length === 0;
+  };
+  const showHeader = (f: Foundation) => {
+    title.textContent = f.name || "Mi fundación";
+    const countryText = f.country ? countryName(f.country) : null;
     country.textContent = countryText ?? "";
     country.hidden = !countryText;
+  };
+  const showEmpty = () => {
     loading.hidden = true;
-
-    const results = new Map<string, { total: bigint; donations: OverviewDonation[] }>();
-    const draw = () => {
-      const all = [...results.values()];
-      overview.update({
-        campaigns: foundation.campaigns.length,
-        totalUsdc: all.reduce((sum, r) => sum + r.total, 0n),
-        donations: all.flatMap((r) => r.donations),
-        rate,
-      });
-    };
+    newCampaign.hidden = true;
+    list.replaceChildren(h("li", { class: "card saved-empty" }, h("p", {}, "Todavía no tienes campañas."), h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Crear mi primera campaña")));
+  };
+  const show = (f: Foundation, rate: string) => {
+    current = f;
+    results.clear();
+    showHeader(f);
+    draw(rate);
+    if (f.campaigns.length === 0) return showEmpty();
+    loading.hidden = true;
+    newCampaign.hidden = false;
     const onData: OnCampaignData = (c, total, donations) => {
       results.set(c.id, { total, donations: donations.map((d) => ({ ...d, campaign: c.title })) });
-      draw();
+      draw(rate);
     };
+    list.replaceChildren(...f.campaigns.map((c) => campaignCard(wallet, f.name, c, rate, onData)));
+  };
 
-    draw();
-    if (foundation.campaigns.length === 0) {
-      list.replaceChildren(h("li", { class: "card saved-empty" }, h("p", {}, "Todavía no tienes campañas."), h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Crear mi primera campaña")));
-      return;
-    }
-    list.replaceChildren(...foundation.campaigns.map((c) => campaignCard(wallet, foundation.name, c, rate, onData)));
-  })();
+  // Lo recordado en este navegador se pinta al instante; la red solo confirma o completa.
+  const local = localFoundation(wallet.publicKey);
+  if (local.name || local.campaigns.length > 0) {
+    current = local;
+    showHeader(local);
+    draw(DEFAULT_RATE);
+    if (local.campaigns.length === 0) showEmpty();
+  }
+  void Promise.all([loadFoundation(wallet), rateOrDefault()]).then(([f, rate]) => show(f, rate));
 
   return h("main", { class: "checkout mine foundation" },
     backLink(),
@@ -117,8 +135,8 @@ export function fundacion(): HTMLElement {
     email ? h("p", { class: "muted foundation-email" }, `Sesión iniciada como ${email}`) : null,
     overview.kpis,
     h("section", { class: "overview-campaigns" }, h("h2", {}, "Tus campañas"), loading, list),
-    h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Nueva campaña", h("span", { "aria-hidden": "true" }, "→")),
-    h("section", { class: "overview-activity" }, h("h2", {}, "Actividad"), overview.charts),
+    newCampaign,
+    activity,
     overview.recent,
     accessCode(() => demoSecret("cobrar")),
     leave);

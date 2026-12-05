@@ -9,6 +9,7 @@
 .checkout.foundation h2 { margin: 6px 0 0; font-size: 20px; }
 
 /* Panel de la fundación: indicadores, campañas, actividad y donaciones recientes, en cero desde el inicio. */
+.checkout.foundation [hidden] { display: none; }
 .overview-campaigns, .overview-activity, .overview-recent { display: grid; gap: 12px; align-content: start; }
 .overview-campaigns .saved-empty { justify-items: center; gap: 12px; border: 1.5px dashed var(--line); box-shadow: none; background: transparent; }
 .overview-recent .feed-empty { padding: 22px 20px; border-radius: var(--radius); border: 1.5px dashed var(--line); text-align: center; }

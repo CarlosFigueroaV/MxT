@@ -36,6 +36,20 @@ describe("gráficas del panel", () => {
     expect(charts.el.querySelector(".kpi")).toBeNull();
   });
 
+  it("si se pide, sin donaciones dibuja las gráficas vacías, sin mensaje y sin romperse", () => {
+    const charts = donationCharts({ whenEmpty: "charts" });
+    charts.update([], RATE, NOW);
+    expect(charts.el.textContent).not.toContain("Las gráficas aparecen");
+    expect(charts.el.querySelector("svg.chart-total")).not.toBeNull();
+    expect(charts.el.querySelector("svg.chart-days")).not.toBeNull();
+    expect(charts.el.querySelector("svg.chart-total")!.getAttribute("aria-label")).toContain("0 donaciones");
+    expect(charts.el.querySelectorAll("circle.chart-dot")).toHaveLength(0);
+    expect(charts.el.querySelectorAll(".hbar")).toHaveLength(4);
+    expect(kpi(charts.el, "Donantes")).toBe("0");
+    expect(kpi(charts.el, "Última donación")).toBe("—");
+    expect(charts.el.innerHTML).not.toContain("NaN");
+  });
+
   it("muestra promedio, mayor donación, donantes distintos y la última donación", () => {
     const charts = donationCharts();
     charts.update(sample, RATE, NOW);

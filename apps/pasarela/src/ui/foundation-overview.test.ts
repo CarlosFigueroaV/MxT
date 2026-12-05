@@ -24,8 +24,10 @@ describe("resumen de la fundación, desde el primer momento", () => {
     expect(tiles(overview.kpis)).toEqual({ Recaudado: "$0", Campañas: "0", Donaciones: "0", Donantes: "0" });
   });
 
-  it("las gráficas y las donaciones recientes tienen su lugar, vacío y explicado", () => {
-    expect(overview.charts.textContent).toContain("Las gráficas aparecen con la primera donación");
+  it("las gráficas se dibujan vacías, sin mensaje, y las donaciones recientes tienen su lugar", () => {
+    expect(overview.charts.textContent).not.toContain("Las gráficas aparecen");
+    expect(overview.charts.querySelector("svg.chart-total")).not.toBeNull();
+    expect(overview.charts.querySelector("svg.chart-days")).not.toBeNull();
     expect(overview.recent.querySelector("h2")!.textContent).toBe("Donaciones recientes");
     expect(overview.recent.textContent).toContain("Todavía no hay donaciones");
   });
