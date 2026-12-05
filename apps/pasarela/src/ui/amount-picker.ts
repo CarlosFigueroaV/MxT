@@ -57,8 +57,10 @@ export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: stri
           pesos(v), v === suggested ? h("small", {}, "sugerido") : null);
         b.addEventListener("click", () => {
           selected = v;
+          const at = Array.from(chips.children).indexOf(b);
           other.hidden = true;
           drawChips();
+          (chips.children[at] as HTMLElement).focus(); // los botones se redibujan: el foco no debe perderse
           emit();
         });
         return b;
