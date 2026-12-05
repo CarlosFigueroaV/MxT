@@ -28,7 +28,8 @@ Requisitos: Node 22.12 o superior.
 cd apps/pasarela
 npm install
 npm run dev        # http://localhost:5173
-npm test           # pruebas de la lógica (vitest)
+npm test           # pruebas de lógica, componentes y pantallas (vitest + happy-dom)
+npm run test:coverage  # lo mismo con cobertura; falla si baja del 80 % (informe en coverage/)
 npm run build      # typecheck + build de producción en dist/
 npm run deploy:pages   # publica en https://carlosfigueroav.github.io/MxT/ (rama gh-pages)
 ```
@@ -36,6 +37,10 @@ npm run deploy:pages   # publica en https://carlosfigueroav.github.io/MxT/ (rama
 En desarrollo, `npm run dev` abre el servidor a la red local y los QR usan la IP del PC, nunca
 `localhost`. Para que abran en el celular, los dos deben estar en la misma red y el firewall de
 Windows debe permitir el puerto 5173; si no, usa la versión publicada.
+
+En Windows, corre las pruebas desde una ruta con la unidad en mayúscula (`C:\...`). Si la terminal
+está en `c:\...`, Vitest carga los módulos dos veces y todas las pruebas fallan con
+`Cannot read properties of undefined (reading 'config')`.
 
 No hay servidor propio: el cobro viaja codificado dentro del enlace y del QR, y todo lo demás
 se consulta directo a Horizon testnet (`https://horizon-testnet.stellar.org`).
