@@ -106,8 +106,10 @@ export function rememberName(publicKey: string, name: string): void {
   saveLocal(publicKey, { ...localFoundation(publicKey), name: clean });
 }
 
-/** Escribe el nombre y las campañas como datos de la cuenta; firma la propia cuenta. */
-export async function publishFoundation(wallet: Wallet, foundation: Foundation): Promise<void> {
+/** Intentos y espera al escribir en la cuenta (se pueden achicar en las pruebas). */
+export const RETRY = { attempts: 3, delayMs: 1500 };
+
+async function publishOnce(wallet: Wallet, foundation: Foundation): Promise<void> {
   const server = horizon();
   const builder = new TransactionBuilder(await server.loadAccount(wallet.publicKey), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase });
   if (foundation.name) builder.addOperation(Operation.manageData({ name: NAME_KEY, value: clip(foundation.name, MAX_BYTES) }));
@@ -116,6 +118,25 @@ export async function publishFoundation(wallet: Wallet, foundation: Foundation):
   }
   const tx = builder.setTimeout(60).build();
   await server.submitTransaction(TransactionBuilder.fromXDR(await wallet.sign(tx.toXDR()), NETWORK.passphrase));
+}
+
+/** Las escrituras a la cuenta van una tras otra: dos a la vez usarían el mismo número de secuencia y una se perdería. */
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Escribe el nombre y las campañas como datos de la cuenta; firma la propia cuenta. Reintenta si la red la rechaza. */
+export function publishFoundation(wallet: Wallet, foundation: Foundation): Promise<void> {
+  const run = queue.then(async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await publishOnce(wallet, foundation);
+      } catch (e) {
+        if (attempt >= RETRY.attempts) throw e;
+        await new Promise((r) => setTimeout(r, RETRY.delayMs));
+      }
+    }
+  });
+  queue = run.catch(() => undefined);
+  return run;
 }
 
 const fromBase64 = (value: string): string => decoder.decode(Uint8Array.from(atob(value), (c) => c.charCodeAt(0)));

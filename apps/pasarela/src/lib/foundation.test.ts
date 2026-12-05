@@ -9,6 +9,7 @@ import {
   localFoundation,
   rememberName,
   publishFoundation,
+  RETRY,
   readFoundation,
   rememberCampaign,
 } from "./foundation";
@@ -16,13 +17,22 @@ import {
 const KEY = Keypair.random().publicKey();
 const OTHER = Keypair.random().publicKey();
 
-const chain = vi.hoisted(() => ({ data: {} as Record<string, string>, submitted: [] as unknown[], fail: false }));
+const chain = vi.hoisted(() => ({ data: {} as Record<string, string>, submitted: [] as unknown[], fail: false, failTimes: 0, log: [] as string[] }));
 vi.mock("./network", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./network")>()),
   horizon: () => ({
-    loadAccount: async (id: string) => Object.assign(new Account(id, "5"), { data_attr: chain.data }),
+    loadAccount: async (id: string) => {
+      chain.log.push("load");
+      return Object.assign(new Account(id, "5"), { data_attr: chain.data });
+    },
     submitTransaction: async (tx: unknown) => {
       if (chain.fail) throw new Error("sin red");
+      if (chain.failTimes > 0) {
+        chain.failTimes--;
+        throw new Error("tx_bad_seq");
+      }
+      await new Promise((r) => setTimeout(r, 5));
+      chain.log.push("submit");
       chain.submitted.push(tx);
       return { hash: "h", ledger: 1 };
     },
@@ -40,6 +50,9 @@ beforeEach(() => {
   chain.data = {};
   chain.submitted = [];
   chain.fail = false;
+  chain.failTimes = 0;
+  chain.log = [];
+  RETRY.delayMs = 0;
   sign.mockClear();
 });
 
@@ -132,6 +145,35 @@ describe("guardar y leer la fundación en su cuenta de la red", () => {
 
   it("una cuenta sin datos devuelve una fundación vacía", async () => {
     expect(await readFoundation(KEY)).toEqual({ name: "", campaigns: [] });
+  });
+});
+
+describe("escrituras seguidas a la cuenta (el número de secuencia no puede chocar)", () => {
+  it("dos publicaciones a la vez se hacen una tras otra", async () => {
+    await Promise.all([
+      publishFoundation(wallet, { name: "Luz", campaigns: [] }),
+      publishFoundation(wallet, { name: "", campaigns: [campaign(1)] }),
+    ]);
+    expect(chain.log).toEqual(["load", "submit", "load", "submit"]);
+  });
+
+  it("si la red la rechaza una vez, la reintenta", async () => {
+    chain.failTimes = 1;
+    await publishFoundation(wallet, { name: "Luz", campaigns: [] });
+    expect(chain.submitted).toHaveLength(1);
+  });
+
+  it("si sigue fallando, avisa del error tras los intentos", async () => {
+    chain.fail = true;
+    await expect(publishFoundation(wallet, { name: "Luz", campaigns: [] })).rejects.toThrow("sin red");
+  });
+
+  it("un fallo no deja trabada la cola: la siguiente publicación sí sale", async () => {
+    chain.fail = true;
+    await expect(publishFoundation(wallet, { name: "Luz", campaigns: [] })).rejects.toThrow();
+    chain.fail = false;
+    await publishFoundation(wallet, { name: "Luz", campaigns: [] });
+    expect(chain.submitted).toHaveLength(1);
   });
 });
 
