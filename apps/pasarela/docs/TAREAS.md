@@ -83,3 +83,10 @@ un commit por paso.
 | T37 | **Medir la cobertura.** Falta `@vitest/coverage-v8`: instálalo, agrega `npm run test:coverage` y súbelo al CI. Las pantallas (`pages/`) y los componentes (`ui/`) no tienen pruebas; la regla del repo exige 80 % | Carlos | [ ] |
 | T38 | **E2E dentro del repo.** Hoy el flujo completo (campaña → enlace → donar → comprobante → panel) solo se probó con scripts locales que no están en el repositorio. Súbelo como prueba Playwright que corra contra testnet, aparte de `npm test` para no hacerlo lento | Carlos | [ ] |
 | T39 | **Prueba en dispositivos reales.** Escanear el QR con un celular en la misma red Wi-Fi, Freighter en testnet, Safari de iPhone y Chrome de Android; revisar pantallas de 320 a 1920 px. Anota los hallazgos aquí | Carlos | [ ] |
+
+### Seguridad y rendimiento
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T40 | **Revisión de seguridad** del flujo de donación: la llave secreta de la cuenta de prueba vive en `sessionStorage` (`wallet/demo.ts`), validar que `charge.ts` rechace enlaces manipulados (montos, cuentas, tesorería, meta), agregar una política CSP en `index.html` y comprobar que ningún texto del enlace entra como HTML. Corre el agente `security-reviewer` y deja pruebas por cada hallazgo | Carlos | [ ] |
+| T41 | **Tamaño del paquete.** El JS pesa 660 kB (147 kB comprimido) y Vite avisa. Separa `@stellar/stellar-sdk` con `import()` dinámico en Donar y Recibir donaciones y mide la carga en móvil con 4G | Carlos | [ ] |
