@@ -152,9 +152,11 @@ function shareStep(root: HTMLElement, charge: Charge): void {
   const panelHref = `#/panel/${charge.treasury}/${charge.campaign}${charge.goal ? `/${charge.goal}` : ""}`;
   mount(
     root,
-    h("p", { class: "muted" }, charge.title || "Campaña"),
-    h("div", { class: "amount" }, charge.goal ? `Meta $${formatStroops(BigInt(charge.goal) * STROOPS_PER_UNIT, 0)}` : "Sin límite"),
-    h("p", { class: "muted" }, `Cada quien dona lo que quiera · código ${charge.memo}`),
+    h("div", { class: "share-head" },
+      h("p", { class: "muted" }, charge.title || "Campaña"),
+      charge.goal ? h("span", { class: "share-label" }, "Meta de la campaña") : null,
+      h("div", { class: "amount" }, charge.goal ? `${formatStroops(BigInt(charge.goal) * STROOPS_PER_UNIT, 0)}` : "Sin límite"),
+      h("p", { class: "muted" }, `Cada quien dona lo que quiera · código ${charge.memo}`)),
     h("div", { class: "card", style: "display:grid;place-items:center;background:#fff" }, canvas),
     h("p", { class: "muted", style: "text-align:center" }, "Quien dona lo escanea con la cámara del celular"),
     copy,
