@@ -14,7 +14,7 @@ import { celebrate } from "../ui/celebrate";
 import { h, mount } from "../ui/dom";
 import { moneyRoute } from "../ui/money-route";
 import { renderSteps } from "../ui/progress";
-import { createDemo, restoreDemo } from "../wallet/demo";
+import { createDemo, forgetDemo, restoreDemo } from "../wallet/demo";
 import { connectFreighter } from "../wallet/freighter";
 import type { Wallet } from "../wallet/types";
 
@@ -54,6 +54,27 @@ export function donar(encoded: string): HTMLElement {
   let current: Quote | null = null;
   let blocked = false;
   let wallet: Wallet | null = restoreDemo("pagar");
+
+  /**
+   * Muestra por qué falló. Si la cuenta de prueba guardada ya gastó su saldo, ofrece empezar con una
+   * nueva (con Freighter no: esa billetera es de la persona).
+   */
+  function showFailure(e: unknown): void {
+    const message = h("p", { style: "color:var(--coral)" }, userMessage(e));
+    if (wallet?.kind !== "demo") {
+      status.replaceChildren(message);
+      refreshButton();
+      return;
+    }
+    const fresh = h("button", { class: "btn btn-ghost", type: "button" }, "Probar con una cuenta de prueba nueva");
+    fresh.addEventListener("click", () => {
+      forgetDemo("pagar");
+      wallet = null;
+      status.replaceChildren(h("p", { class: "muted" }, "Listo: tu próxima donación usa una cuenta de prueba nueva, con saldo."));
+    });
+    status.replaceChildren(message, fresh);
+    refreshButton();
+  }
 
   function refreshButton(): void {
     btn.disabled = blocked || !destAmount || !current;
@@ -149,9 +170,7 @@ export function donar(encoded: string): HTMLElement {
           h("a", { href: NETWORK.explorerTx(paid.hash), target: "_blank", rel: "noopener" }, "Ver el comprobante público en Stellar")),
       );
     } catch (e) {
-      const known = userMessage(e);
-      status.replaceChildren(h("p", { style: "color:var(--coral)" }, known));
-      refreshButton();
+      showFailure(e);
     }
   });
 
@@ -201,9 +220,7 @@ export function donar(encoded: string): HTMLElement {
           h("a", { class: "btn btn-ghost", href: `#/panel/${donation.treasury}/${donation.campaign ?? donation.memo}${charge.goal ? `/${charge.goal}` : ""}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver todas las donaciones de la campaña")),
       );
     } catch (e) {
-      const known = userMessage(e);
-      status.replaceChildren(h("p", { style: "color:var(--coral)" }, known));
-      refreshButton();
+      showFailure(e);
     }
   }
 
