@@ -1,0 +1,48 @@
+# Guion de demo: 1 minuto
+
+**Mensaje central:** alguien que nunca ha usado una billetera dona en segundos, la fundación recibe
+en su propia cuenta y cualquiera puede verificar que la donación quedó registrada en Truway.
+
+Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero no vale nada).
+
+## Antes de presentar (5 minutos antes)
+
+- [ ] Abre la demo en el computador y ten **otra pestaña** lista para hacer de "persona que dona".
+- [ ] Si vas a mostrar el QR con un celular, ambos deben estar en la **misma red Wi-Fi**.
+- [ ] Haz una donación de prueba completa **una vez** para confirmar que la red de pruebas responde
+      (tarda unos 15 segundos). Deja abierto su comprobante por si algo falla en vivo.
+- [ ] Si algo se ve desactualizado, publica la última versión con `npm run deploy:pages`.
+
+## El minuto, paso a paso
+
+| Tiempo | Qué haces en pantalla | Qué dices |
+|---|---|---|
+| 0:00 | Portada. Señala el titular y las tres tarjetas. | "Donar hoy exige saber qué es una billetera. Aquí no: la persona dona en pesos, como siempre." |
+| 0:10 | Clic en **Recibir donaciones** → **Crear mi cuenta de prueba**. | "La fundación crea su cuenta en un clic. Sin instalar nada." |
+| 0:20 | Escribe la causa, pon una meta (por ejemplo `5000000`) y pulsa **Crear enlace de donación**. | "Pone una meta en pesos, o elige 'Sin límite'. Obtiene un enlace y un QR para compartir." |
+| 0:30 | En la otra pestaña (o con el celular) abre el enlace. Deja **$50.000** y pulsa **Donar**. | "Quien dona elige cuánto, en pesos. Su cuenta se crea sola. Si dona en lumens, Stellar los convierte en el mismo pago." |
+| 0:40 | Aparece **¡Gracias por donar!** con la barra de la meta avanzando. | "En unos 15 segundos la donación llegó a la fundación y quedó registrada en Truway." |
+| 0:45 | Pulsa **Ver mi comprobante**. Señala el monto, la fecha y el código. | "Este comprobante se lee directamente de la red Stellar. Nadie lo puede editar ni borrar." |
+| 0:52 | Pulsa **Verificar en Stellar Expert**. | "Y cualquiera puede comprobarlo por su cuenta, sin confiar en nosotros." |
+| 0:58 | Cierra con la portada o el panel de la campaña. | "Donar sin saber de cripto, y con trazabilidad total." |
+
+## Si algo falla
+
+- **La red de pruebas tarda o no responde:** di "la red de pruebas a veces se demora" y enseña el
+  comprobante que dejaste abierto. Es una donación real en testnet.
+- **El QR no abre en el celular:** el celular debe estar en la misma red Wi-Fi. Como respaldo, usa
+  **Copiar enlace** y envíalo por WhatsApp.
+- **No carga el panel en vivo:** los eventos de la red se leen con unos segundos de retraso; recarga
+  la página una vez.
+
+## Preguntas que pueden hacer
+
+- **¿Es dinero real?** No. Todo corre en la red de pruebas de Stellar. Pasar a la red real es otro
+  proyecto: exige auditar el contrato, revisar la parte legal y cambiar las cuentas de prueba por
+  billeteras con fondos.
+- **¿Dónde se guarda el registro?** En el contrato `budget-treasury` de Truway: cada donación emite
+  el evento público `project_funded` (estándar Proof of Spend de este repositorio).
+- **¿Por qué los pesos cambian un poco?** Las donaciones viajan en dólares digitales (USDC) y los
+  pesos se calculan con la tasa del día; por eso las cifras en pesos se muestran redondeadas.
+- **¿Hay servidor o base de datos?** No. La campaña viaja dentro del enlace y todo lo demás se lee de
+  la red Stellar.
