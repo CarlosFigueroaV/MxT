@@ -34,7 +34,8 @@ export function assetPicker(dest: AssetId, onQuote: (q: Quote | null) => void): 
         const q = quotes[id];
         const cost = !amount ? "—" : q === undefined ? "Calculando…" : q === null ? "Sin conversión disponible" : `${formatStroops(toStroops(q.sendAmount))} ${info.code}`;
         const card = h("button", { class: "asset-card", type: "button", "aria-pressed": String(selected === id), disabled: q === null },
-          h("span", { class: "asset-dot", style: `background:${info.color}` }),
+          h("span", { class: "option-check", "aria-hidden": "true" }, "✓"),
+          h("span", { class: "asset-dot", style: `background:${info.color}`, "aria-hidden": "true" }, id === "USDC" ? "$" : "✦"),
           h("strong", {}, info.name),
           h("div", { class: "muted" }, info.hint),
           h("div", { class: "asset-cost" }, cost));
