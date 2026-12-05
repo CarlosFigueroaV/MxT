@@ -209,7 +209,7 @@ export function donar(encoded: string): HTMLElement {
     h("div", { class: "merchant" },
       h("div", { class: "avatar" }, charge.merchant.slice(0, 1).toUpperCase()),
       h("div", {}, h("strong", {}, charge.merchant), h("div", { class: "declared" }, "nombre declarado por la fundación"))),
-    h("p", { class: "muted" }, charge.title || "Donación"),
+    h("h1", { class: "donar-title" }, charge.title || "Donación"),
     progress ? h("div", { class: "card" }, progress.el) : null,
     amountEl,
     picker.el,

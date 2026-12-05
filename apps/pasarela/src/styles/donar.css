@@ -25,3 +25,5 @@
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
 .confetti span { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: fall 2.4s ease-in forwards; }
 @keyframes fall { to { top: 110%; transform: rotate(720deg); } }
+/* Título de la pantalla (h1 para lectores de pantalla) con el aspecto discreto de antes. */
+.donar-title { margin: 0; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.55; color: var(--muted); }
