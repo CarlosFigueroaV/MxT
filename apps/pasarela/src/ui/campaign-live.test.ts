@@ -109,4 +109,28 @@ describe("campaña en vivo", () => {
     await vi.advanceTimersByTimeAsync(18_000);
     expect(truway.campaignTotal.mock.calls.length).toBe(calls);
   });
+
+  it("si el contrato tiene más que la lista (eventos de más de 7 días) lo dice y no lo esconde", async () => {
+    truway.campaignTotal.mockResolvedValue(usdc(50));
+    truway.campaignDonations.mockResolvedValue({ donations: [donation(10, "t1", "2026-12-05T11:00:00Z")], latestLedger: 10 });
+    const el = campaignLive(TREASURY, "MxT-AB23CD", "400000");
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.querySelector(".amount")!.textContent).toBe("$200.000");
+    expect(el.textContent).toContain("50 %");
+    expect(el.textContent).toContain("1 donación en los últimos 7 días");
+    const older = el.querySelector<HTMLElement>(".feed-older")!;
+    expect(older.hidden).toBe(false);
+    expect(older.textContent).toContain("Además, $160.000 en donaciones de hace más de 7 días");
+  });
+
+  it("si la lista está completa no muestra el aviso", async () => {
+    truway.campaignTotal.mockResolvedValue(usdc(10));
+    truway.campaignDonations.mockResolvedValue({ donations: [donation(10, "t1", "2026-12-05T11:00:00Z")], latestLedger: 10 });
+    const el = campaignLive(TREASURY, "MxT-AB23CD");
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.querySelector<HTMLElement>(".feed-older")!.hidden).toBe(true);
+    expect(el.textContent).not.toContain("últimos 7 días");
+  });
 });

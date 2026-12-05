@@ -2,6 +2,7 @@ import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "
 import { copPerUsd } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
+import { olderDonations } from "../lib/history";
 import { h } from "./dom";
 import { donationCharts } from "./donation-charts";
 import { goalBar } from "./goal-bar";
@@ -27,11 +28,13 @@ export function campaignLive(treasury: string, campaign: string, goal?: string, 
   const bar = goalBar();
   const charts = options.charts ? donationCharts() : null;
   const list = h("ol", { class: "feed", "aria-live": "polite", "aria-label": "Donaciones recientes" });
+  const older = h("p", { class: "muted feed-older", hidden: true });
   const el = h("section", { class: "campaign-live" },
     h("div", { class: "card total-card" }, h("p", { class: "muted" }, "Total donado"), totalEl, bar.el, usdEl, countEl),
     charts?.el,
     h("h2", {}, "Donaciones en vivo"),
-    list);
+    list,
+    older);
 
   const pesos = (usdc: bigint) => `$${formatStroops(roundPesos(mulDiv(usdc, toStroops(rate), STROOPS_PER_UNIT)), 0)}`;
 
@@ -40,6 +43,12 @@ export function campaignLive(treasury: string, campaign: string, goal?: string, 
     bar.update(goalProgress(total, rate, goal));
     usdEl.textContent = `≈ ${formatStroops(total)} dólares digitales, guardados en la tesorería Truway de la fundación`;
     countEl.textContent = seen.size === 1 ? "1 donación" : `${seen.size} donaciones`;
+    // El total sale del contrato y está completo; la lista, de los eventos, que el RPC guarda unos
+    // 7 días. Si el contrato tiene más de lo listado, se dice en vez de esconderlo (T42).
+    const before = olderDonations(total, [...seen.values()]);
+    older.hidden = before === 0n;
+    older.textContent = `Además, ${pesos(before)} en donaciones de hace más de 7 días. El total de arriba las incluye: sale del contrato, que guarda todo.`;
+    if (before > 0n) countEl.textContent += " en los últimos 7 días";
     charts?.update([...seen.values()], rate);
     const items = [...seen.values()].sort((a, b) => b.at.localeCompare(a.at));
     if (items.length === 0) {
