@@ -38,6 +38,41 @@ export function sorobanRpc(): rpc.Server {
   return server;
 }
 
+/**
+ * Código (WASM) de budget-treasury que se acepta, por su SHA-256: v0.4 en deployments/testnet.json.
+ * El enlace no es confiable y podría apuntar a otro contrato que, al simular `fund()`, pida mover
+ * más dinero del que se muestra; por eso solo se dona a tesorerías que corren este código.
+ */
+export const OFFICIAL_TREASURY_WASM = new Set(["183dd156444f4bd3a6073702e1eaf7df42ba4ec5720997429ab5cd793c6262ca"]);
+
+export const NOT_OFFICIAL_TREASURY =
+  "Este enlace apunta a una tesorería que no es de Truway. Por seguridad no se puede donar con él.";
+
+const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const checkedTreasuries = new Map<string, boolean>();
+
+/**
+ * true si `treasury` corre el código oficial de budget-treasury. Un contrato que no existe, o un
+ * contrato de activo (SAC), no lo es. Si la red falla lanza un error, porque no es lo mismo.
+ */
+export async function isOfficialTreasury(treasury: string): Promise<boolean> {
+  const known = checkedTreasuries.get(treasury);
+  if (known !== undefined) return known;
+  let ok: boolean;
+  try {
+    const wasm = await sorobanRpc().getContractWasmByContractId(treasury);
+    ok = OFFICIAL_TREASURY_WASM.has(toHex(new Uint8Array(hash(wasm))));
+  } catch (e) {
+    const message = String((e as { message?: unknown } | undefined)?.message ?? e);
+    if (!/Could not obtain contract|Stellar Asset Contract/i.test(message)) {
+      throw new Error("No pudimos verificar la tesorería de la fundación. Revisa tu internet e inténtalo de nuevo.");
+    }
+    ok = false;
+  }
+  checkedTreasuries.set(treasury, ok);
+  return ok;
+}
+
 export interface Registered {
   hash: string;
   ledger: number;
@@ -53,6 +88,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * tesorería de la fundación. El dinero sale de quien dona y el contrato emite `project_funded`.
  */
 export async function fundDonation(wallet: Wallet, treasury: string, campaign: string, amount: string): Promise<Registered> {
+  if (!(await isOfficialTreasury(treasury))) throw new Error(NOT_OFFICIAL_TREASURY);
   const rpcServer = sorobanRpc();
   const call = new Contract(treasury).call(
     "fund",

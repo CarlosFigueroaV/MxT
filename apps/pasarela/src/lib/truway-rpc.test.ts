@@ -1,8 +1,24 @@
-import { Account, Address, Keypair, Transaction, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Keypair, StrKey, Transaction, TransactionBuilder, hash, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NETWORK } from "./network";
-import { TRUWAY, campaignDonations, campaignTotal, fundDonation, sorobanRpc, sourceId } from "./truway";
+import {
+  NOT_OFFICIAL_TREASURY,
+  OFFICIAL_TREASURY_WASM,
+  TRUWAY,
+  campaignDonations,
+  campaignTotal,
+  fundDonation,
+  isOfficialTreasury,
+  sorobanRpc,
+  sourceId,
+} from "./truway";
 import type { Wallet } from "../wallet/types";
+
+// Un WASM falso que la prueba acepta como el código oficial de budget-treasury.
+const OFFICIAL_WASM = Buffer.from("budget-treasury de prueba");
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+OFFICIAL_TREASURY_WASM.add(hex(new Uint8Array(hash(OFFICIAL_WASM))));
+const contract = (n: number) => StrKey.encodeContract(Buffer.alloc(32, n));
 
 // Pruebas sin red: se reemplazan los métodos del cliente RPC de Soroban.
 const server = rpc.Server.prototype;
@@ -21,6 +37,38 @@ const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
 beforeEach(() => {
   vi.spyOn(server, "getAccount").mockImplementation(async (id: string) => new Account(id, "1"));
   vi.spyOn(server, "prepareTransaction").mockImplementation(async (tx) => tx as never);
+  vi.spyOn(server, "getContractWasmByContractId").mockResolvedValue(OFFICIAL_WASM);
+});
+
+describe("solo se dona a tesorerías oficiales", () => {
+  it("la tesorería con el código oficial pasa y se recuerda", async () => {
+    const id = contract(1);
+    expect(await isOfficialTreasury(id)).toBe(true);
+    expect(await isOfficialTreasury(id)).toBe(true);
+    expect(server.getContractWasmByContractId).toHaveBeenCalledOnce();
+  });
+
+  it("otro contrato no pasa y fund() ni siquiera se envía", async () => {
+    const id = contract(2);
+    vi.spyOn(server, "getContractWasmByContractId").mockResolvedValue(Buffer.from("contrato que roba"));
+    const send = vi.spyOn(server, "sendTransaction");
+    await expect(fundDonation(wallet, id, "MxT-AB23CD", "15")).rejects.toThrow(NOT_OFFICIAL_TREASURY);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("un contrato que no existe o un contrato de activo tampoco", async () => {
+    vi.spyOn(server, "getContractWasmByContractId").mockRejectedValueOnce({ message: "Could not obtain contract instance from server" });
+    expect(await isOfficialTreasury(contract(3))).toBe(false);
+    vi.spyOn(server, "getContractWasmByContractId").mockRejectedValueOnce(new Error("Contract C… is a Stellar Asset Contract (SAC), which has no Wasm bytecode."));
+    expect(await isOfficialTreasury(contract(4))).toBe(false);
+  });
+
+  it("sin red no decide: avisa y vuelve a consultar la próxima vez", async () => {
+    const id = contract(5);
+    vi.spyOn(server, "getContractWasmByContractId").mockRejectedValueOnce(new Error("fetch failed"));
+    await expect(isOfficialTreasury(id)).rejects.toThrow("No pudimos verificar la tesorería");
+    expect(await isOfficialTreasury(id)).toBe(true);
+  });
 });
 afterEach(() => {
   vi.restoreAllMocks();
