@@ -9,11 +9,13 @@ import { accessCode } from "../ui/access-code";
 import { backLink } from "../ui/back-link";
 import { h } from "../ui/dom";
 import { goalBar } from "../ui/goal-bar";
+import { forgetEmail, readEmail } from "../lib/credentials";
 import { demoSecret, forgetDemo, restoreDemo } from "../wallet/demo";
 import type { Wallet } from "../wallet/types";
 
 const DEFAULT_RATE = "3440";
-const LEAVE = "Si sales sin guardar tu código de acceso, no podrás volver a entrar a esta fundación. ¿Salir de todos modos?";
+const LEAVE_WITH_EMAIL = "Saldrás de tu fundación en este navegador. Para volver a entrar necesitarás tu correo y contraseña. ¿Salir?";
+const LEAVE_WITH_CODE = "Si sales sin guardar tu código de acceso, no podrás volver a entrar a esta fundación. ¿Salir de todos modos?";
 const pesos = (usdc: bigint, rate: string) => `$${formatStroops(roundPesos(mulDiv(usdc, toStroops(rate), STROOPS_PER_UNIT)), 0)}`;
 
 const rateOrDefault = () => copPerUsd().then((r) => r.copPerUsd, () => DEFAULT_RATE);
@@ -64,9 +66,11 @@ export function fundacion(): HTMLElement {
   const list = h("ul", { class: "saved-list", "aria-label": "Tus campañas" });
   const loading = h("p", { class: "muted", role: "status" }, "Buscando tus campañas…");
   const leave = h("button", { class: "btn btn-ghost", type: "button" }, "Salir");
+  const email = readEmail(wallet.publicKey);
   leave.addEventListener("click", () => {
-    if (!window.confirm(LEAVE)) return;
+    if (!window.confirm(email ? LEAVE_WITH_EMAIL : LEAVE_WITH_CODE)) return;
     forgetDemo("cobrar");
+    forgetEmail(wallet.publicKey);
     location.hash = "#/";
   });
 
@@ -90,6 +94,7 @@ export function fundacion(): HTMLElement {
   return h("main", { class: "checkout mine foundation" },
     backLink(),
     title,
+    email ? h("p", { class: "muted foundation-email" }, `Sesión iniciada como ${email}`) : null,
     h("div", { class: "card total-card foundation-total" }, h("p", { class: "muted" }, "Recaudado en todas tus campañas"), totalEl),
     loading,
     list,

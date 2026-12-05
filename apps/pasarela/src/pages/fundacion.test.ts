@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readEmail, rememberEmail } from "../lib/credentials";
 import { decodeCharge } from "../lib/charge";
 import type { Foundation } from "../lib/foundation";
 import { fundacion } from "./fundacion";
@@ -45,6 +46,7 @@ beforeEach(() => {
   m.total.mockReset().mockResolvedValue(usdc(25));
   m.secret.mockReset().mockReturnValue(SECRET);
   m.forget.mockReset();
+  localStorage.clear();
   location.hash = "#/fundacion";
 });
 afterEach(() => {
@@ -164,6 +166,23 @@ describe("Mi fundación: código de acceso y salir", () => {
     button(el, "Salir").click();
     expect(m.forget).not.toHaveBeenCalled();
     expect(location.hash).toBe("#/fundacion");
+  });
+
+  it("quien entró con correo ve con cuál, y al salir se le dice que vuelve con su correo y contraseña", async () => {
+    rememberEmail(KEY, "ana@fundacion.org");
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal("confirm", confirm);
+    const el = await open();
+    expect(el.querySelector(".foundation-email")!.textContent).toContain("ana@fundacion.org");
+    button(el, "Salir").click();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("correo y contraseña"));
+    expect(readEmail(KEY)).toBeNull();
+    expect(m.forget).toHaveBeenCalledWith("cobrar");
+  });
+
+  it("sin correo (cuenta creada sin login) no muestra sesión y avisa del código de acceso", async () => {
+    const el = await open();
+    expect(el.querySelector(".foundation-email")).toBeNull();
   });
 
   it("al confirmar, olvida la cuenta de este navegador y vuelve a la portada", async () => {
