@@ -48,12 +48,29 @@ describe("¿Tienes billetera?", () => {
     const connectButton = button(choice.el, "conectar mi billetera");
     connectButton.click();
     expect(connectButton.textContent).toContain("Conectando");
-    expect(connectButton.disabled).toBe(true);
+    expect(connectButton.getAttribute("aria-disabled")).toBe("true");
     connectButton.click();
     expect(connect).toHaveBeenCalledOnce();
     finish(freighter);
     await flush();
     expect(choice.el.textContent).toContain("Pagas con tu billetera");
+  });
+
+  it("mientras conecta el botón no suelta el foco, y el cambio se anuncia", async () => {
+    let finish: (w: Wallet) => void = () => undefined;
+    const { choice } = setup(vi.fn(() => new Promise<Wallet>((resolve) => (finish = resolve))));
+    document.body.append(choice.el);
+    const connectButton = button(choice.el, "conectar mi billetera");
+    connectButton.focus();
+    connectButton.click();
+    expect(connectButton.disabled).toBe(false);
+    expect(document.activeElement).toBe(connectButton);
+    finish(freighter);
+    await flush();
+    expect(document.activeElement).toBe(connectButton);
+    expect(connectButton.getAttribute("aria-disabled")).toBe("false");
+    expect(choice.el.querySelector("[aria-live=polite]")!.textContent).toContain("Pagas con tu billetera");
+    choice.el.remove();
   });
 
   it("si la billetera falla explica por qué y se queda con la cuenta de prueba", async () => {

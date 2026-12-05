@@ -33,7 +33,8 @@ export function payerChoice(options: PayerChoiceOptions): PayerChoice {
   const title = h("strong", {}, "");
   const detail = h("span", { class: "payer-detail" }, "");
   const action = h("button", { class: "btn btn-ghost payer-action", type: "button" }, "");
-  const el = h("section", { class: "payer card" }, h("div", { class: "payer-text" }, title, detail), action);
+  // El texto se anuncia al cambiar ("Pagas con tu billetera"), sin mover el foco del botón.
+  const el = h("section", { class: "payer card" }, h("div", { class: "payer-text", "aria-live": "polite" }, title, detail), action);
 
   const render = () => {
     const key = options.demoKey();
@@ -48,7 +49,9 @@ export function payerChoice(options: PayerChoiceOptions): PayerChoice {
         : "Si no, no pasa nada: creamos una cuenta de prueba por ti al donar.";
       action.textContent = connecting ? "Conectando…" : "Sí, conectar mi billetera";
     }
-    action.disabled = connecting;
+    // aria-disabled y no disabled: un botón desactivado suelta el foco y quien usa teclado
+    // quedaría al comienzo de la página mientras Freighter responde. El clic ya se ignora.
+    action.setAttribute("aria-disabled", String(connecting));
   };
 
   action.addEventListener("click", async () => {

@@ -43,6 +43,7 @@
 .payer-text { display: grid; flex: 1 1 220px; gap: 2px; min-width: 0; }
 .payer-detail { font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 .payer-action { flex: 0 0 auto; min-height: 44px; padding: 0 18px; font-size: 14px; }
+.payer-action[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 
 /* Botón de donar: el mismo botón oscuro y redondeado de la campaña, a todo el ancho. */
 .pay-button { width: 100%; min-height: 60px; justify-content: center; gap: 10px; font-size: 17px; }
