@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+
+// T39: cada pantalla, de 320 px (celular pequeño) a 1920 px (escritorio), sin desbordarse a lo
+// ancho. Guarda una captura por pantalla y ancho en test-results/ para revisarlas a ojo.
+const TREASURY = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
+const charge = {
+  v: 1,
+  to: "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW",
+  asset: "USDC",
+  amount: "12.5",
+  memo: "MxT-AB23CD",
+  merchant: "Fundación con un nombre bastante largo",
+  title: "Útiles escolares y uniformes para 2027",
+  treasury: TREASURY,
+  campaign: "MxT-AB23CD",
+  goal: "25000000",
+};
+const SCREENS: Record<string, { path: string; ready: string }> = {
+  portada: { path: "./", ready: "text=Recibir donaciones" },
+  "recibir donaciones": { path: "./#/cobrar", ready: ".goal-amount" },
+  donar: { path: `./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`, ready: "text=¿Con qué donas?" },
+  panel: { path: `./#/panel/${TREASURY}/MxT-AB23CD/25000000`, ready: "text=Donaciones de la campaña" },
+  comprobante: { path: "./#/recibo/cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04", ready: "main h1" },
+};
+const WIDTHS = [320, 375, 390, 768, 1024, 1440, 1920];
+
+test.use({ isMobile: false, hasTouch: false });
+
+for (const [name, screen] of Object.entries(SCREENS)) {
+  test(`${name} no se desborda de 320 a 1920 px`, async ({ page }, info) => {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(screen.path);
+      await page.locator(screen.ready).first().waitFor();
+      await page.waitForTimeout(300);
+      // Elementos visibles que se salen por la derecha (más de 1 px, por redondeo).
+      const overflow = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("body *")]
+          .filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > window.innerWidth + 1)
+          .filter((el) => !el.closest("[aria-hidden='true'], .confetti"))
+          .slice(0, 5)
+          .map((el) => `${el.tagName.toLowerCase()}.${el.className} → ${Math.round(el.getBoundingClientRect().right)} px`),
+      );
+      await page.screenshot({ path: info.outputPath(`${name}-${width}.png`), fullPage: true });
+      expect.soft(overflow, `${name} a ${width} px`).toEqual([]);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${name} a ${width} px: ancho total`).toBeLessThanOrEqual(width);
+    }
+  });
+}
