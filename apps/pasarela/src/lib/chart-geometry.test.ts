@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { areaPath, niceMax, scaleLinear, stepPath } from "./chart-geometry";
+import { areaPath, compactPesos, niceMax, scaleLinear, stepPath } from "./chart-geometry";
+
+describe("etiquetas cortas para los ejes", () => {
+  it("abrevia miles y millones con coma decimal", () => {
+    expect(compactPesos(0)).toBe("$0");
+    expect(compactPesos(800)).toBe("$800");
+    expect(compactPesos(50_000)).toBe("$50 mil");
+    expect(compactPesos(1_500)).toBe("$1,5 mil");
+    expect(compactPesos(2_000_000)).toBe("$2 M");
+    expect(compactPesos(1_500_000)).toBe("$1,5 M");
+  });
+});
 
 describe("máximo redondo del eje", () => {
   it("sube al siguiente 1, 2, 5 o 10 de su orden de magnitud", () => {

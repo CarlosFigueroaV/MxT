@@ -41,3 +41,13 @@ export function areaPath(points: readonly Point[], endX: number, baseY: number):
   const line = stepPath(points, endX);
   return line ? `${line} V${n(baseY)} H${n(points[0].x)} Z` : "";
 }
+
+/** Número con un decimal máximo y coma: 1.5 → "1,5", 2 → "2". */
+const trimmed = (value: number): string => String(Math.round(value * 10) / 10).replace(".", ",");
+
+/** Etiqueta corta de un monto en pesos para los ejes: $800, $50 mil, $1,5 M. */
+export function compactPesos(value: number): string {
+  if (value >= 1_000_000) return `$${trimmed(value / 1_000_000)} M`;
+  if (value >= 1_000) return `$${trimmed(value / 1_000)} mil`;
+  return `$${Math.round(value)}`;
+}
