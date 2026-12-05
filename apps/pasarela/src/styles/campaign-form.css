@@ -46,3 +46,10 @@
   .goal-quick .chip { padding: 0 10px; font-size: 13px; }
   .campaign-card .btn-dark { padding: 0 14px; font-size: 16px; white-space: nowrap; }
 }
+
+/* Celulares de 320 px: los tres atajos y el texto del botón no caben en una línea (T39). */
+@media (max-width: 359px) {
+  .campaign-card { padding: 20px 14px; }
+  .goal-quick { flex-wrap: wrap; }
+  .campaign-card .btn-dark { white-space: normal; }
+}
