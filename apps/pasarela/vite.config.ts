@@ -19,5 +19,14 @@ export default defineConfig(({ command }) => ({
   server: { port: PORT, host: true, open: true },
   build: { target: "es2022", sourcemap: true },
   define: { __LAN_HOST__: JSON.stringify(command === "serve" ? lanHost() : "") },
-  test: { environment: "node" },
+  test: {
+    environment: "node",
+    // `npm run test:coverage`: cobertura de todo el código de la app, no solo de lo que tiene pruebas.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      exclude: ["src/**/*.test.ts", "src/**/*.d.ts"],
+      reporter: ["text", "text-summary", "html"],
+    },
+  },
 }));
