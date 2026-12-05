@@ -115,8 +115,7 @@ describe("Mi fundación: con cuenta", () => {
   it("sin campañas invita a crear la primera", async () => {
     m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
-    expect(el.textContent).toContain("Todavía no tienes campañas");
-    expect(el.querySelector(".saved-empty a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+    expect(el.querySelector(".empty-cta a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
     expect(m.total).not.toHaveBeenCalled();
   });
 
@@ -150,10 +149,7 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     const el = fundacion();
     expect(el.querySelectorAll(".kpi").length).toBeGreaterThanOrEqual(4);
     expect(tile(el, "Recaudado")).toBe("$0");
-    expect(el.textContent).toContain("Tus campañas");
-    expect(el.textContent).toContain("Actividad");
-    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
-    expect(el.querySelector(".overview-activity svg.chart-total")).not.toBeNull();
+    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(true);
   });
 
   it("si ya conoce la fundación en este navegador y no tiene campañas, lo dice al instante sin esperar a la red", () => {
@@ -162,39 +158,45 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     const el = fundacion();
     expect(el.querySelector("h1")!.textContent).toBe("Fundación Luz");
     expect(el.querySelector(".foundation-country")!.textContent).toBe("Colombia");
-    expect(el.textContent).toContain("Todavía no tienes campañas");
-    expect(el.querySelector(".saved-empty a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+    expect(el.querySelector(".empty-cta a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
   });
 
-  it("si no conoce nada todavía, espera a la red antes de decir que no hay campañas", () => {
+  it("si no conoce nada todavía, espera a la red antes de ofrecer crear la primera campaña", () => {
     m.load.mockReturnValue(new Promise(() => undefined));
     const el = fundacion();
     expect(el.textContent).toContain("Buscando tus campañas");
-    expect(el.textContent).not.toContain("Todavía no tienes campañas");
+    expect(el.querySelector(".empty-cta")).toBeNull();
   });
 
-  it("si la red encuentra campañas que este navegador no recordaba, las muestra", async () => {
+  it("si la red encuentra campañas que este navegador no recordaba, las muestra y quita el botón de la primera", async () => {
     m.local.mockReturnValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
     expect(el.querySelectorAll(".fcampaign")).toHaveLength(2);
-    expect(el.textContent).not.toContain("Todavía no tienes campañas");
+    expect(el.querySelector(".empty-cta")).toBeNull();
   });
 
-  it("sin campañas ni donaciones deja los indicadores, las gráficas vacías y crear la primera campaña, sin mensajes de relleno", async () => {
+  it("sin campañas deja arriba el código y Salir, luego los indicadores en cero y el botón de la primera campaña, sin gráficas ni textos de relleno", async () => {
     m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
+    const actions = el.querySelector(".foundation-actions")!;
+    expect(actions.textContent).toContain("Mostrar mi código de acceso");
+    expect(actions.textContent).toContain("Salir");
+    expect(actions.compareDocumentPosition(el.querySelector(".kpis")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect([tile(el, "Recaudado"), tile(el, "Campañas"), tile(el, "Donaciones"), tile(el, "Donantes")]).toEqual(["$0", "0", "0", "0"]);
-    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
-    expect(el.textContent).not.toContain("Las gráficas aparecen");
+    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(true);
     expect(el.querySelector<HTMLElement>(".overview-recent")!.hidden).toBe(true);
     expect(el.querySelector<HTMLElement>(':scope > a[href="#/cobrar"]')!.hidden).toBe(true);
-    expect(el.querySelector(".saved-empty a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+    expect(el.querySelector<HTMLElement>(".overview-campaigns h2")!.hidden).toBe(true);
+    expect(el.textContent).not.toContain("Todavía no tienes campañas");
+    expect(el.querySelector(".empty-cta a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
   });
 
-  it("con campañas pero sin donaciones, las gráficas siguen visibles y la lista de recientes oculta", async () => {
+  it("con campañas aparece la actividad, con las gráficas vacías si aún no hay donaciones, y la lista de recientes sigue oculta", async () => {
     const el = await open();
     expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
+    expect(el.querySelector(".overview-activity svg.chart-total")).not.toBeNull();
     expect(el.querySelector<HTMLElement>(".overview-recent")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".overview-campaigns h2")!.hidden).toBe(false);
   });
 
   it("cuenta las campañas", async () => {

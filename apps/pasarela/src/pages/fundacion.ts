@@ -79,9 +79,10 @@ export function fundacion(): HTMLElement {
     location.hash = "#/";
   });
 
-  // Las gráficas se ven siempre (vacías al inicio); la lista de recientes solo cuando hay donaciones.
+  // Sin campañas solo hay indicadores y el botón para crear la primera; la actividad llega con la primera campaña.
   const newCampaign = h("a", { class: "btn btn-dark", href: "#/cobrar", hidden: true }, "Nueva campaña", h("span", { "aria-hidden": "true" }, "→"));
-  const activity = h("section", { class: "overview-activity" }, h("h2", {}, "Actividad"), overview.charts);
+  const campaignsHeading = h("h2", { hidden: true }, "Tus campañas");
+  const activity = h("section", { class: "overview-activity", hidden: true }, h("h2", {}, "Actividad"), overview.charts);
   overview.recent.hidden = true;
 
   const results = new Map<string, { total: bigint; donations: OverviewDonation[] }>();
@@ -91,6 +92,7 @@ export function fundacion(): HTMLElement {
     const donations = all.flatMap((r) => r.donations);
     overview.update({ campaigns: current.campaigns.length, totalUsdc: all.reduce((sum, r) => sum + r.total, 0n), donations, rate });
     overview.recent.hidden = donations.length === 0;
+    activity.hidden = campaignsHeading.hidden = current.campaigns.length === 0;
   };
   const showHeader = (f: Foundation) => {
     title.textContent = f.name || "Mi fundación";
@@ -101,7 +103,7 @@ export function fundacion(): HTMLElement {
   const showEmpty = () => {
     loading.hidden = true;
     newCampaign.hidden = true;
-    list.replaceChildren(h("li", { class: "card saved-empty" }, h("p", {}, "Todavía no tienes campañas."), h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Crear mi primera campaña")));
+    list.replaceChildren(h("li", { class: "empty-cta" }, h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Crear mi primera campaña")));
   };
   const show = (f: Foundation, rate: string) => {
     current = f;
@@ -133,11 +135,10 @@ export function fundacion(): HTMLElement {
     title,
     country,
     email ? h("p", { class: "muted foundation-email" }, `Sesión iniciada como ${email}`) : null,
+    h("div", { class: "foundation-actions" }, accessCode(() => demoSecret("cobrar")), leave),
     overview.kpis,
-    h("section", { class: "overview-campaigns" }, h("h2", {}, "Tus campañas"), loading, list),
+    h("section", { class: "overview-campaigns" }, campaignsHeading, loading, list),
     newCampaign,
     activity,
-    overview.recent,
-    accessCode(() => demoSecret("cobrar")),
-    leave);
+    overview.recent);
 }

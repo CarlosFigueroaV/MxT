@@ -25,4 +25,20 @@
 .access-panel[hidden] { display: none; }
 .access-warning { margin: 0; color: var(--amber); font-size: 14px; font-weight: 600; line-height: 1.45; }
 .access-code { display: block; padding: 12px 14px; border-radius: 12px; background: #fff; font: 600 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
-.foundation > .btn-ghost, .access .btn-ghost { justify-content: center; min-height: 48px; }
+.foundation-actions .btn-ghost, .access .btn-ghost { justify-content: center; min-height: 48px; }
+
+/* Código de acceso y Salir juntos, arriba; el panel del código se abre debajo, a todo el ancho. */
+.foundation-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.foundation-actions .access { display: contents; }
+.foundation-actions .btn-ghost { flex: 1 1 200px; }
+.foundation-actions .access-panel { order: 3; flex: 1 1 100%; }
+
+/* Sin campañas: el botón para crear la primera, centrado y con un aro que invita a pulsarlo. */
+.empty-cta { display: flex; justify-content: center; padding: 18px 0 6px; list-style: none; }
+.empty-cta .btn { position: relative; min-height: 56px; padding-inline: 34px; }
+@media (prefers-reduced-motion: no-preference) {
+  .empty-cta .btn { animation: cta-float 3s ease-in-out infinite; }
+  .empty-cta .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--blue); opacity: 0; pointer-events: none; animation: cta-ring 2.4s var(--ease) infinite; }
+}
+@keyframes cta-float { 50% { transform: translateY(-4px); } }
+@keyframes cta-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.18, 1.55); opacity: 0; } }
