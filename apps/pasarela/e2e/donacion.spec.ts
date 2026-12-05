@@ -51,7 +51,7 @@ test("campaña → enlace → donar → comprobante → panel", async ({ page })
   await test.step("la donación aparece en el panel público con la meta", async () => {
     expect(panel).toMatch(/\/1000000$/);
     await page.goto(`./${panel}`);
-    await expect(page.getByText("1 donación")).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText("1 donación", { exact: true })).toBeVisible({ timeout: 90_000 });
     await expect(page.locator(".feed-item")).toHaveCount(1);
     await expect(page.locator(".goal")).toContainText("de $1.000.000");
   });
