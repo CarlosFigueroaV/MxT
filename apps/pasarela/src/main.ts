@@ -6,6 +6,7 @@ import "./styles/donar.css";
 import "./styles/panel.css";
 import "./styles/goal.css";
 import "./styles/recibo.css";
+import "./styles/campaign-form.css";
 import { cobrar } from "./pages/cobrar";
 import { donar } from "./pages/donar";
 import { inicio } from "./pages/inicio";

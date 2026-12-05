@@ -1,0 +1,14 @@
+/* Pantalla "Tu campaña": formulario editorial al estilo de truway.xyz. */
+.checkout.campaign { max-width: 600px; gap: 24px; padding-top: 28px; }
+.campaign-back { justify-self: start; }
+
+/* Encabezado centrado: etiqueta, titular con acento en serif y pasos. */
+.campaign-head { display: grid; justify-items: center; gap: 14px; padding: 20px 0 0; text-align: center; }
+.campaign-eyebrow { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.campaign-head h1 { margin: 0; font-size: clamp(40px, 9vw, 60px); line-height: 1.02; letter-spacing: -0.04em; text-wrap: balance; }
+.campaign-head h1 em { display: block; margin-top: 2px; font-size: 1.08em; line-height: 1.1; color: var(--blue); }
+.campaign-lead { margin: 0; max-width: 440px; color: var(--muted); text-wrap: balance; }
+.stepper { display: flex; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.stepper li { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: var(--pill); background: rgb(255 255 255 / 0.65); color: var(--muted); font-size: 13px; font-weight: 700; }
+.stepper li[aria-current="step"] { background: var(--ink); color: #fff; }
+.stepper .n { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 12px; box-shadow: inset 0 0 0 1.5px currentColor; }
