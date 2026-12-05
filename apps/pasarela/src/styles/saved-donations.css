@@ -13,6 +13,6 @@
 
 /* Botón de la cabecera que abre Mis donaciones. */
 .top-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
-.mine-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; text-decoration: none; border: 1.5px solid var(--line); border-radius: var(--pill); background: #fff; color: var(--ink); font: 700 13px var(--font); cursor: pointer; transition: border-color 180ms var(--ease), color 180ms var(--ease); }
-.mine-link:hover { border-color: var(--blue); color: var(--blue); }
+.mine-link, .foundation-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; text-decoration: none; border: 1.5px solid var(--line); border-radius: var(--pill); background: #fff; color: var(--ink); font: 700 13px var(--font); cursor: pointer; transition: border-color 180ms var(--ease), color 180ms var(--ease); }
+.mine-link:hover, .foundation-link:hover { border-color: var(--blue); color: var(--blue); }
 .top .logo { white-space: nowrap; }

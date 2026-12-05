@@ -84,6 +84,24 @@ describe("portada", () => {
   });
 });
 
+describe("botón de la fundación en la cabecera", () => {
+  it("sin cuenta guardada invita a ingresar", () => {
+    localStorage.clear();
+    const link = inicio().querySelector<HTMLAnchorElement>("header .foundation-link")!;
+    expect(link.textContent).toBe("Ingresar");
+    expect(link.getAttribute("href")).toBe("#/ingresar");
+  });
+
+  it("con la cuenta de una fundación lleva a Mi fundación", () => {
+    localStorage.clear();
+    localStorage.setItem("mxt.demo.cobrar", "S");
+    const link = inicio().querySelector<HTMLAnchorElement>("header .foundation-link")!;
+    expect(link.textContent).toBe("Mi fundación");
+    expect(link.getAttribute("href")).toBe("#/fundacion");
+    localStorage.clear();
+  });
+});
+
 describe("pantalla Mis donaciones", () => {
   it("lista las donaciones guardadas con su comprobante y vuelve a la portada", () => {
     localStorage.clear();

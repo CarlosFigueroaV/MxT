@@ -1,6 +1,7 @@
 import { h } from "../ui/dom";
 import { icon, type IconName } from "../ui/icons";
 import { savedDonations } from "../lib/my-donations";
+import { hasSavedAccount } from "../lib/saved-account";
 import { revealOnScroll } from "../ui/reveal";
 
 const node = (label: string, sub: string | Node, letter: string, name: IconName) =>
@@ -20,6 +21,9 @@ export function inicio(): HTMLElement {
     h("header", { class: "top" },
       h("div", { class: "logo" }, "Truway ", h("b", {}, "Pay")),
       h("div", { class: "top-actions" },
+        hasSavedAccount("cobrar")
+          ? h("a", { class: "foundation-link", href: "#/fundacion" }, "Mi fundación")
+          : h("a", { class: "foundation-link", href: "#/ingresar" }, "Ingresar"),
         hasSaved ? h("a", { class: "mine-link", href: "#/mis-donaciones" }, "Mis donaciones") : null)),
     h("main", { class: "wrap" },
     h("section", { class: "hero" },

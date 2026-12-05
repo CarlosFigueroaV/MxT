@@ -15,6 +15,8 @@ vi.mock("./pages/cobrar", () => ({
   },
 }));
 vi.mock("./pages/campana", () => ({ campana: screen("campana") }));
+vi.mock("./pages/fundacion", () => ({ fundacion: screen("fundacion") }));
+vi.mock("./pages/ingresar", () => ({ ingresar: screen("ingresar") }));
 vi.mock("./pages/donar", () => ({ donar: screen("donar") }));
 vi.mock("./pages/inicio", () => ({
   inicio: () => {
@@ -63,6 +65,12 @@ describe("rutas por hash", () => {
     expect(app().textContent).toBe("donar|xyz");
     await go("#/panel/CTES/MxT-AB23CD/5000000");
     expect(app().textContent).toBe("panel|CTES|MxT-AB23CD|5000000");
+    await go("#/ingresar");
+    expect(app().textContent).toBe("ingresar");
+    expect(document.title).toBe("Entrar a tu fundación · Truway Pay");
+    await go("#/fundacion");
+    expect(app().textContent).toBe("fundacion");
+    expect(document.title).toBe("Mi fundación · Truway Pay");
     await go("#/recibo/h1");
     expect(app().textContent).toBe("recibo|h1");
     expect(document.title).toBe("Comprobante de donación · Truway Pay");
