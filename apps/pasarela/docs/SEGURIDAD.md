@@ -31,7 +31,11 @@ dependencias. Cada hallazgo corregido tiene su prueba.
   Riesgos: una contraseña débil se puede adivinar sin límite de intentos y sin que nadie se entere, porque
   no hay servidor que cuente; no se verifica que el correo sea de quien lo escribe, así que alguien puede
   crear la fundación de un correo ajeno con *otra* contraseña (queda en otra cuenta, no pisa la de nadie);
-  y no existe recuperar contraseña. Se exigen 8 caracteres como mínimo. Es aceptable en testnet, donde nada
+  y no existe recuperar contraseña. Se exigen 8 caracteres como mínimo. Además, la dirección de la cuenta
+  es pública (va en cada enlace de campaña), así que quien sepa el correo puede probar contraseñas en su
+  propio equipo; si acierta, no solo entra a la fundación: **descubre la contraseña**, y si la persona la
+  usa también en su correo, la pierde allá. Por eso "Crea tu fundación" pide una contraseña nueva, nunca
+  la del correo (T49). Es aceptable en testnet, donde nada
   vale; **no debe llegar a mainnet**: ahí se necesita un backend con verificación del correo y límite de
   intentos, o una billetera con llaves de acceso.
 - **El código de acceso de la fundación es su llave secreta.** "Entrar a tu fundación" (`#/ingresar`) y
