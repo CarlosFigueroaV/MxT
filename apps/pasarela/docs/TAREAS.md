@@ -89,7 +89,7 @@ un commit por paso.
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
 | T40 | **Revisión de seguridad** del flujo de donación: la llave secreta de la cuenta de prueba vive en `sessionStorage` (`wallet/demo.ts`), validar que `charge.ts` rechace enlaces manipulados (montos, cuentas, tesorería, meta), agregar una política CSP en `index.html` y comprobar que ningún texto del enlace entra como HTML. Corre el agente `security-reviewer` y deja pruebas por cada hallazgo. **Hecho (Carlos):** informe en `docs/SEGURIDAD.md`. Corregido: solo se dona a tesorerías con el WASM oficial de budget-treasury (un enlace manipulado podía apuntar a un contrato que moviera más dinero), montos fuera de rango, JSON dañado, CSP en el build (0 violaciones en Chrome) y bloqueo dentro de iframes. No hay XSS. La llave de prueba en `sessionStorage` queda aceptada solo para testnet. El agente `security-reviewer` no existe aquí: la revisión fue manual | Carlos | [x] |
-| T41 | **Tamaño del paquete.** El JS pesa 660 kB (147 kB comprimido) y Vite avisa. Separa `@stellar/stellar-sdk` con `import()` dinámico en Donar y Recibir donaciones y mide la carga en móvil con 4G | Carlos | [ ] |
+| T41 | **Tamaño del paquete.** El JS pesa 660 kB (147 kB comprimido) y Vite avisa. Separa `@stellar/stellar-sdk` con `import()` dinámico en Donar y Recibir donaciones y mide la carga en móvil con 4G | Carlos | [~] |
 
 ### Producto y decisiones
 
