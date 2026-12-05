@@ -1,12 +1,9 @@
-import { toCanvas } from "qrcode";
 import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, roundStroops, toStroops } from "../lib/amounts";
-import { chargeLink, newMemo, type Charge } from "../lib/charge";
+import { encodeCharge, newMemo, type Charge } from "../lib/charge";
 import { isValidGoal } from "../lib/goal";
-import { publicBase } from "../lib/public-url";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
 import { backLink } from "../ui/back-link";
-import { campaignLive } from "../ui/campaign-live";
 import { h, mount } from "../ui/dom";
 import type { DemoStep } from "../wallet/demo";
 import { prepareAccount, type AccountStatus, type PreparedAccount } from "../wallet/prepare-account";
@@ -120,7 +117,8 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
       campaign: memo,
       ...(unlimited || !g ? {} : { goal: g }),
     };
-    shareStep(root, charge);
+    // La pantalla de la campaña tiene su propia dirección: así "← Volver" desde el panel regresa al QR.
+    location.hash = `#/campana/${encodeCharge(charge)}`;
   });
   mount(
     root,
@@ -144,36 +142,4 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   );
   account.subscribe(showAccount);
   goal.focus();
-}
-
-function shareStep(root: HTMLElement, charge: Charge): void {
-  const link = chargeLink(charge, publicBase());
-  const canvas = h("canvas", { "aria-label": "Código QR del cobro" });
-  void toCanvas(canvas, link, { width: 260, margin: 1 });
-  const copy = h("button", { class: "btn btn-ghost" }, "Copiar enlace");
-  copy.addEventListener("click", async () => {
-    try {
-      // navigator.clipboard solo existe en HTTPS o localhost.
-      await navigator.clipboard.writeText(link);
-      copy.textContent = "¡Copiado!";
-    } catch {
-      window.prompt("Copia el enlace de donación:", link);
-    }
-  });
-  const panelHref = `#/panel/${charge.treasury}/${charge.campaign}${charge.goal ? `/${charge.goal}` : ""}`;
-  mount(
-    root,
-    h("div", { class: "share-head" },
-      h("p", { class: "muted" }, charge.title || "Campaña"),
-      charge.goal ? h("span", { class: "share-label" }, "Meta de la campaña") : null,
-      h("div", { class: "amount" }, charge.goal ? "$" + formatStroops(BigInt(charge.goal) * STROOPS_PER_UNIT, 0) : "Sin límite"),
-      h("p", { class: "muted" }, `Cada quien dona lo que quiera · código ${charge.memo}`)),
-    h("div", { class: "card", style: "display:grid;place-items:center;background:#fff" }, canvas),
-    h("p", { class: "muted", style: "text-align:center" }, "Quien dona lo escanea con la cámara del celular"),
-    copy,
-    h("a", { class: "btn btn-ghost", href: `https://wa.me/?text=${encodeURIComponent(link)}`, target: "_blank", rel: "noopener", style: "display:grid;place-items:center;text-decoration:none" }, "Enviar por WhatsApp"),
-    h("a", { class: "btn btn-ghost", href: panelHref, style: "display:grid;place-items:center;text-decoration:none" }, "Abrir el panel público de la campaña"),
-    h("p", { class: "muted", style: "text-align:center" }, "Cada donación llega a la tesorería Truway de tu fundación y aparece aquí en segundos."),
-    campaignLive(charge.treasury!, charge.campaign!, charge.goal),
-  );
 }

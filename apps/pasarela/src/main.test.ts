@@ -14,6 +14,7 @@ vi.mock("./pages/cobrar", () => ({
     return screen("cobrar")();
   },
 }));
+vi.mock("./pages/campana", () => ({ campana: screen("campana") }));
 vi.mock("./pages/donar", () => ({ donar: screen("donar") }));
 vi.mock("./pages/inicio", () => ({
   inicio: () => {
@@ -53,6 +54,9 @@ describe("rutas por hash", () => {
     await go("#/cobrar");
     expect(app().textContent).toBe("cobrar");
     expect(document.title).toBe("Recibir donaciones · Truway Pay");
+    await go("#/campana/xyz");
+    expect(app().textContent).toBe("campana|xyz");
+    expect(document.title).toBe("Tu campaña · Truway Pay");
     await go("#/donar/abc");
     expect(app().textContent).toBe("donar|abc");
     await go("#/pagar/xyz");

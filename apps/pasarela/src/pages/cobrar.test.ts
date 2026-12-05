@@ -40,15 +40,14 @@ const type = (field: HTMLInputElement, value: string) => {
   field.value = value;
   field.dispatchEvent(new Event("input"));
 };
-/** El enlace de donación que se comparte, leído del botón de WhatsApp. */
-const sharedCharge = (el: HTMLElement) => {
-  const wa = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!;
-  const link = decodeURIComponent(wa.href.split("text=")[1]);
-  expect(link.startsWith("https://truway.test/#/pagar/")).toBe(true);
-  return decodeCharge(link.split("#/pagar/")[1]);
+/** Al crear el enlace la app abre la pantalla de la campaña (`#/campana/<datos>`): se lee su cobro. */
+const createdCharge = () => {
+  expect(location.hash.startsWith("#/campana/")).toBe(true);
+  return decodeCharge(location.hash.slice("#/campana/".length));
 };
 
 beforeEach(() => {
+  location.hash = "";
   account.status = { kind: "creating", step: "crear" };
   account.retry.mockReset();
   live.mockReset().mockImplementation(() => document.createElement("section"));
@@ -96,12 +95,9 @@ describe("Recibir donaciones: tu campaña", () => {
     type(input(el, "Útiles escolares 2027"), "Útiles 2027");
     type(el.querySelector<HTMLInputElement>(".goal-amount")!, "2.000.000");
     button(el, "Crear enlace").click();
-    const charge = sharedCharge(el);
+    const charge = createdCharge();
     expect(charge).toMatchObject({ to: FOUNDATION, asset: "USDC", amount: "12.5", merchant: "Fundación Luz", title: "Útiles 2027", treasury: TREASURY, goal: "2000000" });
     expect(charge.campaign).toBe(charge.memo);
-    expect(el.querySelector(".amount")!.textContent).toBe("$2.000.000");
-    expect(el.querySelector<HTMLAnchorElement>('a[href^="#/panel/"]')!.getAttribute("href")).toBe(`#/panel/${TREASURY}/${charge.memo}/2000000`);
-    expect(live).toHaveBeenCalledWith(TREASURY, charge.memo, "2000000");
   });
 
   it("sin límite: el enlace no lleva meta y el nombre vacío queda como Mi fundación", () => {
@@ -111,11 +107,9 @@ describe("Recibir donaciones: tu campaña", () => {
     expect(el.querySelector<HTMLElement>(".goal-box")!.hidden).toBe(true);
     expect(el.textContent).toContain("Sin límite: la campaña recibe donaciones sin una cifra final.");
     button(el, "Crear enlace").click();
-    const charge = sharedCharge(el);
+    const charge = createdCharge();
     expect(charge.goal).toBeUndefined();
     expect(charge.merchant).toBe("Mi fundación");
-    expect(el.querySelector(".amount")!.textContent).toBe("Sin límite");
-    expect(el.querySelector<HTMLAnchorElement>('a[href^="#/panel/"]')!.getAttribute("href")).toBe(`#/panel/${TREASURY}/${charge.memo}`);
   });
 
   it("con meta pero sin escribirla no crea el enlace y lleva al campo", () => {
@@ -127,35 +121,5 @@ describe("Recibir donaciones: tu campaña", () => {
     button(el, "Crear enlace").click();
     expect(el.querySelector(".goal-amount")).not.toBeNull();
     expect(document.activeElement).toBe(el.querySelector(".goal-amount"));
-  });
-});
-
-describe("Recibir donaciones: compartir", () => {
-  const share = () => {
-    const el = cobrar();
-    set({ kind: "ready", publicKey: FOUNDATION });
-    button(el, "Sin límite").click();
-    button(el, "Crear enlace").click();
-    return el;
-  };
-
-  it("copia el enlace al portapapeles", async () => {
-    const writeText = vi.fn(async () => undefined);
-    vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const el = share();
-    button(el, "Copiar enlace").click();
-    await flush();
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("https://truway.test/#/pagar/"));
-    expect(button(el, "¡Copiado!")).toBeDefined();
-  });
-
-  it("sin portapapeles (http en el celular) muestra el enlace para copiarlo a mano", async () => {
-    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn(async () => Promise.reject(new Error("inseguro"))) } });
-    const prompt = vi.fn();
-    vi.stubGlobal("prompt", prompt);
-    const el = share();
-    button(el, "Copiar enlace").click();
-    await flush();
-    expect(prompt).toHaveBeenCalledWith("Copia el enlace de donación:", expect.stringContaining("#/pagar/"));
   });
 });

@@ -18,6 +18,7 @@ const app = document.getElementById("app")!;
 const HOME_TITLE = document.title;
 const TITLES: Record<string, string> = {
   cobrar: "Recibir donaciones",
+  campana: "Tu campaña",
   pagar: "Donar",
   donar: "Donar",
   panel: "Donaciones de la campaña",
@@ -39,6 +40,10 @@ function goToAnchor(id: string): void {
  */
 async function load(route: string, data: string, extra: string, goal: string): Promise<() => HTMLElement> {
   if (route === "cobrar") return (await import("./pages/cobrar")).cobrar;
+  if (route === "campana") {
+    const { campana } = await import("./pages/campana");
+    return () => campana(data);
+  }
   if (route === "pagar" || route === "donar") {
     const { donar } = await import("./pages/donar");
     return () => donar(data);
