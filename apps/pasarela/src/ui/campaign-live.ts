@@ -1,4 +1,4 @@
-import { STROOPS_PER_UNIT, formatStroops, mulDiv, toStroops } from "../lib/amounts";
+import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "../lib/amounts";
 import { copPerUsd } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
@@ -38,7 +38,7 @@ export function campaignLive(treasury: string, campaign: string, goal?: string):
     h("h2", {}, "Donaciones en vivo"),
     list);
 
-  const pesos = (usdc: bigint) => `$${formatStroops(mulDiv(usdc, toStroops(rate), STROOPS_PER_UNIT), 0)}`;
+  const pesos = (usdc: bigint) => `$${formatStroops(roundPesos(mulDiv(usdc, toStroops(rate), STROOPS_PER_UNIT)), 0)}`;
 
   const draw = (fresh: Set<string>) => {
     totalEl.textContent = pesos(total);
