@@ -15,74 +15,88 @@ function usdcToCopThousands(usdc: string, rate: string): bigint {
 const pesos = (units: bigint) => `$${formatStroops(units * STROOPS_PER_UNIT, 0)}`;
 
 /**
- * Montos en pesos como botones grandes, más "Otro monto". Avisa con el monto en dólares
- * digitales (formato Stellar) y la etiqueta en pesos ("$50.000"). Con `suggestedUsdc`, ese monto
- * va primero con la etiqueta "sugerido"; con null, quien dona elige libre y arranca en $50.000.
+ * Monto en pesos que se escribe libremente desde el inicio, con atajos ($20.000, $50.000, $100.000)
+ * que solo rellenan el campo. Avisa con el monto en dólares digitales (formato Stellar) y la
+ * etiqueta en pesos ("$50.000"). Con `suggestedUsdc`, ese monto va primero con la etiqueta
+ * "sugerido" y arranca escrito; con null, el campo arranca en $50.000.
  */
 export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: string | null, label: string) => void): HTMLElement {
   let rate = "3440";
-  let selected: bigint | "otro" = 0n;
-  const display = h("div", { class: "amount", "aria-live": "polite" }, "$0");
-  const equiv = h("p", { class: "muted" }, "");
+  let touched = false; // si la persona ya escribió o eligió algo, no se le cambia el monto
+  const input = h("input", {
+    class: "field amount-input",
+    inputmode: "numeric",
+    placeholder: "$0",
+    autocomplete: "off",
+    "aria-label": "Monto a donar en pesos",
+    value: pesos(DEFAULT),
+  });
+  const equiv = h("p", { class: "muted", "aria-live": "polite" }, "");
   const chips = h("div", { class: "chips", role: "group", "aria-label": "Montos sugeridos" });
-  const other = h("input", { class: "field", inputmode: "numeric", placeholder: "Escribe otro monto en pesos", "aria-label": "Otro monto en pesos", hidden: true });
+
+  const currentCop = () => parseUserAmount(input.value, 0);
 
   const emit = () => {
-    const cop = selected === "otro" ? parseUserAmount(other.value, 0) : selected * STROOPS_PER_UNIT;
+    const cop = currentCop();
     if (!cop || cop <= 0n) {
-      display.textContent = "$0";
-      equiv.textContent = "Elige o escribe cuánto quieres donar";
+      equiv.textContent = "Escribe cuánto quieres donar";
       onChange(null, "");
       return;
     }
     const usdc = pesosToUsdc(cop, rate);
-    const label = `$${formatStroops(cop, 0)}`;
-    display.textContent = label;
     equiv.textContent = `≈ ${formatStroops(usdc)} dólares digitales (USDC)`;
-    onChange(fromStroops(usdc), label);
+    onChange(fromStroops(usdc), `$${formatStroops(cop, 0)}`);
   };
+
+  /** Marca el atajo que coincide con lo escrito; los botones no se recrean, así el foco no se pierde. */
+  const syncChips = () => {
+    const cop = currentCop();
+    for (const chip of Array.from(chips.children) as HTMLElement[]) {
+      chip.setAttribute("aria-pressed", String(cop !== null && chip.dataset.pesos === String(cop / STROOPS_PER_UNIT)));
+    }
+  };
+
+  const suggestedPesos = () => (suggestedUsdc ? usdcToCopThousands(suggestedUsdc, rate) : null);
 
   const drawChips = () => {
-    const suggested = suggestedUsdc ? usdcToCopThousands(suggestedUsdc, rate) : null;
+    const suggested = suggestedPesos();
     const values = suggested ? [suggested, ...PRESETS.filter((p) => p !== suggested)] : PRESETS;
-    if (selected === 0n) selected = suggested ?? DEFAULT;
     chips.replaceChildren(
       ...values.map((v) => {
-        const b = h("button", { class: "chip", type: "button", "aria-pressed": String(selected === v) },
-          pesos(v), v === suggested ? h("small", {}, "sugerido") : null);
-        b.addEventListener("click", () => {
-          selected = v;
-          const at = Array.from(chips.children).indexOf(b);
-          other.hidden = true;
-          drawChips();
-          (chips.children[at] as HTMLElement).focus(); // los botones se redibujan: el foco no debe perderse
+        const chip = h("button", { class: "chip", type: "button", "aria-pressed": "false", "data-pesos": String(v) }, pesos(v), v === suggested ? h("small", {}, "sugerido") : null);
+        chip.addEventListener("click", () => {
+          touched = true;
+          input.value = pesos(v);
+          syncChips();
           emit();
         });
-        return b;
+        return chip;
       }),
-      (() => {
-        const b = h("button", { class: "chip", type: "button", "aria-pressed": String(selected === "otro") }, "Otro monto");
-        b.addEventListener("click", () => {
-          selected = "otro";
-          other.hidden = false;
-          other.focus();
-          drawChips();
-          emit();
-        });
-        return b;
-      })(),
     );
+    syncChips();
   };
 
-  other.addEventListener("input", emit);
+  input.addEventListener("focus", () => input.select()); // el monto ya puesto se reemplaza con solo escribir
+  input.addEventListener("input", () => {
+    touched = true;
+    // Separador de miles mientras se escribe: 150000 se ve como $150.000.
+    const cop = currentCop();
+    if (cop) input.value = pesos(cop / STROOPS_PER_UNIT);
+    syncChips();
+    emit();
+  });
+
   void copPerUsd().then((r) => {
     rate = r.copPerUsd;
     if (r.estimated) equiv.dataset.estimated = "true";
-    selected = 0n;
+    const suggested = suggestedPesos();
+    if (!touched && suggested) input.value = pesos(suggested);
     drawChips();
     emit();
   });
+  const first = suggestedPesos();
+  if (first) input.value = pesos(first);
   drawChips();
   emit();
-  return h("section", { class: "picker" }, h("h2", {}, "¿Cuánto quieres donar?"), chips, other, display, equiv);
+  return h("section", { class: "picker" }, h("h2", {}, "¿Cuánto quieres donar?"), input, chips, equiv);
 }
