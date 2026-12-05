@@ -38,3 +38,10 @@
 .campaign-card .account-status { justify-content: center; margin: 0; }
 .campaign-card .btn-dark { width: 100%; min-height: 60px; font-size: 17px; justify-content: center; gap: 10px; }
 .campaign-card .btn-dark:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+@media (max-width: 440px) {
+  .campaign-card { padding: 22px 18px; }
+  .goal-quick { flex-wrap: nowrap; gap: 6px; }
+  .goal-quick .chip { padding: 0 10px; font-size: 13px; }
+  .campaign-card .btn-dark { padding: 0 14px; font-size: 16px; white-space: nowrap; }
+}
