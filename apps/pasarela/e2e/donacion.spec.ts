@@ -32,7 +32,7 @@ test("campaña → enlace → donar → comprobante → panel", async ({ page })
     await page.goto(link);
     await expect(page.getByText("Fundación E2E", { exact: true })).toBeVisible();
     await expect(page.locator(".goal")).toContainText("de $1.000.000");
-    await page.getByRole("button", { name: "$20.000" }).click();
+    await page.getByLabel("Monto a donar en pesos").fill("20000");
     const donate = page.getByRole("button", { name: "Donar $20.000" });
     await expect(donate).toBeEnabled();
     await donate.click();

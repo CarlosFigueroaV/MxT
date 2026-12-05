@@ -69,8 +69,12 @@ Comercio                          Red Stellar (testnet)                    Clien
   Las llaves viven en `localStorage` (la cuenta y su saldo de prueba siguen ahí al volver) y solo
   sirven en testnet.
 - **Mis donaciones:** cada donación confirmada se recuerda en el navegador (`lib/my-donations.ts`,
-  hasta 50). La portada las lista con enlace a su comprobante y a la campaña, y un botón de la
-  cabecera baja hasta ellas. Solo guarda dónde encontrarlas: el registro real vive en la red Stellar.
+  hasta 50). La portada solo muestra un botón "Mis donaciones" a la derecha de la cabecera, que
+  abre `#/mis-donaciones` con la lista y el enlace a su comprobante y a la campaña. Solo guarda
+  dónde encontrarlas: el registro real vive en la red Stellar.
+- **Cómo paga quien dona:** "Cuenta de prueba" (se crea sola) o "Mi billetera" (Freighter). Con la
+  billetera, `wallet/prepare-wallet.ts` la deja lista: saldo de Friendbot si la cuenta no existe,
+  activa los dólares digitales (firma la persona) y avisa si no le alcanzan para donar en USDC.
 - **Identificación del cobro:** cada cobro lleva un memo de texto `MxT-` + 6 caracteres.
 - **QR doble:** uno abre el checkout web (cámara del celular) y otro es un URI
   [SEP-7](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md)

@@ -10,8 +10,8 @@ ni cripto, ni dólares digitales**. Si una pantalla necesita un manual, está ma
    debajo y más pequeños (`≈ 10,17 dólares digitales`).
 3. **Mostrar, no explicar.** Animaciones cortas que muestren el dinero moviéndose
    (cliente → Stellar → comercio) en lugar de párrafos.
-4. **Cero instalación para probar.** El camino recomendado es "Crear cuenta de prueba"; Freighter
-   es la opción secundaria "Ya tengo billetera".
+4. **Cero instalación para probar.** En "¿Cómo pagas?" la opción de arranque es "Cuenta de prueba"
+   (se crea sola); "Mi billetera" conecta Freighter para quien ya tiene una.
 5. **Progreso visible.** Todo lo que tarde más de medio segundo muestra pasos con check
    (Creando cuenta ✓ → Recibiendo saldo de prueba ✓ → Activando dólares digitales ✓).
 6. **Errores humanos.** Nunca mostrar códigos (`op_underfunded`); decir qué pasó y qué hacer:
@@ -58,8 +58,8 @@ ni cripto, ni dólares digitales**. Si una pantalla necesita un manual, está ma
 - Decir **donar** y **donación**, nunca "pagar" ni "cobro", en las pantallas de quien dona.
 - La fundación **no fija el monto de cada donación**: pone una **meta en pesos** para la campaña o
   elige **"Sin límite"**. Quien dona elige libremente cuánto dar.
-- El monto en pesos se escribe libremente desde el inicio en un campo grande (arranca en $50.000);
-  $20.000, $50.000 y $100.000 son atajos que solo lo rellenan.
+- El monto en pesos se escribe libremente en un campo grande que arranca vacío: sin atajos ni
+  etiquetas. Solo un enlace con monto fijo lo deja escrito.
 - La barra de la meta dice "$X de $Y" y el porcentaje; sin meta dice "Sin límite"; al llegar,
   "¡Meta cumplida!". Siempre en pesos.
 - Después de donar, mostrar **"Tu donación quedó registrada en Truway"** con el enlace para verificarla.
