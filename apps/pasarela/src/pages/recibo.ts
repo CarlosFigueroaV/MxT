@@ -1,4 +1,4 @@
-import { STROOPS_PER_UNIT, formatStroops, mulDiv, toStroops } from "../lib/amounts";
+import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "../lib/amounts";
 import { NETWORK } from "../lib/network";
 import { ReceiptError, fetchReceipt, type Receipt } from "../lib/receipt";
 import { copPerUsd } from "../lib/rates";
@@ -22,7 +22,7 @@ async function copy(text: string): Promise<boolean> {
 }
 
 function voucher(receipt: Receipt, rate: string): HTMLElement {
-  const pesos = `$${formatStroops(mulDiv(receipt.amount, toStroops(rate), STROOPS_PER_UNIT), 0)}`;
+  const pesos = `$${formatStroops(roundPesos(mulDiv(receipt.amount, toStroops(rate), STROOPS_PER_UNIT)), 0)}`;
   const link = h("button", { class: "btn btn-ghost", type: "button" }, "Copiar enlace del comprobante");
   link.addEventListener("click", async () => {
     link.textContent = (await copy(location.href)) ? "¡Enlace copiado!" : "Copia el enlace desde la barra del navegador";
