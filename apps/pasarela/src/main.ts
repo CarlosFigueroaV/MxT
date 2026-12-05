@@ -6,6 +6,7 @@ import "./styles/donar.css";
 import "./styles/panel.css";
 import "./styles/insights.css";
 import "./styles/saved-donations.css";
+import "./styles/motion.css";
 import "./styles/goal.css";
 import "./styles/recibo.css";
 import "./styles/campaign-form.css";
