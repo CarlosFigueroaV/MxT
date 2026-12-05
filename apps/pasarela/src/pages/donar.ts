@@ -205,7 +205,6 @@ export function donar(encoded: string): HTMLElement {
   mount(
     root,
     back(),
-    h("span", { class: "badge-testnet" }, "Red de pruebas · dinero sin valor real"),
     h("div", { class: "merchant" },
       h("div", { class: "avatar" }, charge.merchant.slice(0, 1).toUpperCase()),
       h("div", {}, h("strong", {}, charge.merchant), h("div", { class: "declared" }, "nombre declarado por la fundación"))),
