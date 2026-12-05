@@ -1,0 +1,24 @@
+/* Entrar a tu fundación y Mi fundación. */
+.form-error { margin: 0; min-height: 0; color: var(--coral); font-size: 14px; font-weight: 700; text-align: center; }
+.form-error:empty { display: none; }
+.safety-note { margin: 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--amber-soft); color: var(--amber); font-size: 13px; line-height: 1.45; text-align: center; }
+.ingresar-new { margin: 0; text-align: center; }
+
+.checkout.foundation { gap: 18px; }
+.checkout.foundation h1 { margin: 0; overflow-wrap: anywhere; }
+.foundation-total { display: grid; gap: 4px; padding: 22px; text-align: center; }
+.foundation-total p { margin: 0; }
+.foundation-total .amount { font-size: clamp(34px, 8vw, 48px); font-weight: 800; letter-spacing: -0.03em; }
+.fcampaign { display: grid; gap: 12px; padding: 18px 20px; border-radius: var(--radius-sm); }
+.fcampaign-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.fcampaign-head strong { font-size: 18px; overflow-wrap: anywhere; }
+.fcampaign p { margin: 0; }
+.foundation > .btn-dark { justify-content: center; gap: 10px; min-height: 56px; }
+
+/* Código de acceso: escondido hasta pedirlo, con el aviso de guardarlo. */
+.access { display: grid; gap: 12px; }
+.access-panel { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius-sm); background: var(--amber-soft); }
+.access-panel[hidden] { display: none; }
+.access-warning { margin: 0; color: var(--amber); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.access-code { display: block; padding: 12px 14px; border-radius: 12px; background: #fff; font: 600 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+.foundation > .btn-ghost, .access .btn-ghost { justify-content: center; min-height: 48px; }
