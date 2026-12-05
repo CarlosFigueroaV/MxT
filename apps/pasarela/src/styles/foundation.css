@@ -4,11 +4,14 @@
 .safety-note { margin: 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--amber-soft); color: var(--amber); font-size: 13px; line-height: 1.45; text-align: center; }
 .ingresar-new { margin: 0; text-align: center; }
 
-.checkout.foundation { gap: 18px; }
+.checkout.foundation { gap: 18px; max-width: 880px; }
 .checkout.foundation h1 { margin: 0; overflow-wrap: anywhere; }
-.foundation-total { display: grid; gap: 4px; padding: 22px; text-align: center; }
-.foundation-total p { margin: 0; }
-.foundation-total .amount { font-size: clamp(34px, 8vw, 48px); font-weight: 800; letter-spacing: -0.03em; }
+.checkout.foundation h2 { margin: 6px 0 0; font-size: 20px; }
+
+/* Panel de la fundación: indicadores, campañas, actividad y donaciones recientes, en cero desde el inicio. */
+.overview-campaigns, .overview-activity, .overview-recent { display: grid; gap: 12px; align-content: start; }
+.overview-campaigns .saved-empty { justify-items: center; gap: 12px; border: 1.5px dashed var(--line); box-shadow: none; background: transparent; }
+.overview-recent .feed-empty { padding: 22px 20px; border-radius: var(--radius); border: 1.5px dashed var(--line); text-align: center; }
 .fcampaign { display: grid; gap: 12px; padding: 18px 20px; border-radius: var(--radius-sm); }
 .fcampaign-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
 .fcampaign-head strong { font-size: 18px; overflow-wrap: anywhere; }

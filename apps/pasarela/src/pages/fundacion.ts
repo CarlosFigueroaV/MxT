@@ -1,38 +1,41 @@
-import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "../lib/amounts";
 import { buildCampaignCharge } from "../lib/campaign-charge";
 import { encodeCharge } from "../lib/charge";
+import { countryName } from "../lib/countries";
+import { forgetEmail, readEmail } from "../lib/credentials";
 import { loadFoundation, type FoundationCampaign } from "../lib/foundation";
 import { goalProgress } from "../lib/goal";
 import { copPerUsd } from "../lib/rates";
-import { TRUWAY, campaignTotal } from "../lib/truway";
-import { countryName } from "../lib/countries";
+import { TRUWAY, campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { accessCode } from "../ui/access-code";
 import { backLink } from "../ui/back-link";
 import { h } from "../ui/dom";
+import { foundationOverview, type OverviewDonation } from "../ui/foundation-overview";
 import { goalBar } from "../ui/goal-bar";
-import { forgetEmail, readEmail } from "../lib/credentials";
 import { demoSecret, forgetDemo, restoreDemo } from "../wallet/demo";
 import type { Wallet } from "../wallet/types";
 
 const DEFAULT_RATE = "3440";
 const LEAVE_WITH_EMAIL = "Saldrás de tu fundación en este navegador. Para volver a entrar necesitarás tu correo y contraseña. ¿Salir?";
 const LEAVE_WITH_CODE = "Si sales sin guardar tu código de acceso, no podrás volver a entrar a esta fundación. ¿Salir de todos modos?";
-const pesos = (usdc: bigint, rate: string) => `$${formatStroops(roundPesos(mulDiv(usdc, toStroops(rate), STROOPS_PER_UNIT)), 0)}`;
 
 const rateOrDefault = () => copPerUsd().then((r) => r.copPerUsd, () => DEFAULT_RATE);
 
+type OnCampaignData = (c: FoundationCampaign, total: bigint, donations: Donation[]) => void;
+
 /** Una campaña de la fundación: su causa, lo recaudado frente a su meta y a dónde ir desde ahí. */
-function campaignCard(wallet: Wallet, name: string, c: FoundationCampaign, rate: string, onTotal: (usdc: bigint) => void): HTMLElement {
+function campaignCard(wallet: Wallet, name: string, c: FoundationCampaign, rate: string, onData: OnCampaignData): HTMLElement {
   const bar = goalBar();
   const status = h("p", { class: "muted", role: "status" }, "Leyendo lo recaudado en Truway…");
   bar.el.hidden = true;
   const charge = buildCampaignCharge({ to: wallet.publicKey, name, title: c.title, id: c.id, goal: c.goal, copPerUsd: rate });
-  campaignTotal(TRUWAY.demoTreasury, c.id).then(
-    (total) => {
+  // Si no se pueden leer las donaciones, el total igual se muestra: una falla no esconde la otra.
+  const donations = campaignDonations(TRUWAY.demoTreasury, c.id).then((page) => page.donations, () => [] as Donation[]);
+  Promise.all([campaignTotal(TRUWAY.demoTreasury, c.id), donations]).then(
+    ([total, list]) => {
       status.hidden = true;
       bar.el.hidden = false;
       bar.update(goalProgress(total, rate, c.goal));
-      onTotal(total);
+      onData(c, total, list);
     },
     () => (status.textContent = "No pudimos leer lo recaudado ahora. Inténtalo de nuevo en un momento."),
   );
@@ -57,14 +60,14 @@ function emptyAccount(): HTMLElement {
         h("a", { href: "#/cobrar" }, "Crear mi primera campaña"))));
 }
 
-/** Mi fundación: sus campañas y lo recaudado en cada una, guardadas en su cuenta de la red. */
+/** Mi fundación: el panel completo desde el inicio (en cero si aún no hay donaciones) y sus campañas. */
 export function fundacion(): HTMLElement {
   const wallet = restoreDemo("cobrar");
   if (!wallet) return emptyAccount();
 
   const title = h("h1", {}, "Mi fundación");
   const country = h("p", { class: "muted foundation-country", hidden: true }, "");
-  const totalEl = h("div", { class: "amount", "aria-live": "polite" }, "…");
+  const overview = foundationOverview();
   const list = h("ul", { class: "saved-list", "aria-label": "Tus campañas" });
   const loading = h("p", { class: "muted", role: "status" }, "Buscando tus campañas…");
   const leave = h("button", { class: "btn btn-ghost", type: "button" }, "Salir");
@@ -83,17 +86,28 @@ export function fundacion(): HTMLElement {
     country.textContent = countryText ?? "";
     country.hidden = !countryText;
     loading.hidden = true;
-    let sum = 0n;
-    const onTotal = (usdc: bigint) => {
-      sum += usdc;
-      totalEl.textContent = pesos(sum, rate);
+
+    const results = new Map<string, { total: bigint; donations: OverviewDonation[] }>();
+    const draw = () => {
+      const all = [...results.values()];
+      overview.update({
+        campaigns: foundation.campaigns.length,
+        totalUsdc: all.reduce((sum, r) => sum + r.total, 0n),
+        donations: all.flatMap((r) => r.donations),
+        rate,
+      });
     };
+    const onData: OnCampaignData = (c, total, donations) => {
+      results.set(c.id, { total, donations: donations.map((d) => ({ ...d, campaign: c.title })) });
+      draw();
+    };
+
+    draw();
     if (foundation.campaigns.length === 0) {
-      totalEl.textContent = pesos(0n, rate);
-      list.replaceChildren(h("li", { class: "card saved-empty" }, h("p", {}, "Todavía no tienes campañas."), h("a", { href: "#/cobrar" }, "Crear mi primera campaña")));
+      list.replaceChildren(h("li", { class: "card saved-empty" }, h("p", {}, "Todavía no tienes campañas."), h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Crear mi primera campaña")));
       return;
     }
-    list.replaceChildren(...foundation.campaigns.map((c) => campaignCard(wallet, foundation.name, c, rate, onTotal)));
+    list.replaceChildren(...foundation.campaigns.map((c) => campaignCard(wallet, foundation.name, c, rate, onData)));
   })();
 
   return h("main", { class: "checkout mine foundation" },
@@ -101,10 +115,11 @@ export function fundacion(): HTMLElement {
     title,
     country,
     email ? h("p", { class: "muted foundation-email" }, `Sesión iniciada como ${email}`) : null,
-    h("div", { class: "card total-card foundation-total" }, h("p", { class: "muted" }, "Recaudado en todas tus campañas"), totalEl),
-    loading,
-    list,
+    overview.kpis,
+    h("section", { class: "overview-campaigns" }, h("h2", {}, "Tus campañas"), loading, list),
     h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Nueva campaña", h("span", { "aria-hidden": "true" }, "→")),
+    h("section", { class: "overview-activity" }, h("h2", {}, "Actividad"), overview.charts),
+    overview.recent,
     accessCode(() => demoSecret("cobrar")),
     leave);
 }
