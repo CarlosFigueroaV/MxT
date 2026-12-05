@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+
+// El recorrido completo en testnet: la fundación crea su campaña, alguien dona desde el enlace,
+// abre su comprobante y la donación aparece en el panel público. Nada de esto es simulado.
+test("campaña → enlace → donar → comprobante → panel", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
+  page.on("console", (m) => (m.type() === "error" ? problems.push(`consola: ${m.text()}`) : undefined));
+  await page.addInitScript(() =>
+    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP bloqueó ${e.blockedURI} (${e.violatedDirective})`)),
+  );
+
+  await test.step("la fundación crea su campaña con meta", async () => {
+    await page.goto("./#/cobrar");
+    await page.getByPlaceholder("Ej. Fundación Manos Unidas").fill("Fundación E2E");
+    await page.getByPlaceholder("Útiles escolares 2027").fill("Prueba de punta a punta");
+    await page.locator(".goal-amount").fill("1000000");
+    await expect(page.getByText("Tu cuenta de prueba está lista")).toBeVisible();
+    await page.getByRole("button", { name: /Crear enlace de donación/ }).click();
+    await expect(page.locator("canvas")).toBeVisible();
+    await expect(page.locator(".amount").first()).toHaveText("$1.000.000");
+  });
+
+  const link = await test.step("el enlace para compartir abre en esta app", async () => {
+    const whatsapp = await page.locator('a[href^="https://wa.me/"]').getAttribute("href");
+    const shared = decodeURIComponent(whatsapp!.split("text=")[1]);
+    expect(shared).toContain("#/pagar/");
+    return `./#/pagar/${shared.split("#/pagar/")[1]}`;
+  });
+
+  const panel = await test.step("alguien dona $20.000 sin tener billetera", async () => {
+    await page.goto(link);
+    await expect(page.getByText("Fundación E2E", { exact: true })).toBeVisible();
+    await expect(page.locator(".goal")).toContainText("de $1.000.000");
+    await page.getByRole("button", { name: "$20.000" }).click();
+    const donate = page.getByRole("button", { name: "Donar $20.000" });
+    await expect(donate).toBeEnabled();
+    await donate.click();
+    await expect(page.getByRole("heading", { name: "¡Gracias por donar $20.000!" })).toBeVisible({ timeout: 150_000 });
+    await expect(page.getByText("Tu donación quedó registrada en Truway")).toBeVisible();
+    return page.getByRole("link", { name: "Ver todas las donaciones de la campaña" }).getAttribute("href");
+  });
+
+  await test.step("el comprobante se lee de la red", async () => {
+    await page.getByRole("link", { name: "Ver mi comprobante" }).click();
+    await expect(page.getByRole("heading", { name: "Tu donación quedó registrada en Truway" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Verificar en Stellar Expert/ })).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\//);
+  });
+
+  await test.step("la donación aparece en el panel público con la meta", async () => {
+    expect(panel).toMatch(/\/1000000$/);
+    await page.goto(`./${panel}`);
+    await expect(page.getByText("1 donación")).toBeVisible({ timeout: 90_000 });
+    await expect(page.locator(".feed-item")).toHaveCount(1);
+    await expect(page.locator(".goal")).toContainText("de $1.000.000");
+  });
+
+  expect(problems).toEqual([]);
+});
