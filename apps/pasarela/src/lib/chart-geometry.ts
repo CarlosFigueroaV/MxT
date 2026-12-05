@@ -8,12 +8,14 @@ export interface Point {
 /** Un decimal basta para pantalla y mantiene corto el atributo `d` del SVG. */
 const n = (value: number): number => Math.round(value * 10) / 10;
 
-/** Máximo "redondo" para el eje: el siguiente 1, 2, 5 o 10 de su orden de magnitud. */
+/** Máximo "redondo" para el eje: el siguiente 1, 2, 2,5, 5 o 10 de su orden de magnitud. */
+const NICE_STEPS = [1, 2, 2.5, 5, 10];
+
 export function niceMax(value: number): number {
   if (!(value > 0)) return 1;
   const magnitude = 10 ** Math.floor(Math.log10(value));
   const fraction = value / magnitude;
-  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+  const nice = NICE_STEPS.find((step) => fraction <= step) ?? 10;
   return nice * magnitude;
 }
 

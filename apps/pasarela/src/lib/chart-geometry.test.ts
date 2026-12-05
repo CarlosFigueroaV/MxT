@@ -18,6 +18,7 @@ describe("máximo redondo del eje", () => {
     expect(niceMax(50_000)).toBe(50_000);
     expect(niceMax(50_001)).toBe(100_000);
     expect(niceMax(150_000)).toBe(200_000);
+    expect(niceMax(225_000)).toBe(250_000); // 2,5 evita que el eje salte al doble y aplaste la gráfica
     expect(niceMax(1_200_000)).toBe(2_000_000);
   });
 
