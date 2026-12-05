@@ -15,16 +15,28 @@ const charge = {
   campaign: "MxT-AB23CD",
   goal: "25000000",
 };
+// Una donación guardada en este navegador, con nombres largos: llena Mis donaciones y hace que la
+// cabecera de la portada muestre el botón "Mis donaciones".
+const SAVED = [{
+  hash: "cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04",
+  label: "$1.000.000",
+  foundation: charge.merchant,
+  cause: charge.title,
+  at: "2026-12-05T12:00:00.000Z",
+  panel: `#/panel/${TREASURY}/MxT-AB23CD/25000000`,
+}];
 const SCREENS: Record<string, { path: string; ready: string }> = {
   portada: { path: "./", ready: "text=Recibir donaciones" },
   "recibir donaciones": { path: "./#/cobrar", ready: ".goal-amount" },
   donar: { path: `./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`, ready: "text=¿Con qué donas?" },
   panel: { path: `./#/panel/${TREASURY}/MxT-AB23CD/25000000`, ready: "text=Donaciones de la campaña" },
+  "mis donaciones": { path: "./#/mis-donaciones", ready: ".saved-item" },
   comprobante: { path: "./#/recibo/cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04", ready: "main h1" },
 };
 const WIDTHS = [320, 375, 390, 768, 1024, 1440, 1920];
 
 test.use({ isMobile: false, hasTouch: false });
+test.beforeEach(({ page }) => page.addInitScript((saved) => localStorage.setItem("mxt.donaciones", saved), JSON.stringify(SAVED)));
 
 for (const [name, screen] of Object.entries(SCREENS)) {
   test(`${name} no se desborda de 320 a 1920 px`, async ({ page }, info) => {
