@@ -1,5 +1,4 @@
 import { STROOPS_PER_UNIT, formatStroops, mulDiv, toStroops } from "../lib/amounts";
-import { NETWORK } from "../lib/network";
 import { copPerUsd } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
@@ -58,7 +57,7 @@ export function campaignLive(treasury: string, campaign: string, goal?: string):
           h("div", {},
             h("strong", {}, `Alguien donó ${pesos(d.amount)}`),
             h("div", { class: "muted" }, `${formatStroops(d.amount)} USDC · ${short(d.from)} · ${timeAgo(d.at)}`)),
-          h("a", { href: NETWORK.explorerTx(d.txHash), target: "_blank", rel: "noopener", "aria-label": "Ver el registro en Stellar" }, "Ver"))),
+          h("a", { href: `#/recibo/${d.txHash}`, "aria-label": "Ver el comprobante de esta donación" }, "Ver"))),
     );
   };
 
