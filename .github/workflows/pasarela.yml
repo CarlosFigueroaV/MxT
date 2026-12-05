@@ -1,0 +1,42 @@
+name: Pasarela
+
+# CI de la pasarela de donaciones (apps/pasarela). Solo corre cuando cambia esa carpeta o este archivo;
+# el CI de los contratos Rust está en ci.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/pasarela/**"
+      - ".github/workflows/pasarela.yml"
+  pull_request:
+    paths:
+      - "apps/pasarela/**"
+      - ".github/workflows/pasarela.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pasarela-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pasarela:
+    name: Pruebas y build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/pasarela
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # El proyecto exige Node >= 22.12 (package.json, engines).
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/pasarela/package-lock.json
+      - run: npm ci
+      - run: npm test
+      # `npm run build` ya corre `tsc --noEmit` antes de empaquetar con Vite.
+      - run: npm run build
