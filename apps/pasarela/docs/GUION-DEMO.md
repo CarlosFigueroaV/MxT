@@ -24,7 +24,7 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 | 0:40 | Aparece **¡Gracias por donar!** con la barra de la meta avanzando. | "En unos 15 segundos la donación llegó a la fundación y quedó registrada en Truway." |
 | 0:45 | Pulsa **Ver mi comprobante**. Señala el monto, la fecha y el código. | "Este comprobante se lee directamente de la red Stellar. Nadie lo puede editar ni borrar." |
 | 0:52 | Pulsa **Verificar en Stellar Expert**. | "Y cualquiera puede comprobarlo por su cuenta, sin confiar en nosotros." |
-| 0:58 | Cierra con la portada o el panel de la campaña. | "Donar sin saber de cripto, y con trazabilidad total." |
+| 0:58 | Abre el panel de la campaña y señala las gráficas (recaudado en el tiempo, tamaño de las donaciones, últimos 7 días). | "Donar sin saber de cripto, y con trazabilidad total: la fundación ve su campaña crecer en vivo." |
 
 ## Si algo falla
 
