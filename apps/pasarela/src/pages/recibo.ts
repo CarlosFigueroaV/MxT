@@ -5,7 +5,7 @@ import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
 import { h, mount } from "../ui/dom";
 
-const WHEN = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" });
+const WHEN = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
 const short = (id: string) => `${id.slice(0, 5)}…${id.slice(-5)}`;
 const external = (href: string, text: string, label: string) => h("a", { href, target: "_blank", rel: "noopener", "aria-label": label }, text);
 
