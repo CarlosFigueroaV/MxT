@@ -1,0 +1,194 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { encodeCharge, type Charge } from "../lib/charge";
+import { USDC_ISSUER } from "../lib/network";
+import type { Quote } from "../lib/quotes";
+import type { Wallet } from "../wallet/types";
+import { donar } from "./donar";
+
+const FOUNDATION = "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW";
+const DONOR = "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH";
+const TREASURY = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
+const HASH = "cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04";
+const usdc = (units: number) => BigInt(units) * 10_000_000n;
+
+const m = vi.hoisted(() => ({
+  balances: [] as unknown[],
+  quote: vi.fn(),
+  campaignTotal: vi.fn(),
+  fundDonation: vi.fn(),
+  pay: vi.fn(),
+  convertToUsdc: vi.fn(),
+  createDemo: vi.fn(),
+  restoreDemo: vi.fn(),
+  connectFreighter: vi.fn(),
+  celebrate: vi.fn(),
+}));
+vi.mock("../lib/network", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/network")>()),
+  horizon: () => ({ loadAccount: async () => ({ balances: m.balances }) }),
+}));
+vi.mock("../lib/quotes", () => ({ quote: m.quote }));
+vi.mock("../lib/rates", () => ({ copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
+vi.mock("../lib/truway", () => ({ campaignTotal: m.campaignTotal, fundDonation: m.fundDonation }));
+vi.mock("../lib/payments", () => ({ pay: m.pay, convertToUsdc: m.convertToUsdc }));
+vi.mock("../wallet/demo", () => ({ createDemo: m.createDemo, restoreDemo: m.restoreDemo }));
+vi.mock("../wallet/freighter", () => ({ connectFreighter: m.connectFreighter }));
+vi.mock("../ui/celebrate", () => ({ celebrate: m.celebrate }));
+
+const wallet: Wallet = { kind: "demo", publicKey: DONOR, sign: async (x) => x };
+const q = (send: "USDC" | "XLM", destAmount: string): Quote => ({ send, sendAmount: send === "USDC" ? destAmount : "80", sendMax: "81", dest: "USDC", destAmount, path: [], at: 0 });
+const campaign: Charge = { v: 1, to: FOUNDATION, asset: "USDC", amount: "12.5", memo: "MxT-AB23CD", merchant: "Fundación Luz", title: "Útiles 2027", treasury: TREASURY, campaign: "MxT-AB23CD", goal: "200000" };
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const donateButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>(".btn-primary")!;
+const button = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(text))!;
+
+/** Abre el enlace y espera la tasa, la meta y las cotizaciones. */
+async function open(charge: Charge = campaign): Promise<HTMLElement> {
+  const el = donar(encodeCharge(charge));
+  document.body.append(el);
+  await flush();
+  await flush();
+  return el;
+}
+
+beforeEach(() => {
+  m.balances = [{ asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: USDC_ISSUER }];
+  m.quote.mockReset().mockImplementation(async (send: "USDC" | "XLM", _dest: string, amount: string) => q(send, amount));
+  m.campaignTotal.mockReset().mockResolvedValue(usdc(25));
+  m.fundDonation.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4100, total: 375_000_000n });
+  m.pay.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4600 });
+  m.convertToUsdc.mockReset().mockResolvedValue({ hash: "c", ledger: 8, elapsedMs: 1 });
+  m.createDemo.mockReset().mockResolvedValue(wallet);
+  m.restoreDemo.mockReset().mockReturnValue(null);
+  m.connectFreighter.mockReset();
+  m.celebrate.mockReset();
+});
+afterEach(() => document.body.replaceChildren());
+
+describe("Donar a una campaña de Truway", () => {
+  it("un enlace roto se explica sin mostrar nada más", () => {
+    const el = donar("esto-no-es-un-enlace");
+    expect(el.querySelector("h1")!.textContent).toBe("Este enlace no funciona");
+    expect(el.querySelector("button")).toBeNull();
+  });
+
+  it("muestra la fundación, la causa y cuánto lleva la campaña hacia su meta", async () => {
+    const el = await open();
+    expect(el.textContent).toContain("Fundación Luz");
+    expect(el.querySelector("h1")!.textContent).toBe("Útiles 2027");
+    expect(el.querySelector(".goal")!.textContent).toContain("$100.000");
+    expect(el.querySelector(".goal")!.textContent).toContain("de $200.000");
+    expect(m.campaignTotal).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD");
+    expect(donateButton(el).textContent).toBe("Donar $50.000");
+    expect(donateButton(el).disabled).toBe(false);
+  });
+
+  it("dona en dólares digitales: crea la cuenta de prueba y registra fund() en Truway", async () => {
+    const el = await open();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
+    expect(m.convertToUsdc).not.toHaveBeenCalled();
+    expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "12.5");
+    expect(m.celebrate).toHaveBeenCalledOnce();
+    expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $50.000!");
+    expect(el.textContent).toContain("Confirmado por la red en 4,1 s");
+    expect(el.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
+    expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
+  });
+
+  it("dona en lumens: primero los convierte a dólares digitales y luego registra", async () => {
+    m.restoreDemo.mockReturnValue(wallet);
+    const el = await open();
+    button(el, "Lumens").click();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(m.createDemo).not.toHaveBeenCalled();
+    expect(m.convertToUsdc).toHaveBeenCalledWith(q("XLM", "12.5"), wallet, "12.5", "MxT-AB23CD");
+    expect(m.fundDonation).toHaveBeenCalledOnce();
+    expect(m.convertToUsdc.mock.invocationCallOrder[0]).toBeLessThan(m.fundDonation.mock.invocationCallOrder[0]);
+  });
+
+  it("si el registro falla lo explica y deja volver a intentar", async () => {
+    m.fundDonation.mockRejectedValue(new Error("El registro en Truway falló. Tu dinero no se movió; inténtalo de nuevo."));
+    const el = await open();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(el.textContent).toContain("El registro en Truway falló");
+    expect(donateButton(el).disabled).toBe(false);
+    expect(m.celebrate).not.toHaveBeenCalled();
+  });
+
+  it("si no se puede leer la meta, esconde la barra pero deja donar", async () => {
+    m.campaignTotal.mockRejectedValue(new Error("sin red"));
+    const el = await open();
+    expect(el.querySelector<HTMLElement>(".goal")!.hidden).toBe(true);
+    expect(donateButton(el).disabled).toBe(false);
+  });
+});
+
+describe("Donar: cuenta de quien recibe y billeteras", () => {
+  it("si la fundación no acepta dólares digitales no deja donar", async () => {
+    m.balances = [{ asset_type: "native" }];
+    const el = await open();
+    expect(el.textContent).toContain("todavía no acepta dólares digitales");
+    expect(donateButton(el).disabled).toBe(true);
+  });
+
+  it("conecta Freighter y la usa en vez de la cuenta de prueba", async () => {
+    m.connectFreighter.mockResolvedValue({ ...wallet, kind: "freighter" });
+    const el = await open();
+    const freighter = button(el, "Freighter");
+    freighter.click();
+    await flush();
+    expect(freighter.textContent).toBe("Freighter conectada · GBGS…J4MH");
+    expect(freighter.disabled).toBe(true);
+    donateButton(el).click();
+    await flush();
+    expect(m.createDemo).not.toHaveBeenCalled();
+  });
+
+  it("si Freighter falla muestra por qué", async () => {
+    m.connectFreighter.mockRejectedValue(new Error("Tu billetera está en la red real."));
+    const el = await open();
+    button(el, "Freighter").click();
+    await flush();
+    expect(el.textContent).toContain("Tu billetera está en la red real.");
+  });
+});
+
+describe("Donar sin Truway (pago directo)", () => {
+  const direct: Charge = { v: 1, to: FOUNDATION, asset: "USDC", amount: "12.5", memo: "MxT-AB23CD", merchant: "Fundación Luz", title: "" };
+
+  it("sugiere el monto del enlace y paga directo a la cuenta de la fundación", async () => {
+    const el = await open(direct);
+    expect(el.querySelector(".goal")).toBeNull();
+    expect(el.querySelector(".chip small")!.textContent).toBe("sugerido");
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(m.pay).toHaveBeenCalledWith({ ...direct, amount: "12.5" }, q("USDC", "12.5"), wallet);
+    expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $50.000!");
+    expect(el.textContent).toContain("La red lo confirmó en 4,6 s");
+  });
+
+  it("un error técnico del pago no se muestra tal cual", async () => {
+    m.pay.mockRejectedValue(new TypeError("Cannot read properties of undefined (reading 'digest')"));
+    const el = await open(direct);
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(el.textContent).not.toContain("digest");
+    expect(donateButton(el).disabled).toBe(false);
+  });
+
+  it("un enlace en lumens muestra el monto fijo en XLM", async () => {
+    const el = await open({ ...direct, asset: "XLM", amount: "80" });
+    expect(el.querySelector(".amount")!.textContent).toBe("80,00 XLM");
+    expect(m.quote).toHaveBeenCalledWith("XLM", "XLM", "80");
+  });
+});
