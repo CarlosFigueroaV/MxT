@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 // T39: cada pantalla, de 320 px (celular pequeño) a 1920 px (escritorio), sin desbordarse a lo
 // ancho. Guarda una captura por pantalla y ancho en test-results/ para revisarlas a ojo.
@@ -38,24 +38,46 @@ const WIDTHS = [320, 375, 390, 768, 1024, 1440, 1920];
 test.use({ isMobile: false, hasTouch: false });
 test.beforeEach(({ page }) => page.addInitScript((saved) => localStorage.setItem("mxt.donaciones", saved), JSON.stringify(SAVED)));
 
+/** Revisa la pantalla abierta al ancho dado: nada visible se sale por la derecha. Guarda una captura. */
+async function checkWidth(page: Page, info: TestInfo, name: string, width: number): Promise<void> {
+  await page.waitForTimeout(300);
+  // Elementos visibles que se salen por la derecha (más de 1 px, por redondeo).
+  const overflow = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > window.innerWidth + 1)
+      .filter((el) => !el.closest("[aria-hidden='true'], .confetti"))
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className} → ${Math.round(el.getBoundingClientRect().right)} px`),
+  );
+  await page.screenshot({ path: info.outputPath(`${name}-${width}.png`), fullPage: true });
+  expect.soft(overflow, `${name} a ${width} px`).toEqual([]);
+  expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${name} a ${width} px: ancho total`).toBeLessThanOrEqual(width);
+}
+
 for (const [name, screen] of Object.entries(SCREENS)) {
   test(`${name} no se desborda de 320 a 1920 px`, async ({ page }, info) => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(screen.path);
       await page.locator(screen.ready).first().waitFor();
-      await page.waitForTimeout(300);
-      // Elementos visibles que se salen por la derecha (más de 1 px, por redondeo).
-      const overflow = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>("body *")]
-          .filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > window.innerWidth + 1)
-          .filter((el) => !el.closest("[aria-hidden='true'], .confetti"))
-          .slice(0, 5)
-          .map((el) => `${el.tagName.toLowerCase()}.${el.className} → ${Math.round(el.getBoundingClientRect().right)} px`),
-      );
-      await page.screenshot({ path: info.outputPath(`${name}-${width}.png`), fullPage: true });
-      expect.soft(overflow, `${name} a ${width} px`).toEqual([]);
-      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${name} a ${width} px: ancho total`).toBeLessThanOrEqual(width);
+      await checkWidth(page, info, name, width);
     }
   });
 }
+
+// La pantalla de éxito solo aparece al donar de verdad: se dona una vez en testnet (a una campaña
+// solo para esta prueba) y se revisa a cada ancho sin recargar.
+test("la pantalla de éxito no se desborda de 320 a 1920 px", async ({ page }, info) => {
+  const donation = { ...charge, memo: "MxT-PNTLLA", campaign: "MxT-PNTLLA" };
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(`./#/pagar/${Buffer.from(JSON.stringify(donation)).toString("base64url")}`);
+  await page.getByLabel("Monto a donar en pesos").fill("5000");
+  const donate = page.getByRole("button", { name: "Donar $5.000" });
+  await expect(donate).toBeEnabled({ timeout: 60_000 });
+  await donate.click();
+  await expect(page.getByRole("heading", { name: "¡Gracias por donar $5.000!" })).toBeVisible({ timeout: 150_000 });
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await checkWidth(page, info, "éxito", width);
+  }
+});
