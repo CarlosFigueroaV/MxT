@@ -1,0 +1,10 @@
+/* Mis donaciones: lo que esta persona donó desde este navegador, en la portada. */
+.saved-donations { display: grid; gap: 14px; max-width: 720px; margin: 0 auto; padding: 0 0 40px; }
+.saved-donations h2 { margin: 0; text-align: center; font-size: clamp(24px, 4vw, 32px); }
+.saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.saved-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 20px; border-radius: var(--radius-sm); }
+.saved-main { display: grid; gap: 2px; min-width: 0; }
+.saved-main strong { font-size: 17px; overflow-wrap: anywhere; }
+.saved-cause { overflow-wrap: anywhere; }
+.saved-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 700; }
+.saved-note { margin: 0; text-align: center; font-size: 13px; }
