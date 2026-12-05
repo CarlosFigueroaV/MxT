@@ -6,7 +6,7 @@ import { convertToUsdc, pay } from "../lib/payments";
 import { quote, type Quote } from "../lib/quotes";
 import { goalProgress } from "../lib/goal";
 import { copPerUsd } from "../lib/rates";
-import { campaignTotal, fundDonation } from "../lib/truway";
+import { NOT_OFFICIAL_TREASURY, campaignTotal, fundDonation, isOfficialTreasury } from "../lib/truway";
 import { amountPicker } from "../ui/amount-picker";
 import { goalBar } from "../ui/goal-bar";
 import { assetPicker } from "../ui/asset-picker";
@@ -91,12 +91,17 @@ export function donar(encoded: string): HTMLElement {
       .catch(() => (progress.el.hidden = true));
   }
 
-  void checkReceiver(charge).then((problem) => {
-    if (!problem) return;
+  const block = (problem: string) => {
     blocked = true;
     refreshButton();
     status.replaceChildren(h("p", { style: "color:var(--coral)" }, problem));
-  });
+  };
+  void checkReceiver(charge).then((problem) => problem && block(problem));
+  // Un enlace manipulado podría apuntar a otro contrato: se avisa antes de que alguien intente
+  // donar. Si la red falla aquí no se bloquea; fundDonation() vuelve a verificar al donar.
+  if (charge.treasury) {
+    void isOfficialTreasury(charge.treasury).then((ok) => ok || block(NOT_OFFICIAL_TREASURY), () => undefined);
+  }
 
   const freighter = h("button", { class: "btn btn-ghost", type: "button" }, "Ya tengo billetera Freighter");
   freighter.addEventListener("click", async () => {

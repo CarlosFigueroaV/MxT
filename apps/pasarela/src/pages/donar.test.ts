@@ -17,6 +17,7 @@ const m = vi.hoisted(() => ({
   quote: vi.fn(),
   campaignTotal: vi.fn(),
   fundDonation: vi.fn(),
+  isOfficialTreasury: vi.fn(),
   pay: vi.fn(),
   convertToUsdc: vi.fn(),
   createDemo: vi.fn(),
@@ -30,7 +31,12 @@ vi.mock("../lib/network", async (importOriginal) => ({
 }));
 vi.mock("../lib/quotes", () => ({ quote: m.quote }));
 vi.mock("../lib/rates", () => ({ copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
-vi.mock("../lib/truway", () => ({ campaignTotal: m.campaignTotal, fundDonation: m.fundDonation }));
+vi.mock("../lib/truway", () => ({
+  NOT_OFFICIAL_TREASURY: "Este enlace apunta a una tesorería que no es de Truway.",
+  campaignTotal: m.campaignTotal,
+  fundDonation: m.fundDonation,
+  isOfficialTreasury: m.isOfficialTreasury,
+}));
 vi.mock("../lib/payments", () => ({ pay: m.pay, convertToUsdc: m.convertToUsdc }));
 vi.mock("../wallet/demo", () => ({ createDemo: m.createDemo, restoreDemo: m.restoreDemo }));
 vi.mock("../wallet/freighter", () => ({ connectFreighter: m.connectFreighter }));
@@ -56,6 +62,7 @@ beforeEach(() => {
   m.balances = [{ asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: USDC_ISSUER }];
   m.quote.mockReset().mockImplementation(async (send: "USDC" | "XLM", _dest: string, amount: string) => q(send, amount));
   m.campaignTotal.mockReset().mockResolvedValue(usdc(25));
+  m.isOfficialTreasury.mockReset().mockResolvedValue(true);
   m.fundDonation.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4100, total: 375_000_000n });
   m.pay.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4600 });
   m.convertToUsdc.mockReset().mockResolvedValue({ hash: "c", ledger: 8, elapsedMs: 1 });
@@ -158,6 +165,28 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
     button(el, "Freighter").click();
     await flush();
     expect(el.textContent).toContain("Tu billetera está en la red real.");
+  });
+});
+
+describe("Donar: enlaces manipulados", () => {
+  it("si la tesorería no es de Truway avisa y no deja donar", async () => {
+    m.isOfficialTreasury.mockResolvedValue(false);
+    const el = await open();
+    expect(el.textContent).toContain("no es de Truway");
+    expect(donateButton(el).disabled).toBe(true);
+  });
+
+  it("si no se pudo verificar por la red deja intentar: fund() vuelve a verificar", async () => {
+    m.isOfficialTreasury.mockRejectedValue(new Error("sin red"));
+    const el = await open();
+    expect(donateButton(el).disabled).toBe(false);
+  });
+
+  it("el nombre y la causa del enlace nunca entran como HTML", async () => {
+    const el = await open({ ...campaign, merchant: "<img src=x onerror=alert(1)>", title: "<script>alert(1)</script>" });
+    expect(el.querySelector("img, script")).toBeNull();
+    expect(el.querySelector("h1")!.textContent).toBe("<script>alert(1)</script>");
+    expect(el.textContent).toContain("<img src=x onerror=alert(1)>");
   });
 });
 
