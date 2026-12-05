@@ -38,6 +38,7 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     await expect(donate).toBeEnabled();
     await donate.click();
     await expect(page.getByRole("heading", { name: "¡Gracias por donar $20.000!" })).toBeVisible({ timeout: 150_000 });
+    await expect(page.getByRole("heading", { name: "¡Gracias por donar $20.000!" })).toBeFocused();
     await expect(page.getByText("Tu donación quedó registrada en Truway")).toBeVisible();
     return page.getByRole("link", { name: "Ver todas las donaciones de la campaña" }).getAttribute("href");
   });
