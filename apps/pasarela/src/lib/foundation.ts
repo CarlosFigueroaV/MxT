@@ -20,6 +20,8 @@ export interface FoundationCampaign {
 
 export interface Foundation {
   name: string;
+  /** País, como código de dos letras ("CO"). */
+  country?: string;
   /** Más nueva primero. */
   campaigns: FoundationCampaign[];
 }
@@ -27,6 +29,8 @@ export interface Foundation {
 const MAX_CAMPAIGNS = 30;
 const MAX_BYTES = 64; // lo que cabe en un dato de cuenta de Stellar
 const NAME_KEY = "mxt:name";
+const COUNTRY_KEY = "mxt:country";
+const COUNTRY = /^[A-Z]{2}$/;
 const CAMPAIGN_PREFIX = "c:";
 const ID = /^MxT-[A-Za-z0-9]{6}$/;
 const storageKey = (publicKey: string) => `mxt.fundacion.${publicKey}`;
@@ -74,9 +78,10 @@ export function localFoundation(publicKey: string): Foundation {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(storageKey(publicKey)) ?? "null");
     if (typeof raw !== "object" || raw === null) return { ...EMPTY };
-    const { name, campaigns } = raw as { name?: unknown; campaigns?: unknown };
+    const { name, country, campaigns } = raw as { name?: unknown; country?: unknown; campaigns?: unknown };
     return {
       name: typeof name === "string" ? name.slice(0, 40) : "",
+      ...(typeof country === "string" && COUNTRY.test(country) ? { country } : {}),
       campaigns: Array.isArray(campaigns) ? campaigns.map(parseCampaign).filter((c): c is FoundationCampaign => c !== null).sort(newestFirst) : [],
     };
   } catch {
@@ -96,7 +101,7 @@ function saveLocal(publicKey: string, foundation: Foundation): void {
 export function rememberCampaign(publicKey: string, name: string, campaign: FoundationCampaign): void {
   const current = localFoundation(publicKey);
   const rest = current.campaigns.filter((c) => c.id !== campaign.id);
-  saveLocal(publicKey, { name: name || current.name, campaigns: [campaign, ...rest].sort(newestFirst).slice(0, MAX_CAMPAIGNS) });
+  saveLocal(publicKey, { ...current, name: name || current.name, campaigns: [campaign, ...rest].sort(newestFirst).slice(0, MAX_CAMPAIGNS) });
 }
 
 /** Guarda el nombre de la fundación en este navegador (por ejemplo, al crearla), sin tocar sus campañas. */
@@ -106,6 +111,12 @@ export function rememberName(publicKey: string, name: string): void {
   saveLocal(publicKey, { ...localFoundation(publicKey), name: clean });
 }
 
+/** Guarda el país de la fundación en este navegador. Solo acepta un código de dos letras mayúsculas. */
+export function rememberCountry(publicKey: string, country: string): void {
+  if (!COUNTRY.test(country)) return;
+  saveLocal(publicKey, { ...localFoundation(publicKey), country });
+}
+
 /** Intentos y espera al escribir en la cuenta (se pueden achicar en las pruebas). */
 export const RETRY = { attempts: 3, delayMs: 1500 };
 
@@ -113,6 +124,7 @@ async function publishOnce(wallet: Wallet, foundation: Foundation): Promise<void
   const server = horizon();
   const builder = new TransactionBuilder(await server.loadAccount(wallet.publicKey), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase });
   if (foundation.name) builder.addOperation(Operation.manageData({ name: NAME_KEY, value: clip(foundation.name, MAX_BYTES) }));
+  if (foundation.country && COUNTRY.test(foundation.country)) builder.addOperation(Operation.manageData({ name: COUNTRY_KEY, value: foundation.country }));
   for (const c of foundation.campaigns.slice(0, MAX_CAMPAIGNS)) {
     builder.addOperation(Operation.manageData({ name: CAMPAIGN_PREFIX + c.id, value: encodeCampaignValue(c) }));
   }
@@ -162,7 +174,13 @@ export async function readFoundation(publicKey: string): Promise<Foundation> {
   } catch {
     name = "";
   }
-  return { name, campaigns: campaigns.sort(newestFirst) };
+  let country = "";
+  try {
+    country = data[COUNTRY_KEY] ? fromBase64(data[COUNTRY_KEY]) : "";
+  } catch {
+    country = "";
+  }
+  return { name, ...(COUNTRY.test(country) ? { country } : {}), campaigns: campaigns.sort(newestFirst) };
 }
 
 /**
@@ -180,14 +198,16 @@ export async function loadFoundation(wallet: Wallet): Promise<Foundation> {
   }
   const known = new Set(remote.campaigns.map((c) => c.id));
   const missingOnChain = local.campaigns.filter((c) => !known.has(c.id));
+  const country = remote.country ?? local.country;
   const merged: Foundation = {
     name: remote.name || local.name,
+    ...(country ? { country } : {}),
     campaigns: [...remote.campaigns, ...missingOnChain].sort(newestFirst).slice(0, MAX_CAMPAIGNS),
   };
   saveLocal(wallet.publicKey, merged);
-  if (missingOnChain.length > 0 || (!remote.name && merged.name)) {
+  if (missingOnChain.length > 0 || (!remote.name && merged.name) || (!remote.country && merged.country)) {
     try {
-      await publishFoundation(wallet, { name: merged.name, campaigns: missingOnChain });
+      await publishFoundation(wallet, { name: merged.name, ...(merged.country ? { country: merged.country } : {}), campaigns: missingOnChain });
     } catch {
       // se reintenta la próxima vez que se abra la fundación
     }

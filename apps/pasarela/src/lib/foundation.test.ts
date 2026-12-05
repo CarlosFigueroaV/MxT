@@ -7,6 +7,7 @@ import {
   encodeCampaignValue,
   loadFoundation,
   localFoundation,
+  rememberCountry,
   rememberName,
   publishFoundation,
   RETRY,
@@ -120,6 +121,47 @@ describe("campañas recordadas en este navegador, por fundación", () => {
     expect(() => rememberCampaign(KEY, "Luz", campaign(1))).not.toThrow();
     expect(localFoundation(KEY)).toEqual({ name: "", campaigns: [] });
     vi.unstubAllGlobals();
+  });
+});
+
+describe("el país de la fundación", () => {
+  it("se guarda en este navegador sin tocar el nombre ni las campañas, y las campañas nuevas no lo borran", () => {
+    rememberCampaign(KEY, "Luz", campaign(1));
+    rememberCountry(KEY, "CO");
+    rememberCampaign(KEY, "Luz", campaign(2));
+    expect(localFoundation(KEY)).toMatchObject({ name: "Luz", country: "CO" });
+    expect(localFoundation(KEY).campaigns).toHaveLength(2);
+  });
+
+  it("solo acepta un código de dos letras mayúsculas", () => {
+    for (const bad of ["", "col", "C0", "COL", "<s>"]) rememberCountry(KEY, bad);
+    expect(localFoundation(KEY).country).toBeUndefined();
+  });
+
+  it("se publica en la cuenta junto al nombre", async () => {
+    await publishFoundation(wallet, { name: "Fundación Luz", country: "CO", campaigns: [campaign(1)] });
+    expect(ops().map((o) => o.name)).toEqual(["mxt:name", "mxt:country", "c:MxT-AB23C1"]);
+    expect(new TextDecoder().decode(ops()[1].value!)).toBe("CO");
+  });
+
+  it("se lee de la cuenta, y un valor raro se descarta", async () => {
+    chain.data = { "mxt:name": b64("Luz"), "mxt:country": b64("CO") };
+    expect((await readFoundation(KEY)).country).toBe("CO");
+    chain.data = { "mxt:name": b64("Luz"), "mxt:country": b64("colombia") };
+    expect((await readFoundation(KEY)).country).toBeUndefined();
+  });
+
+  it("desde otro equipo se recupera de la cuenta", async () => {
+    chain.data = { "mxt:name": b64("Luz"), "mxt:country": b64("MX") };
+    expect((await loadFoundation(wallet)).country).toBe("MX");
+    expect(localFoundation(KEY).country).toBe("MX");
+  });
+
+  it("si solo está en este navegador, se sube a la cuenta", async () => {
+    rememberName(KEY, "Luz");
+    rememberCountry(KEY, "CO");
+    await loadFoundation(wallet);
+    expect(ops().map((o) => o.name)).toContain("mxt:country");
   });
 });
 
