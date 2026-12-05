@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // El recorrido completo en testnet: la fundación crea su campaña, alguien dona desde el enlace,
 // abre su comprobante y la donación aparece en el panel público. Nada de esto es simulado.
-test("campaña → enlace → donar → comprobante → panel", async ({ page }) => {
+test("campaña → enlace → donar → comprobante → panel → Mis donaciones", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
   page.on("console", (m) => (m.type() === "error" ? problems.push(`consola: ${m.text()}`) : undefined));
@@ -54,6 +54,21 @@ test("campaña → enlace → donar → comprobante → panel", async ({ page })
     await expect(page.getByText("1 donación", { exact: true })).toBeVisible({ timeout: 90_000 });
     await expect(page.locator(".feed-item")).toHaveCount(1);
     await expect(page.locator(".goal")).toContainText("de $1.000.000");
+  });
+
+  await test.step("Mis donaciones la guarda y ← Volver regresa ahí desde la campaña", async () => {
+    await page.goto("./");
+    await page.getByRole("link", { name: "Mis donaciones", exact: true }).click();
+    await expect(page).toHaveURL(/#\/mis-donaciones$/);
+    const saved = page.locator(".saved-item");
+    await expect(saved).toHaveCount(1);
+    await expect(saved).toContainText("Fundación E2E");
+    await expect(saved).toContainText("$20.000");
+    await saved.getByRole("link", { name: "Ver campaña" }).click();
+    await expect(page.getByText("1 donación", { exact: true })).toBeVisible({ timeout: 90_000 });
+    await page.getByRole("link", { name: "← Volver" }).click();
+    await expect(page).toHaveURL(/#\/mis-donaciones$/);
+    await expect(page.getByRole("heading", { name: "Mis donaciones" })).toBeVisible();
   });
 
   expect(problems).toEqual([]);
