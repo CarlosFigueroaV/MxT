@@ -66,7 +66,8 @@ Comercio                          Red Stellar (testnet)                    Clien
 
 - **Cuenta de prueba en un clic:** se crea un par de llaves en el navegador, se fondea con
   Friendbot, se habilita USDC (trustline) y, para el cliente, se cambia algo de XLM a USDC.
-  Las llaves viven en `sessionStorage` y solo sirven en testnet.
+  Las llaves viven en `localStorage` (la cuenta y su saldo de prueba siguen ahí al volver) y solo
+  sirven en testnet.
 - **Identificación del cobro:** cada cobro lleva un memo de texto `MxT-` + 6 caracteres.
 - **QR doble:** uno abre el checkout web (cámara del celular) y otro es un URI
   [SEP-7](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md)
