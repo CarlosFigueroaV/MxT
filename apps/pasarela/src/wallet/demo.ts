@@ -2,7 +2,8 @@ import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from "@stella
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import type { Wallet } from "./types";
 
-// Cuenta de prueba creada en el navegador. Solo testnet: la llave vive en sessionStorage.
+// Cuenta de prueba creada en el navegador. Solo testnet: la llave vive en localStorage, así la cuenta
+// (y su saldo de prueba) sigue ahí al volver. Nunca guardes aquí una llave de la red real.
 export type DemoRole = "cobrar" | "pagar";
 export type DemoStep = "crear" | "fondear" | "activar" | "listo";
 
@@ -21,9 +22,38 @@ function fromSecret(secret: string): Wallet {
   };
 }
 
+/** El almacenamiento puede estar bloqueado (modo privado, políticas): nunca debe romper la donación. */
+function readSecret(role: DemoRole): string | null {
+  for (const store of [localStorage, sessionStorage]) {
+    try {
+      const secret = store.getItem(key(role));
+      if (secret) return secret;
+    } catch {
+      // sigue con el otro almacenamiento
+    }
+  }
+  return null;
+}
+
 export function restoreDemo(role: DemoRole): Wallet | null {
-  const secret = sessionStorage.getItem(key(role));
-  return secret ? fromSecret(secret) : null;
+  const secret = readSecret(role);
+  if (!secret) return null;
+  try {
+    return fromSecret(secret);
+  } catch {
+    return null; // valor guardado dañado: se ignora y se crea una cuenta nueva
+  }
+}
+
+/** Borra la cuenta guardada para empezar con una nueva (por ejemplo, si ya gastó su saldo de prueba). */
+export function forgetDemo(role: DemoRole): void {
+  for (const store of [localStorage, sessionStorage]) {
+    try {
+      store.removeItem(key(role));
+    } catch {
+      // nada que borrar si el almacenamiento está bloqueado
+    }
+  }
 }
 
 /**
@@ -55,7 +85,11 @@ export async function createDemo(role: DemoRole, onStep: (s: DemoStep) => void):
   const tx = builder.setTimeout(60).build();
   tx.sign(kp);
   await horizon().submitTransaction(tx);
-  sessionStorage.setItem(key(role), kp.secret());
+  try {
+    localStorage.setItem(key(role), kp.secret());
+  } catch {
+    // sin almacenamiento la cuenta sirve en esta visita, pero no se conserva
+  }
   onStep("listo");
   return fromSecret(kp.secret());
 }
