@@ -30,6 +30,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm test           # pruebas de lógica, componentes y pantallas (vitest + happy-dom)
 npm run test:coverage  # lo mismo con cobertura; falla si baja del 80 % (informe en coverage/)
+npm run test:e2e   # recorrido completo en testnet con Playwright y el Chrome instalado (~30 s)
 npm run build      # typecheck + build de producción en dist/
 npm run deploy:pages   # publica en https://carlosfigueroav.github.io/MxT/ (rama gh-pages)
 ```
