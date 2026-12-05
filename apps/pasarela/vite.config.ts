@@ -55,6 +55,8 @@ export default defineConfig(({ command }) => ({
   define: { __LAN_HOST__: JSON.stringify(command === "serve" ? lanHost() : "") },
   test: {
     environment: "node",
+    // Las pruebas de punta a punta (e2e/) las corre Playwright con `npm run test:e2e`.
+    include: ["src/**/*.test.ts"],
     // `npm run test:coverage`: cobertura de todo el código de la app, no solo de lo que tiene pruebas.
     coverage: {
       provider: "v8",
