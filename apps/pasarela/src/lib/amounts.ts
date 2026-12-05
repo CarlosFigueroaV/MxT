@@ -37,6 +37,15 @@ export function mulDiv(a: bigint, num: bigint, den: bigint, up = false): bigint 
 }
 
 /**
+ * Dólares digitales (stroops) que valen `pesos` (stroops de peso) a la tasa `rate` (pesos por
+ * dólar). Redondea hacia arriba en el último stroop, no en centavos: así quien dona paga lo que
+ * eligió y no hasta unos $35 de más.
+ */
+export function pesosToUsdc(pesos: bigint, rate: string): bigint {
+  return mulDiv(pesos, STROOPS_PER_UNIT, toStroops(rate), true);
+}
+
+/**
  * Pesos (en stroops de peso) redondeados al múltiplo de `step` pesos más cercano. Los pesos que
  * salen de convertir dólares digitales cambian con la tasa y arrastran centavos de la conversión
  * ($20.021 en vez de $20.000); redondear evita mostrar una exactitud que no existe.

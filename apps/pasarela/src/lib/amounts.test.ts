@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  STROOPS_PER_UNIT,
   formatStroops,
   fromStroops,
   mulDiv,
   parseUserAmount,
+  pesosToUsdc,
   roundPesos,
   roundStroops,
   toStroops,
@@ -67,5 +69,24 @@ describe("pesos que salen de convertir dólares digitales", () => {
 
   it("acepta otro paso", () => {
     expect(roundPesos(toStroops("20021"), 1000n)).toBe(toStroops("20000"));
+  });
+});
+
+describe("de pesos a dólares digitales", () => {
+  const RATE = "3466.12";
+
+  it("no suma centavos de más: lo donado vale los pesos elegidos", () => {
+    const pesos = toStroops("50000");
+    const usdc = pesosToUsdc(pesos, RATE);
+    // Ni un stroop de más: con uno menos ya no alcanzaría para los pesos elegidos.
+    expect(mulDiv(usdc, toStroops(RATE), STROOPS_PER_UNIT)).toBeGreaterThanOrEqual(pesos);
+    expect(mulDiv(usdc - 1n, toStroops(RATE), STROOPS_PER_UNIT)).toBeLessThan(pesos);
+  });
+
+  it("al volver a pesos y redondear sale el monto elegido", () => {
+    for (const elegido of ["20000", "50000", "100000", "12345"]) {
+      const volver = mulDiv(pesosToUsdc(toStroops(elegido), RATE), toStroops(RATE), STROOPS_PER_UNIT);
+      expect(roundPesos(volver, 1n)).toBe(toStroops(elegido));
+    }
   });
 });
