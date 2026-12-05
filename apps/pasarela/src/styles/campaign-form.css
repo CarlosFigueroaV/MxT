@@ -29,6 +29,7 @@
 .seg:hover:not([aria-pressed="true"]) { color: var(--ink); }
 .seg[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgb(17 19 24 / 0.12); }
 .goal-box { display: grid; gap: 12px; }
+.goal-box[hidden] { display: none; }
 .campaign-card .field.goal-amount { min-height: 84px; text-align: center; font-size: clamp(36px, 8vw, 48px); font-weight: 800; letter-spacing: -0.03em; }
 .goal-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .goal-quick .chip { min-height: 40px; padding: 0 14px; font-size: 14px; }
