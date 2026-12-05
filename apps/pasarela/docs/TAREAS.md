@@ -35,8 +35,8 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
 | T15 | `ui/dom.ts` (helper `h()`) e `ui/icons.ts` (SVG propios) | Carlos | [x] |
-| T16 | Portada: titular, dos tarjetas grandes (Quiero cobrar / Cómo funciona), banda de datos (~5 s, < $0,01, 24/7) | Santiago | [ ] |
-| T17 | Sección "Cómo funciona" en 3 pasos ilustrados y glosario "Palabras nuevas, explicadas" | Santiago | [ ] |
+| T16 | Portada: titular, dos tarjetas grandes (Quiero cobrar / Cómo funciona), banda de datos (~5 s, < $0,01, 24/7) | Santiago | [x] |
+| T17 | Sección "Cómo funciona" en 3 pasos ilustrados y glosario "Palabras nuevas, explicadas" | Santiago | [x] |
 | T18 | Cobrar paso 1: crear cuenta de prueba con pasos animados | Carlos | [x] |
 | T19 | Cobrar paso 2: teclado de monto en COP/USD, atajos ($10.000, $35.000, $100.000), conversión en vivo | Carlos | [x] |
 | T20 | Cobrar paso 3: QR (pestañas "Cámara del celular" / "Billetera Stellar"), copiar enlace, compartir por WhatsApp | Carlos | [x] |
