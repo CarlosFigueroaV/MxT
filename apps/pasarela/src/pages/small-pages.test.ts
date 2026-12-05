@@ -32,13 +32,13 @@ describe("panel público", () => {
   it("muestra la campaña con su meta y el enlace a la tesorería", () => {
     const el = panel(TREASURY, "MxT-AB23CD", "5000000");
     expect(el.querySelector("h1")!.textContent).toBe("Donaciones de la campaña");
-    expect(live).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD", "5000000");
+    expect(live).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD", "5000000", { charts: true });
     expect(el.querySelector(".contract-note a")!.getAttribute("href")).toContain(TREASURY);
   });
 
   it("sin meta es una campaña sin límite", () => {
     panel(TREASURY, "MxT-AB23CD", "");
-    expect(live).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD", undefined);
+    expect(live).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD", undefined, { charts: true });
   });
 
   it("rechaza tesorerías, campañas o metas manipuladas", () => {
