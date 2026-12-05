@@ -22,7 +22,7 @@ const STEP_LABELS: Record<DemoStep, string> = {
  * cuenta de prueba se crea sola en segundo plano mientras la persona escribe, así no espera.
  */
 export function cobrar(): HTMLElement {
-  const root = h("main", { class: "checkout" });
+  const root = h("main", { class: "checkout campaign" });
   campaignStep(root, prepareAccount());
   return root;
 }
@@ -110,8 +110,14 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   });
   mount(
     root,
-    h("a", { href: "#/", class: "muted" }, "← Volver"),
-    h("h1", {}, "Tu campaña"),
+    h("a", { href: "#/", class: "muted campaign-back" }, "← Volver"),
+    h("header", { class: "campaign-head" },
+      h("p", { class: "campaign-eyebrow" }, "Nueva campaña"),
+      h("h1", {}, "Cuéntanos de ", h("em", {}, "tu campaña")),
+      h("p", { class: "campaign-lead" }, "Así verán tu causa las personas que donan. Te toma menos de un minuto."),
+      h("ol", { class: "stepper", "aria-label": "Pasos" },
+        h("li", { "aria-current": "step" }, h("span", { class: "n", "aria-hidden": "true" }, "1"), "Campaña"),
+        h("li", {}, h("span", { class: "n", "aria-hidden": "true" }, "2"), "Enlace y QR"))),
     name,
     title,
     h("h2", {}, "¿Tiene una meta?"),
