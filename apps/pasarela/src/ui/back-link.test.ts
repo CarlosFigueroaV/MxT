@@ -11,6 +11,8 @@ describe("← Volver", () => {
     const link = backLink();
     expect(link.textContent).toBe("← Volver");
     expect(link.getAttribute("href")).toBe("#/");
+    // El lector de pantalla no lee la flecha.
+    expect(link.querySelector("[aria-hidden=true]")!.textContent).toBe("← ");
   });
 
   it("si se llegó desde otra pantalla de la app, regresa a ella en vez de ir a la portada", () => {

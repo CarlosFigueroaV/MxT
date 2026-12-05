@@ -6,7 +6,8 @@ import { h } from "./dom";
  * Si se entró directo por un enlace no hay pantalla anterior en la app, así que va a la portada.
  */
 export function backLink(extraClass = ""): HTMLElement {
-  const link = h("a", { href: "#/", class: `muted${extraClass ? ` ${extraClass}` : ""}` }, "← Volver");
+  // La flecha es solo dibujo: el lector de pantalla dice "Volver, enlace" y no "flecha izquierda".
+  const link = h("a", { href: "#/", class: `muted${extraClass ? ` ${extraClass}` : ""}` }, h("span", { "aria-hidden": "true" }, "← "), "Volver");
   link.addEventListener("click", (event) => {
     if (!canGoBack()) return;
     event.preventDefault();

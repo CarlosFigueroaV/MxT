@@ -66,7 +66,7 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     await expect(saved).toContainText("$20.000");
     await saved.getByRole("link", { name: "Ver campaña" }).click();
     await expect(page.getByText("1 donación", { exact: true })).toBeVisible({ timeout: 90_000 });
-    await page.getByRole("link", { name: "← Volver" }).click();
+    await page.getByRole("link", { name: "Volver", exact: true }).click();
     await expect(page).toHaveURL(/#\/mis-donaciones$/);
     await expect(page.getByRole("heading", { name: "Mis donaciones" })).toBeVisible();
   });
@@ -78,7 +78,7 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
 test("un panel abierto directo: ← Volver lleva a la portada", async ({ page }) => {
   await page.goto("./#/panel/CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN/MxT-AB23CD");
   await expect(page.getByRole("heading", { name: "Donaciones de la campaña" })).toBeVisible();
-  await page.getByRole("link", { name: "← Volver" }).click();
+  await page.getByRole("link", { name: "Volver", exact: true }).click();
   await expect(page).toHaveURL(/\/#\/$/);
   await expect(page.getByRole("link", { name: /Recibir donaciones/ })).toBeVisible();
 });
