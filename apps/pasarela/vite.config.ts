@@ -27,6 +27,8 @@ export default defineConfig(({ command }) => ({
       include: ["src/**/*.ts"],
       exclude: ["src/**/*.test.ts", "src/**/*.d.ts"],
       reporter: ["text", "text-summary", "html"],
+      // Regla del repositorio: mínimo 80 %. Si baja, `npm run test:coverage` falla.
+      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
   },
 }));
