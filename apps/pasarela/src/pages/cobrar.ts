@@ -53,7 +53,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   });
   const goalBox = h("div", { class: "goal-box" }, goal, h("div", { class: "goal-quick", role: "group", "aria-label": "Metas sugeridas" }, ...quickGoals));
   const hint = h("p", { class: "goal-note", "aria-live": "polite" },"¿Cuánto quieres recaudar en total? Escríbelo en pesos.");
-  const name = h("input", { class: "field", value: "Mi fundación", maxlength: "40", autocomplete: "organization" });
+  const name = h("input", { class: "field", placeholder: "Ej. Fundación Manos Unidas", maxlength: "40", autocomplete: "organization" });
   const title = h("input", { class: "field", placeholder: "Útiles escolares 2027", maxlength: "60" });
   let rate = "3440";
   const goalPesos = () => {
@@ -113,7 +113,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
       asset: "USDC",
       amount: fromStroops(reference),
       memo,
-      merchant: name.value,
+      merchant: name.value.trim() || "Mi fundación",
       title: title.value,
       treasury: TRUWAY.demoTreasury,
       campaign: memo,
@@ -132,7 +132,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
         h("li", { "aria-current": "step" }, h("span", { class: "n", "aria-hidden": "true" }, "1"), "Campaña"),
         h("li", {}, h("span", { class: "n", "aria-hidden": "true" }, "2"), "Enlace y QR"))),
     h("div", { class: "card campaign-card" },
-      fieldGroup("Nombre de tu fundación", name, "Así la verán quienes donen."),
+      fieldGroup("Nombre de tu fundación", name, "Así la verán quienes donen. Si la dejas vacía, usaremos “Mi fundación”."),
       fieldGroup("Causa de la campaña", title, "Para qué se recauda. Es opcional."),
       h("h2", { class: "flabel" }, "¿Tiene una meta?"),
       h("div", { class: "segmented", role: "group", "aria-label": "Meta de la campaña" }, withGoal, noLimit),
