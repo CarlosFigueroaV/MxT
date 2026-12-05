@@ -20,16 +20,17 @@ dependencias. Cada hallazgo corregido tiene su prueba.
 | 4 | **Texto del enlace pintado como HTML (XSS).** | — | **No hay.** Todo el texto entra con `textContent` (`ui/dom.ts`) y no hay `innerHTML` con datos. El nombre y la causa se recortan y pierden los caracteres de control. | `dom.test.ts` y `donar.test.ts` |
 | 5 | **No había CSP.** | Medio | **Corregido.** El build lleva una CSP con solo scripts propios (sin `eval`) y conexiones únicamente a Horizon y Soroban RPC de testnet, Friendbot y la fuente de la tasa. Se verificó en Chrome con el recorrido portada → campaña → Donar: cero violaciones y cero errores. | Verificación manual en Chrome; queda en el E2E de T38 |
 | 6 | **Clickjacking.** Con la cuenta de prueba, donar es un solo clic. Otra página podía mostrar la app dentro de un iframe y engañar ese clic. | Medio | **Corregido.** Dentro de un iframe la app no muestra ninguna pantalla y ofrece abrirla completa. | `main-framed.test.ts` |
-| 7 | **Llave secreta de la cuenta de prueba en `sessionStorage`** (`wallet/demo.ts`). | Bajo en testnet | **Aceptado, solo para testnet.** Ver "Riesgos que quedan". | — |
+| 7 | **Llave secreta de la cuenta de prueba en el navegador** (`wallet/demo.ts`). Desde el commit 4a53a48 de Santiago vive en `localStorage` (antes en `sessionStorage`), para que la cuenta no se pierda al cerrar la pestaña. | Bajo en testnet | **Aceptado, solo para testnet.** Ver "Riesgos que quedan". | `demo.test.ts` |
 | 8 | **Freighter en la red real.** | — | **No hay.** `connectFreighter()` rechaza cualquier red que no sea testnet. | `freighter.test.ts` |
 | 9 | **Dependencias con vulnerabilidades conocidas.** | — | `npm audit`: 0 vulnerabilidades (incluidas las de desarrollo). | — |
 
 ## Riesgos que quedan
 
-- **La llave de la cuenta de prueba vive en el navegador.** Está en `sessionStorage`: dura lo
-  que la pestaña y cualquier script del mismo origen puede leerla. La CSP y la ausencia de
-  `innerHTML` reducen ese riesgo. Además, `carlosfigueroav.github.io` es un origen que comparten
-  todos los sitios de GitHub Pages de esa cuenta. **En mainnet nunca debe haber llaves en el
+- **La llave de la cuenta de prueba vive en el navegador.** Está en `localStorage`: queda
+  guardada hasta que se borre (con `forgetDemo` o borrando los datos del sitio) y cualquier
+  script del mismo origen puede leerla. La CSP y la ausencia de `innerHTML` reducen ese riesgo.
+  Además, `carlosfigueroav.github.io` es un origen que comparten todos los sitios de GitHub Pages
+  de esa cuenta: cualquiera de ellos podría leer la llave. **En mainnet nunca debe haber llaves en el
   navegador:** hay que usar una billetera real (Freighter o llaves de acceso) y un dominio propio.
 - **El nombre de la fundación lo declara quien crea el enlace.** La pantalla ya dice "nombre
   declarado por la fundación". Ahora el dinero solo puede ir a una tesorería con el código
