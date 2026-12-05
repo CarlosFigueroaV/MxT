@@ -134,6 +134,25 @@ describe("Donar a una campaña de Truway", () => {
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
   });
 
+  it("al terminar ordena las acciones: comprobante, campaña y, al final, el registro público como botón", async () => {
+    const el = await open();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    const actions = [...el.querySelectorAll<HTMLAnchorElement>(".success-actions a")];
+    expect(actions.map((a) => a.textContent)).toEqual([
+      "Ver mi comprobante→",
+      "Ver todas las donaciones de la campaña",
+      "Ver el registro público en Stellar↗",
+    ]);
+    expect(actions.every((a) => a.classList.contains("btn"))).toBe(true);
+    const stellar = actions[2];
+    expect(stellar.getAttribute("href")).toContain(HASH);
+    expect(stellar.target).toBe("_blank");
+    expect(stellar.rel).toContain("noopener");
+    expect(el.querySelector(".success .success-mark")).not.toBeNull();
+  });
+
   it("guarda la donación en el navegador para encontrar el comprobante al volver", async () => {
     const el = await open();
     donateButton(el).click();

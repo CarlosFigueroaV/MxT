@@ -16,6 +16,7 @@ import { h, mount } from "../ui/dom";
 import { moneyRoute } from "../ui/money-route";
 import { payerChoice, type PayerKind } from "../ui/payer-choice";
 import { renderSteps } from "../ui/progress";
+import { successMark } from "../ui/success-mark";
 import { createDemo, forgetDemo, restoreDemo } from "../wallet/demo";
 import { connectFreighter } from "../wallet/freighter";
 import { prepareWallet } from "../wallet/prepare-wallet";
@@ -25,6 +26,12 @@ const back = () => h("a", { href: "#/", class: "muted" }, "← Volver");
 const CREATING = "Creando tu cuenta de prueba (gratis)";
 const PREPARING = "Preparando tu billetera";
 const seconds = (ms: number) => (ms / 1000).toFixed(1).replace(".", ",");
+const arrow = (symbol: string) => h("span", { "aria-hidden": "true" }, symbol);
+/** Enlace con forma de botón; los externos se abren en otra pestaña y llevan ↗. */
+const action = (kind: "btn-dark" | "btn-ghost" | "btn-soft", href: string, label: string, external = false) =>
+  external
+    ? h("a", { class: `btn ${kind}`, href, target: "_blank", rel: "noopener" }, label, arrow("↗"))
+    : h("a", { class: `btn ${kind}`, href, }, label, kind === "btn-dark" ? arrow("→") : null);
 
 /** Revisa que la cuenta de quien recibe exista y acepte dólares digitales. */
 async function checkReceiver(charge: Charge): Promise<string | null> {
@@ -183,11 +190,11 @@ export function donar(encoded: string): HTMLElement {
       mount(
         root,
         h("div", { class: "success", "aria-live": "polite" },
-          h("div", { class: "check" }, "✓"),
+          successMark(),
           h("h1", {}, `¡Gracias por donar ${label}!`),
           h("p", {}, `${charge.merchant} recibió ${formatStroops(toStroops(donation.amount))} dólares digitales en su cuenta.`),
           h("p", { class: "muted" }, `La red lo confirmó en ${seconds(paid.elapsedMs)} s · costo de la red: 0,00001 XLM`),
-          h("a", { href: NETWORK.explorerTx(paid.hash), target: "_blank", rel: "noopener" }, "Ver el comprobante público en Stellar")),
+          h("div", { class: "success-actions" }, action("btn-soft", NETWORK.explorerTx(paid.hash), "Ver el comprobante público en Stellar", true))),
       );
     } catch (e) {
       showFailure(e);
@@ -236,14 +243,15 @@ export function donar(encoded: string): HTMLElement {
       mount(
         root,
         h("div", { class: "success", "aria-live": "polite" },
-          h("div", { class: "check" }, "✓"),
+          successMark(),
           h("h1", {}, `¡Gracias por donar ${label}!`),
           h("p", {}, `Tu donación quedó registrada en Truway: ${formatStroops(toStroops(donation.amount))} dólares digitales para ${charge.merchant}.`),
           h("div", { class: "card", style: "text-align:left" }, after.el),
           h("p", { class: "muted" }, `Confirmado por la red en ${seconds(reg.elapsedMs)} s`),
-          h("a", { class: "btn btn-primary", href: `#/recibo/${reg.hash}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver mi comprobante"),
-          h("a", { href: NETWORK.explorerTx(reg.hash), target: "_blank", rel: "noopener" }, "Ver el registro público en Stellar"),
-          h("a", { class: "btn btn-ghost", href: `#/panel/${donation.treasury}/${donation.campaign ?? donation.memo}${charge.goal ? `/${charge.goal}` : ""}`, style: "display:grid;place-items:center;text-decoration:none;margin-top:12px" }, "Ver todas las donaciones de la campaña")),
+          h("div", { class: "success-actions" },
+            action("btn-dark", `#/recibo/${reg.hash}`, "Ver mi comprobante"),
+            action("btn-ghost", `#/panel/${donation.treasury}/${campaignId}${charge.goal ? `/${charge.goal}` : ""}`, "Ver todas las donaciones de la campaña"),
+            action("btn-soft", NETWORK.explorerTx(reg.hash), "Ver el registro público en Stellar", true))),
       );
     } catch (e) {
       showFailure(e);
