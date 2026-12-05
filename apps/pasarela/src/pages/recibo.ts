@@ -54,17 +54,16 @@ function voucher(receipt: Receipt, rate: string): HTMLElement {
 export function recibo(hash: string): HTMLElement {
   const root = h("main", { class: "checkout" });
   const back = h("a", { href: "#/", class: "muted" }, "← Volver");
-  const badge = h("span", { class: "badge-testnet" }, "Red de pruebas · dinero sin valor real");
-  mount(root, back, badge, h("p", { class: "muted", role: "status", "aria-live": "polite" }, "Buscando tu donación en la red Stellar…"));
+  mount(root, back, h("p", { class: "muted", role: "status", "aria-live": "polite" }, "Buscando tu donación en la red Stellar…"));
 
   void (async () => {
     try {
       const [receipt, rate] = await Promise.all([fetchReceipt(hash), copPerUsd().then((r) => r.copPerUsd)]);
       if (!root.isConnected) return;
-      mount(root, back, badge, voucher(receipt, rate));
+      mount(root, back, voucher(receipt, rate));
     } catch (e) {
       const message = e instanceof ReceiptError ? e.message : "No pudimos leer el comprobante. Inténtalo de nuevo en un momento.";
-      mount(root, back, badge, h("h1", {}, "No encontramos este comprobante"), h("p", { class: "muted", role: "alert" }, message));
+      mount(root, back, h("h1", {}, "No encontramos este comprobante"), h("p", { class: "muted", role: "alert" }, message));
     }
   })();
   return root;
