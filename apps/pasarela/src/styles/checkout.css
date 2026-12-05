@@ -18,3 +18,11 @@
 .share-head { display: grid; justify-items: center; gap: 2px; text-align: center; }
 .share-head p { margin: 0; }
 .share-label { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+/* Estado de la cuenta de prueba que se crea en segundo plano mientras se llena la campaña. */
+.account-status { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; border-radius: var(--pill); background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 600; }
+.account-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
+.account-status.ready .account-dot { background: var(--green); animation: none; }
+.account-status.failed { background: #fdeceb; }
+.account-status.failed .account-dot { background: var(--coral); animation: none; }
+.account-status button { margin-left: auto; padding: 4px 14px; border: 0; border-radius: var(--pill); background: var(--ink); color: #fff; font: 700 13px var(--font); cursor: pointer; }
+@keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.45; } }
