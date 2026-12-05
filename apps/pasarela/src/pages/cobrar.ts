@@ -27,6 +27,10 @@ export function cobrar(): HTMLElement {
   return root;
 }
 
+/** Campo con su etiqueta visible arriba y una ayuda breve debajo. */
+const fieldGroup = (label: string, input: HTMLElement, help?: string) =>
+  h("label", { class: "fgroup" }, h("span", { class: "flabel" }, label), input, help ? h("span", { class: "fhelp" }, help) : null);
+
 /** Monto de referencia del enlace: quien dona elige libre, pero el enlace siempre lleva uno. */
 const REFERENCE_PESOS = 50_000n;
 
@@ -40,8 +44,8 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   const noLimit = h("button", { class: "chip", type: "button", "aria-pressed": "false" }, "Sin límite");
   const goal = h("input", { class: "field amount", inputmode: "numeric", placeholder: "$0", "aria-label": "Meta en pesos" });
   const hint = h("p", { class: "muted", "aria-live": "polite" }, "¿Cuánto quieres recaudar en total? Escríbelo en pesos.");
-  const name = h("input", { class: "field", value: "Mi fundación", maxlength: "40", "aria-label": "Nombre de la fundación" });
-  const title = h("input", { class: "field", placeholder: "Causa (ej. Útiles escolares 2027)", maxlength: "60", "aria-label": "Causa" });
+  const name = h("input", { class: "field", value: "Mi fundación", maxlength: "40", autocomplete: "organization" });
+  const title = h("input", { class: "field", placeholder: "Útiles escolares 2027", maxlength: "60" });
   let rate = "3440";
   const goalPesos = () => {
     const cop = parseUserAmount(goal.value, 0);
@@ -118,14 +122,15 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
       h("ol", { class: "stepper", "aria-label": "Pasos" },
         h("li", { "aria-current": "step" }, h("span", { class: "n", "aria-hidden": "true" }, "1"), "Campaña"),
         h("li", {}, h("span", { class: "n", "aria-hidden": "true" }, "2"), "Enlace y QR"))),
-    name,
-    title,
-    h("h2", {}, "¿Tiene una meta?"),
-    h("div", { class: "chips", role: "group", "aria-label": "Meta de la campaña" }, withGoal, noLimit),
-    goal,
-    hint,
-    accountLine,
-    go,
+    h("div", { class: "card campaign-card" },
+      fieldGroup("Nombre de tu fundación", name, "Así la verán quienes donen."),
+      fieldGroup("Causa de la campaña", title, "Para qué se recauda. Es opcional."),
+      h("h2", {}, "¿Tiene una meta?"),
+      h("div", { class: "chips", role: "group", "aria-label": "Meta de la campaña" }, withGoal, noLimit),
+      goal,
+      hint,
+      accountLine,
+      go),
   );
   account.subscribe(showAccount);
   goal.focus();
