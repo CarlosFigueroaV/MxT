@@ -58,6 +58,11 @@ describe("portada", () => {
     expect(el.querySelector('a[href="#/cobrar"]')).not.toBeNull();
   });
 
+  it("la cabecera no lleva el letrero amarillo de red de pruebas", () => {
+    expect(inicio().querySelector("header .badge-testnet")).toBeNull();
+    expect(inicio().querySelector("header")!.textContent).not.toContain("Red de pruebas");
+  });
+
   it("sin donaciones guardadas no muestra el bloque Mis donaciones", () => {
     localStorage.clear();
     expect(inicio().textContent).not.toContain("Mis donaciones");

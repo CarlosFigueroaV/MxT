@@ -44,5 +44,4 @@ a { color: var(--blue); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 /* El contenido nuevo recibe el foco al cambiar de pantalla; el anillo se reserva para controles. */
 main[tabindex="-1"]:focus { outline: none; }
-.badge-testnet { display: inline-flex; gap: 6px; padding: 5px 14px; border-radius: var(--pill); background: var(--amber-soft); color: var(--amber); font-size: 13px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
