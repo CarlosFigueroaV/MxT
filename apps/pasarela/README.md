@@ -73,8 +73,10 @@ Comercio                          Red Stellar (testnet)                    Clien
   abre `#/mis-donaciones` con la lista y el enlace a su comprobante y a la campaña. Solo guarda
   dónde encontrarlas: el registro real vive en la red Stellar.
 - **Entrar a tu fundación (login):** el botón "Recibir donaciones" de la portada lleva primero a
-  `#/ingresar/cobrar`, una pantalla dividida y oscura en la línea de Truway: crear la fundación (nombre,
-  correo y contraseña) o iniciar sesión, y de ahí sigue a crear la campaña. No hay servidor: la cuenta de
+  `#/ingresar/cobrar`, una pantalla dividida y oscura en la línea de Truway: crear la fundación (correo y
+  contraseña) o iniciar sesión. Al crearla sigue "Ya casi está" (`#/perfil`: nombre de la organización y país,
+  o "Completar más tarde") y de ahí el panel (`#/fundacion`); quien inicia sesión desde "Recibir
+  donaciones" sigue a crear la campaña. No hay servidor: la cuenta de
   la fundación se deriva del correo y la contraseña (`lib/credentials.ts`, PBKDF2-SHA256), así que los
   mismos datos abren la misma cuenta en cualquier equipo. Al crearla se fondea con Friendbot
   (`wallet/demo.ts › createDemoFrom`); al iniciar sesión solo se comprueba que exista

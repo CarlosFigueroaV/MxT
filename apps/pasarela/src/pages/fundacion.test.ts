@@ -110,8 +110,19 @@ describe("Mi fundación: con cuenta", () => {
     m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
     expect(el.textContent).toContain("Todavía no tienes campañas");
-    expect(el.querySelector('a[href="#/cobrar"]')).not.toBeNull();
+    expect(el.querySelector(".saved-empty a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
     expect(m.total).not.toHaveBeenCalled();
+  });
+
+  it("muestra el país de la fundación", async () => {
+    m.load.mockResolvedValue({ ...foundation, country: "CO" });
+    const el = await open();
+    expect(el.querySelector(".foundation-country")!.textContent).toBe("Colombia");
+  });
+
+  it("sin país no deja un renglón vacío", async () => {
+    const el = await open();
+    expect(el.querySelector(".foundation-country")!.hasAttribute("hidden")).toBe(true);
   });
 
   it("sin nombre guardado se llama Mi fundación", async () => {

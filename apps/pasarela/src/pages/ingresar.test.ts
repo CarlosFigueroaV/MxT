@@ -8,15 +8,12 @@ const m = vi.hoisted(() => ({
   exists: vi.fn(),
   save: vi.fn(),
   create: vi.fn(),
-  publish: vi.fn(async () => undefined),
-  name: vi.fn(),
 }));
 vi.mock("../wallet/demo", () => ({ demoAccountExists: m.exists, saveDemo: m.save, createDemoFrom: m.create }));
 vi.mock("../lib/credentials", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/credentials")>()),
   deriveSecret: async (email: string, password: string) => `S|${email.trim().toLowerCase()}|${password}`,
 }));
-vi.mock("../lib/foundation", () => ({ publishFoundation: m.publish, rememberName: m.name }));
 
 const wallet = { kind: "demo", publicKey: KEY, sign: async (x: string) => x };
 const flush = async () => {
@@ -43,8 +40,6 @@ beforeEach(() => {
   m.exists.mockReset().mockResolvedValue(true);
   m.save.mockReset().mockReturnValue(wallet);
   m.create.mockReset().mockResolvedValue(wallet);
-  m.publish.mockClear();
-  m.name.mockClear();
 });
 afterEach(() => document.body.replaceChildren());
 
@@ -53,16 +48,16 @@ describe("pantalla de entrada: aspecto y modos", () => {
     const el = open();
     expect(el.querySelector(".auth-brand")!.textContent).toContain("Truway");
     expect(el.querySelector("h1")!.textContent).toBe("Entra a tu fundación");
-    expect(field(el, "Nombre de tu fundación").closest("label")!.hidden).toBe(true);
     expect(submit(el).textContent).toContain("Iniciar sesión");
     expect(field(el, "Contraseña").type).toBe("password");
     expect(field(el, "Correo").type).toBe("email");
   });
 
-  it("desde Recibir donaciones empieza creando la fundación, con su nombre", () => {
+  it("desde Recibir donaciones empieza creando la fundación, en un solo paso", () => {
     const el = open("cobrar");
     expect(el.querySelector("h1")!.textContent).toBe("Crea tu fundación");
-    expect(field(el, "Nombre de tu fundación")).not.toBeNull();
+    expect(el.textContent).toContain("Después completas los datos");
+    expect(el.querySelector('input[aria-label="Nombre de tu fundación"]')).toBeNull();
     expect(submit(el).textContent).toContain("Crear mi fundación");
     expect(el.textContent).toContain("no podemos recuperar");
   });
@@ -98,15 +93,6 @@ describe("revisar lo escrito", () => {
     expect(m.exists).not.toHaveBeenCalled();
   });
 
-  it("al crear, el nombre de la fundación es obligatorio", async () => {
-    const el = open("cobrar");
-    type(el, "Correo", "ana@fundacion.org");
-    type(el, "Contraseña", "12345678");
-    submit(el).click();
-    await flush();
-    expect(error(el)).toContain("nombre");
-    expect(m.create).not.toHaveBeenCalled();
-  });
 });
 
 describe("iniciar sesión", () => {
@@ -174,22 +160,19 @@ describe("iniciar sesión", () => {
 
 describe("crear la fundación", () => {
   const fill = (el: HTMLElement) => {
-    type(el, "Nombre de tu fundación", "  Fundación Luz ");
     type(el, "Correo", "ana@fundacion.org");
     type(el, "Contraseña", "12345678");
   };
 
-  it("crea la cuenta nueva, guarda nombre y correo, la publica y sigue a la campaña", async () => {
+  it("crea la cuenta nueva, guarda el correo y sigue a Ya casi está", async () => {
     m.exists.mockResolvedValue(false);
     const el = open("cobrar");
     fill(el);
     submit(el).click();
     await flush();
     expect(m.create).toHaveBeenCalledWith("cobrar", "S|ana@fundacion.org|12345678", expect.any(Function));
-    expect(m.name).toHaveBeenCalledWith(KEY, "Fundación Luz");
-    expect(m.publish).toHaveBeenCalledWith(wallet, { name: "Fundación Luz", campaigns: [] });
     expect(readEmail(KEY)).toBe("ana@fundacion.org");
-    expect(location.hash).toBe("#/cobrar");
+    expect(location.hash).toBe("#/perfil");
   });
 
   it("cuenta lo que va pasando mientras se crea", async () => {
@@ -217,16 +200,6 @@ describe("crear la fundación", () => {
     await flush();
     expect(error(el)).toContain("ya tiene una fundación");
     expect(m.create).not.toHaveBeenCalled();
-  });
-
-  it("si publicar el nombre en la red falla, igual entra", async () => {
-    m.exists.mockResolvedValue(false);
-    m.publish.mockRejectedValueOnce(new Error("sin red"));
-    const el = open("cobrar");
-    fill(el);
-    submit(el).click();
-    await flush();
-    expect(location.hash).toBe("#/cobrar");
   });
 
   it("si no se puede crear la cuenta lo dice y deja reintentar", async () => {

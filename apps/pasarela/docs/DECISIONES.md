@@ -106,8 +106,9 @@ segunda vía para cuentas creadas sin login.
 
 **Cómo funciona.**
 
-- "Recibir donaciones" lleva primero a crear la fundación o iniciar sesión (`#/ingresar/cobrar`) y de ahí a
-  crear la campaña, con el nombre ya puesto.
+- "Recibir donaciones" lleva primero a crear la fundación o iniciar sesión (`#/ingresar/cobrar`). Al crear
+  la cuenta sigue "Ya casi está" (nombre de la organización y país, que se pueden dejar para más tarde) y
+  entra al panel; el país también se guarda como dato de la cuenta (`mxt:country`).
 - Crear: se deriva la llave, se comprueba que no exista, se fondea con Friendbot y se activa USDC (~13 s).
   Iniciar sesión: se deriva la llave y se comprueba que exista; si no, "correo o contraseña incorrectos".
 - Las campañas se guardan por fundación en el navegador y en la propia cuenta como datos

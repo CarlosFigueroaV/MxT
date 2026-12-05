@@ -5,6 +5,7 @@ import { loadFoundation, type FoundationCampaign } from "../lib/foundation";
 import { goalProgress } from "../lib/goal";
 import { copPerUsd } from "../lib/rates";
 import { TRUWAY, campaignTotal } from "../lib/truway";
+import { countryName } from "../lib/countries";
 import { accessCode } from "../ui/access-code";
 import { backLink } from "../ui/back-link";
 import { h } from "../ui/dom";
@@ -62,6 +63,7 @@ export function fundacion(): HTMLElement {
   if (!wallet) return emptyAccount();
 
   const title = h("h1", {}, "Mi fundación");
+  const country = h("p", { class: "muted foundation-country", hidden: true }, "");
   const totalEl = h("div", { class: "amount", "aria-live": "polite" }, "…");
   const list = h("ul", { class: "saved-list", "aria-label": "Tus campañas" });
   const loading = h("p", { class: "muted", role: "status" }, "Buscando tus campañas…");
@@ -77,6 +79,9 @@ export function fundacion(): HTMLElement {
   void (async () => {
     const [foundation, rate] = await Promise.all([loadFoundation(wallet), rateOrDefault()]);
     title.textContent = foundation.name || "Mi fundación";
+    const countryText = foundation.country ? countryName(foundation.country) : null;
+    country.textContent = countryText ?? "";
+    country.hidden = !countryText;
     loading.hidden = true;
     let sum = 0n;
     const onTotal = (usdc: bigint) => {
@@ -85,7 +90,7 @@ export function fundacion(): HTMLElement {
     };
     if (foundation.campaigns.length === 0) {
       totalEl.textContent = pesos(0n, rate);
-      list.replaceChildren(h("li", { class: "card saved-empty" }, h("p", {}, "Todavía no tienes campañas."), h("a", { href: "#/cobrar" }, "Crea la primera")));
+      list.replaceChildren(h("li", { class: "card saved-empty" }, h("p", {}, "Todavía no tienes campañas."), h("a", { href: "#/cobrar" }, "Crear mi primera campaña")));
       return;
     }
     list.replaceChildren(...foundation.campaigns.map((c) => campaignCard(wallet, foundation.name, c, rate, onTotal)));
@@ -94,6 +99,7 @@ export function fundacion(): HTMLElement {
   return h("main", { class: "checkout mine foundation" },
     backLink(),
     title,
+    country,
     email ? h("p", { class: "muted foundation-email" }, `Sesión iniciada como ${email}`) : null,
     h("div", { class: "card total-card foundation-total" }, h("p", { class: "muted" }, "Recaudado en todas tus campañas"), totalEl),
     loading,
