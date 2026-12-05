@@ -1,4 +1,4 @@
-import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import type { Wallet } from "./types";
 
@@ -43,6 +43,46 @@ export function restoreDemo(role: DemoRole): Wallet | null {
   } catch {
     return null; // valor guardado dañado: se ignora y se crea una cuenta nueva
   }
+}
+
+/**
+ * El código de acceso de la cuenta guardada (la llave secreta de la cuenta de prueba). Con él se entra
+ * a la misma cuenta desde otro equipo. Solo sirve en la red de pruebas.
+ */
+export function demoSecret(role: DemoRole): string | null {
+  const secret = readSecret(role);
+  if (!secret) return null;
+  try {
+    Keypair.fromSecret(secret);
+    return secret;
+  } catch {
+    return null;
+  }
+}
+
+const INVALID_CODE = "Ese código de acceso no es válido. Revisa que lo copiaste completo.";
+const NOT_ON_TESTNET = "No encontramos esa cuenta en la red de pruebas. Solo sirven los códigos de acceso que da esta página.";
+const CANNOT_CHECK = "No pudimos revisar el código ahora. Revisa tu internet e inténtalo de nuevo.";
+
+/**
+ * Entra con un código de acceso: comprueba que sea una llave válida cuya cuenta exista en la red de
+ * pruebas (así nunca se guarda una llave de una cuenta real) y la deja guardada en este navegador.
+ */
+export async function importDemo(role: DemoRole, code: string): Promise<Wallet> {
+  const secret = code.trim();
+  if (!StrKey.isValidEd25519SecretSeed(secret)) throw new Error(INVALID_CODE);
+  const kp = Keypair.fromSecret(secret);
+  try {
+    await horizon().loadAccount(kp.publicKey());
+  } catch (e) {
+    throw new Error((e as { response?: { status?: number } } | null)?.response?.status === 404 ? NOT_ON_TESTNET : CANNOT_CHECK);
+  }
+  try {
+    localStorage.setItem(key(role), secret);
+  } catch {
+    // sin almacenamiento la sesión sirve en esta visita, pero no se conserva
+  }
+  return fromSecret(secret);
 }
 
 /** Borra la cuenta guardada para empezar con una nueva (por ejemplo, si ya gastó su saldo de prueba). */
