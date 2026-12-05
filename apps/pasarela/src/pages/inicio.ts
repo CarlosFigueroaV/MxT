@@ -1,5 +1,6 @@
 import { h } from "../ui/dom";
 import { icon, type IconName } from "../ui/icons";
+import { myDonations } from "../ui/my-donations";
 import { revealOnScroll } from "../ui/reveal";
 
 const node = (label: string, sub: string | Node, letter: string, name: IconName) =>
@@ -33,6 +34,7 @@ export function inicio(): HTMLElement {
         node("Stellar convierte", "automático, en el mismo pago", "2", "convertir"),
         h("div", { class: "coin" }),
         node("La fundación recibe", h("span", {}, "en su propia cuenta, ", h("strong", {}, "registrado en Truway")), "3", "fundacion"))),
+    myDonations(),
     h("section", { class: "stats", "data-stagger": true },
       h("div", { class: "card stat" }, h("b", {}, "≈ 5 s"), "para confirmar el pago"),
       h("div", { class: "card stat" }, h("b", {}, "< $0,01"), "de costo de la red"),

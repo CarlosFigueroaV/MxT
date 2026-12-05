@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveDonation } from "../lib/my-donations";
 import { ReceiptError } from "../lib/receipt";
 import { inicio } from "./inicio";
 import { panel } from "./panel";
@@ -54,6 +55,23 @@ describe("portada", () => {
     const el = inicio();
     expect(el.textContent).toContain("Truway Pay");
     expect(el.querySelector('a[href="#/cobrar"]')).not.toBeNull();
+  });
+
+  it("sin donaciones guardadas no muestra el bloque Mis donaciones", () => {
+    localStorage.clear();
+    expect(inicio().textContent).not.toContain("Mis donaciones");
+  });
+
+  it("al volver, muestra las donaciones guardadas arriba, antes de explicar cómo funciona", () => {
+    localStorage.clear();
+    saveDonation({ hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "Útiles 2027", at: new Date().toISOString(), panel: `#/panel/${TREASURY}/MxT-AB23CD` });
+    const el = inicio();
+    const mine = el.querySelector(".saved-donations")!;
+    expect(mine.textContent).toContain("Fundación Luz");
+    expect(mine.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
+    const how = el.querySelector("#como")!;
+    expect(mine.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    localStorage.clear();
   });
 });
 
