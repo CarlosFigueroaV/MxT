@@ -12,7 +12,7 @@ export function myDonations(): HTMLElement | null {
   const all = savedDonations();
   if (all.length === 0) return null;
   const extra = all.length - SHOWN;
-  return h("section", { class: "saved-donations" },
+  return h("section", { class: "saved-donations", id: "mis-donaciones", tabindex: "-1" },
     h("h2", {}, "Mis donaciones"),
     h("ol", { class: "saved-list" },
       ...all.slice(0, SHOWN).map((d) =>

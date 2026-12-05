@@ -60,6 +60,25 @@ describe("portada", () => {
   it("sin donaciones guardadas no muestra el bloque Mis donaciones", () => {
     localStorage.clear();
     expect(inicio().textContent).not.toContain("Mis donaciones");
+    expect(inicio().querySelector(".mine-link")).toBeNull();
+  });
+
+  it("con donaciones guardadas, un botón de la cabecera baja hasta ellas y lleva el foco allí", () => {
+    localStorage.clear();
+    const at = new Date().toISOString();
+    saveDonation({ hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "", at, panel: `#/panel/${TREASURY}/MxT-AB23CD` });
+    saveDonation({ hash: HASH.replace(/^c/, "d"), label: "$20.000", foundation: "Manos Unidas", cause: "", at, panel: `#/panel/${TREASURY}/MxT-AB23CD` });
+    const el = inicio();
+    document.body.append(el);
+    const block = el.querySelector<HTMLElement>("#mis-donaciones")!;
+    block.scrollIntoView = vi.fn();
+    const link = el.querySelector<HTMLButtonElement>("header .mine-link")!;
+    expect(link.textContent).toBe("Mis donaciones (2)");
+    link.click();
+    expect(block.scrollIntoView).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(block);
+    el.remove();
+    localStorage.clear();
   });
 
   it("al volver, muestra las donaciones guardadas arriba, antes de explicar cómo funciona", () => {

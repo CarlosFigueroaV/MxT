@@ -1,5 +1,6 @@
 import { h } from "../ui/dom";
 import { icon, type IconName } from "../ui/icons";
+import { savedDonations } from "../lib/my-donations";
 import { myDonations } from "../ui/my-donations";
 import { revealOnScroll } from "../ui/reveal";
 
@@ -13,12 +14,27 @@ const node = (label: string, sub: string | Node, letter: string, name: IconName)
 const term = (word: string, meaning: string) =>
   h("div", { class: "card" }, h("strong", {}, word), h("p", { class: "muted" }, meaning));
 
+/** Botón de la cabecera que baja hasta "Mis donaciones" (el bloque queda varias pantallas más abajo). */
+function mineLink(count: number): HTMLElement {
+  const link = h("button", { class: "mine-link", type: "button" }, `Mis donaciones (${count})`);
+  link.addEventListener("click", () => {
+    const block = document.getElementById("mis-donaciones");
+    if (!block) return;
+    block.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    block.focus({ preventScroll: true });
+  });
+  return link;
+}
+
 /** Portada: qué es, cómo funciona y palabras nuevas explicadas, sin jerga. */
 export function inicio(): HTMLElement {
+  const saved = savedDonations().length;
   const page = h("div", { class: "page" },
     h("header", { class: "top" },
       h("div", { class: "logo" }, "Truway ", h("b", {}, "Pay")),
-      h("span", { class: "badge-testnet", title: "Igual a la red real, pero el dinero no vale nada" }, "Red de pruebas")),
+      h("div", { class: "top-actions" },
+        saved ? mineLink(saved) : null,
+        h("span", { class: "badge-testnet", title: "Igual a la red real, pero el dinero no vale nada" }, "Red de pruebas"))),
     h("main", { class: "wrap" },
     h("section", { class: "hero" },
       h("div", { "data-stagger": true },
