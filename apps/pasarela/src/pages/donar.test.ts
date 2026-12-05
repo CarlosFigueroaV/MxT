@@ -129,6 +129,8 @@ describe("Donar a una campaña de Truway", () => {
     expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "12.5");
     expect(m.celebrate).toHaveBeenCalledOnce();
     expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $50.000!");
+    // El botón Donar ya no existe: el foco pasa al agradecimiento para que el lector lo anuncie.
+    expect(document.activeElement).toBe(el.querySelector("h1"));
     expect(el.textContent).toContain("Confirmado por la red en 4,1 s");
     expect(el.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();

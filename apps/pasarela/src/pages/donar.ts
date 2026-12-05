@@ -34,6 +34,18 @@ const action = (kind: "btn-dark" | "btn-ghost" | "btn-soft", href: string, label
     ? h("a", { class: `btn ${kind}`, href, target: "_blank", rel: "noopener" }, label, arrow("↗"))
     : h("a", { class: `btn ${kind}`, href, }, label, kind === "btn-dark" ? arrow("→") : null);
 
+/**
+ * Muestra el agradecimiento y le pasa el foco a su título. El botón Donar desaparece al confirmar:
+ * sin esto, quien usa teclado o lector de pantalla queda al comienzo de la página sin oír qué pasó.
+ */
+function showSuccess(root: HTMLElement, ...children: Parameters<typeof h>[2][]): void {
+  const success = h("div", { class: "success" }, ...children);
+  mount(root, success);
+  const title = success.querySelector("h1");
+  title?.setAttribute("tabindex", "-1");
+  title?.focus();
+}
+
 /** Revisa que la cuenta de quien recibe exista y acepte dólares digitales. */
 async function checkReceiver(charge: Charge): Promise<string | null> {
   try {
@@ -188,14 +200,13 @@ export function donar(encoded: string): HTMLElement {
       renderSteps(status, steps, steps.length);
       picker.stop();
       celebrate();
-      mount(
+      showSuccess(
         root,
-        h("div", { class: "success", "aria-live": "polite" },
-          successMark(),
-          h("h1", {}, `¡Gracias por donar ${label}!`),
-          h("p", {}, `${charge.merchant} recibió ${formatStroops(toStroops(donation.amount))} dólares digitales en su cuenta.`),
-          h("p", { class: "muted" }, `La red lo confirmó en ${seconds(paid.elapsedMs)} s · costo de la red: 0,00001 XLM`),
-          h("div", { class: "success-actions" }, action("btn-soft", NETWORK.explorerTx(paid.hash), "Ver el comprobante público en Stellar", true))),
+        successMark(),
+        h("h1", {}, `¡Gracias por donar ${label}!`),
+        h("p", {}, `${charge.merchant} recibió ${formatStroops(toStroops(donation.amount))} dólares digitales en su cuenta.`),
+        h("p", { class: "muted" }, `La red lo confirmó en ${seconds(paid.elapsedMs)} s · costo de la red: 0,00001 XLM`),
+        h("div", { class: "success-actions" }, action("btn-soft", NETWORK.explorerTx(paid.hash), "Ver el comprobante público en Stellar", true)),
       );
     } catch (e) {
       showFailure(e);
@@ -241,18 +252,17 @@ export function donar(encoded: string): HTMLElement {
       const after = goalBar();
       after.update(goalProgress(reg.total - toStroops(donation.amount), rate, charge.goal));
       window.setTimeout(() => after.update(goalProgress(reg.total, rate, charge.goal)), 300);
-      mount(
+      showSuccess(
         root,
-        h("div", { class: "success", "aria-live": "polite" },
-          successMark(),
-          h("h1", {}, `¡Gracias por donar ${label}!`),
-          h("p", {}, `Tu donación quedó registrada en Truway: ${formatStroops(toStroops(donation.amount))} dólares digitales para ${charge.merchant}.`),
-          h("div", { class: "card", style: "text-align:left" }, after.el),
-          h("p", { class: "muted" }, `Confirmado por la red en ${seconds(reg.elapsedMs)} s`),
-          h("div", { class: "success-actions" },
-            action("btn-dark", `#/recibo/${reg.hash}`, "Ver mi comprobante"),
-            action("btn-ghost", `#/panel/${donation.treasury}/${campaignId}${charge.goal ? `/${charge.goal}` : ""}`, "Ver todas las donaciones de la campaña"),
-            action("btn-soft", NETWORK.explorerTx(reg.hash), "Ver el registro público en Stellar", true))),
+        successMark(),
+        h("h1", {}, `¡Gracias por donar ${label}!`),
+        h("p", {}, `Tu donación quedó registrada en Truway: ${formatStroops(toStroops(donation.amount))} dólares digitales para ${charge.merchant}.`),
+        h("div", { class: "card", style: "text-align:left" }, after.el),
+        h("p", { class: "muted" }, `Confirmado por la red en ${seconds(reg.elapsedMs)} s`),
+        h("div", { class: "success-actions" },
+          action("btn-dark", `#/recibo/${reg.hash}`, "Ver mi comprobante"),
+          action("btn-ghost", `#/panel/${donation.treasury}/${campaignId}${charge.goal ? `/${charge.goal}` : ""}`, "Ver todas las donaciones de la campaña"),
+          action("btn-soft", NETWORK.explorerTx(reg.hash), "Ver el registro público en Stellar", true)),
       );
     } catch (e) {
       showFailure(e);

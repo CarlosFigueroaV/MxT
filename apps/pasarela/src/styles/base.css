@@ -43,5 +43,5 @@ a { color: var(--blue); }
 .btn-ghost:hover:not(:disabled) { background: var(--blue-soft); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 /* El contenido nuevo recibe el foco al cambiar de pantalla; el anillo se reserva para controles. */
-main[tabindex="-1"]:focus { outline: none; }
+main[tabindex="-1"]:focus, h1[tabindex="-1"]:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
