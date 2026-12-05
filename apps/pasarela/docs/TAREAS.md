@@ -90,3 +90,12 @@ un commit por paso.
 |---|---|---|---|
 | T40 | **Revisión de seguridad** del flujo de donación: la llave secreta de la cuenta de prueba vive en `sessionStorage` (`wallet/demo.ts`), validar que `charge.ts` rechace enlaces manipulados (montos, cuentas, tesorería, meta), agregar una política CSP en `index.html` y comprobar que ningún texto del enlace entra como HTML. Corre el agente `security-reviewer` y deja pruebas por cada hallazgo | Carlos | [ ] |
 | T41 | **Tamaño del paquete.** El JS pesa 660 kB (147 kB comprimido) y Vite avisa. Separa `@stellar/stellar-sdk` con `import()` dinámico en Donar y Recibir donaciones y mide la carga en móvil con 4G | Carlos | [ ] |
+
+### Producto y decisiones
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T42 | **Historial del panel limitado.** `campaignDonations` (`lib/truway.ts`) solo mira unos 6 días atrás porque el RPC no guarda más. Una campaña vieja pierde donaciones en el panel y la barra de meta baja. Decide: guardar el ledger inicial dentro del enlace de la campaña, o leer por transacciones desde Horizon, o documentar el límite | Carlos | [ ] |
+| T43 | **Una tesorería por fundación.** Todas las campañas usan la tesorería de demostración `TRUWAY.demoTreasury`, así que sus donaciones se mezclan en el contrato. Con Truway: definir si cada fundación despliega o inicializa la suya y cómo se crea sin llaves de mainnet | Carlos | [ ] |
+| T44 | **Pago en pesos (Abroad Finance).** Hoy el peso es solo cotización y no hay retiro a COP. Su API es solo de producción y sin sandbox: decidir con Truway si se integra, quién guarda las credenciales y cómo se prueba sin dinero real. No poner llaves en el repositorio | Carlos | [ ] |
+| T45 | **Conservar la cuenta de prueba (propuesta, sin confirmar).** La cuenta de la fundación se pierde al cerrar la pestaña. Opción: guardarla en `localStorage` con un botón "Guardar mi acceso". Santiago aún no la aprobó: confirmar antes de hacerla | Carlos | [ ] |
