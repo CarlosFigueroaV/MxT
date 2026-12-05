@@ -1,7 +1,6 @@
 import { h } from "../ui/dom";
 import { icon, type IconName } from "../ui/icons";
 import { savedDonations } from "../lib/my-donations";
-import { myDonations } from "../ui/my-donations";
 import { revealOnScroll } from "../ui/reveal";
 
 const node = (label: string, sub: string | Node, letter: string, name: IconName) =>
@@ -14,26 +13,14 @@ const node = (label: string, sub: string | Node, letter: string, name: IconName)
 const term = (word: string, meaning: string) =>
   h("div", { class: "card" }, h("strong", {}, word), h("p", { class: "muted" }, meaning));
 
-/** Botón de la cabecera que baja hasta "Mis donaciones" (el bloque queda varias pantallas más abajo). */
-function mineLink(count: number): HTMLElement {
-  const link = h("button", { class: "mine-link", type: "button" }, `Mis donaciones (${count})`);
-  link.addEventListener("click", () => {
-    const block = document.getElementById("mis-donaciones");
-    if (!block) return;
-    block.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    block.focus({ preventScroll: true });
-  });
-  return link;
-}
-
 /** Portada: qué es, cómo funciona y palabras nuevas explicadas, sin jerga. */
 export function inicio(): HTMLElement {
-  const saved = savedDonations().length;
+  const hasSaved = savedDonations().length > 0;
   const page = h("div", { class: "page" },
     h("header", { class: "top" },
       h("div", { class: "logo" }, "Truway ", h("b", {}, "Pay")),
       h("div", { class: "top-actions" },
-        saved ? mineLink(saved) : null,
+        hasSaved ? h("a", { class: "mine-link", href: "#/mis-donaciones" }, "Mis donaciones") : null,
         h("span", { class: "badge-testnet", title: "Igual a la red real, pero el dinero no vale nada" }, "Red de pruebas"))),
     h("main", { class: "wrap" },
     h("section", { class: "hero" },
@@ -50,7 +37,6 @@ export function inicio(): HTMLElement {
         node("Stellar convierte", "automático, en el mismo pago", "2", "convertir"),
         h("div", { class: "coin" }),
         node("La fundación recibe", h("span", {}, "en su propia cuenta, ", h("strong", {}, "registrado en Truway")), "3", "fundacion"))),
-    myDonations(),
     h("section", { class: "stats", "data-stagger": true },
       h("div", { class: "card stat" }, h("b", {}, "≈ 5 s"), "para confirmar el pago"),
       h("div", { class: "card stat" }, h("b", {}, "< $0,01"), "de costo de la red"),

@@ -31,7 +31,6 @@ describe("bloque Mis donaciones", () => {
     saveDonation(donation(2, { label: "$20.000", foundation: "Manos Unidas", cause: "Becas" }));
     saveDonation(donation(1));
     const el = myDonations()!;
-    expect(el.querySelector("h2")!.textContent).toBe("Mis donaciones");
     const items = [...el.querySelectorAll("li")];
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain("Fundación Luz");
@@ -50,11 +49,13 @@ describe("bloque Mis donaciones", () => {
     expect(li.querySelector(".saved-cause")).toBeNull();
   });
 
-  it("muestra las 5 más recientes y avisa cuántas hay de más", () => {
+  it("muestra todas las guardadas, la más reciente primero, sin recortar", () => {
     for (let i = 1; i <= 8; i++) saveDonation(donation(i));
     const el = myDonations()!;
-    expect(el.querySelectorAll("li")).toHaveLength(5);
-    expect(el.textContent).toContain("3 donaciones más");
+    const items = [...el.querySelectorAll("li")];
+    expect(items).toHaveLength(8);
+    expect(items[0].querySelector("a.receipt-link")!.getAttribute("href")).toBe(`#/recibo/${hash(1)}`);
+    expect(el.textContent).not.toContain("donaciones más");
   });
 
   it("aclara dónde está guardado y que el registro en la red es permanente", () => {

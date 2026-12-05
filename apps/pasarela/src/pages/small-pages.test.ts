@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveDonation } from "../lib/my-donations";
 import { ReceiptError } from "../lib/receipt";
 import { inicio } from "./inicio";
+import { misDonaciones } from "./mis-donaciones";
 import { panel } from "./panel";
 import { recibo } from "./recibo";
 
@@ -63,34 +64,39 @@ describe("portada", () => {
     expect(inicio().querySelector(".mine-link")).toBeNull();
   });
 
-  it("con donaciones guardadas, un botón de la cabecera baja hasta ellas y lleva el foco allí", () => {
+  it("con donaciones guardadas, solo agrega un botón a la derecha de la cabecera que lleva a su pantalla", () => {
     localStorage.clear();
     const at = new Date().toISOString();
-    saveDonation({ hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "", at, panel: `#/panel/${TREASURY}/MxT-AB23CD` });
-    saveDonation({ hash: HASH.replace(/^c/, "d"), label: "$20.000", foundation: "Manos Unidas", cause: "", at, panel: `#/panel/${TREASURY}/MxT-AB23CD` });
+    saveDonation({ hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "Útiles 2027", at, panel: `#/panel/${TREASURY}/MxT-AB23CD` });
     const el = inicio();
-    document.body.append(el);
-    const block = el.querySelector<HTMLElement>("#mis-donaciones")!;
-    block.scrollIntoView = vi.fn();
-    const link = el.querySelector<HTMLButtonElement>("header .mine-link")!;
-    expect(link.textContent).toBe("Mis donaciones (2)");
-    link.click();
-    expect(block.scrollIntoView).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(block);
-    el.remove();
+    const link = el.querySelector<HTMLAnchorElement>("header .mine-link")!;
+    expect(link.textContent).toBe("Mis donaciones");
+    expect(link.getAttribute("href")).toBe("#/mis-donaciones");
+    // La portada no muestra la lista: ni el bloque ni los datos de la donación.
+    expect(el.querySelector(".saved-donations")).toBeNull();
+    expect(el.textContent).not.toContain("Fundación Luz");
+    localStorage.clear();
+  });
+});
+
+describe("pantalla Mis donaciones", () => {
+  it("lista las donaciones guardadas con su comprobante y vuelve a la portada", () => {
+    localStorage.clear();
+    saveDonation({ hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "Útiles 2027", at: new Date().toISOString(), panel: `#/panel/${TREASURY}/MxT-AB23CD` });
+    const el = misDonaciones();
+    expect(el.querySelector("h1")!.textContent).toBe("Mis donaciones");
+    expect(el.querySelector('a[href="#/"]')).not.toBeNull();
+    expect(el.textContent).toContain("Fundación Luz");
+    expect(el.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
     localStorage.clear();
   });
 
-  it("al volver, muestra las donaciones guardadas arriba, antes de explicar cómo funciona", () => {
+  it("sin donaciones lo explica y ofrece volver a empezar", () => {
     localStorage.clear();
-    saveDonation({ hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "Útiles 2027", at: new Date().toISOString(), panel: `#/panel/${TREASURY}/MxT-AB23CD` });
-    const el = inicio();
-    const mine = el.querySelector(".saved-donations")!;
-    expect(mine.textContent).toContain("Fundación Luz");
-    expect(mine.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
-    const how = el.querySelector("#como")!;
-    expect(mine.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    localStorage.clear();
+    const el = misDonaciones();
+    expect(el.querySelector("h1")!.textContent).toBe("Mis donaciones");
+    expect(el.textContent).toContain("Todavía no has donado desde este navegador");
+    expect(el.querySelector(".saved-list")).toBeNull();
   });
 });
 

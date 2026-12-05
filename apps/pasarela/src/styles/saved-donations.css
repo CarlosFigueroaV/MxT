@@ -1,6 +1,8 @@
-/* Mis donaciones: lo que esta persona donó desde este navegador, en la portada. */
-.saved-donations { display: grid; gap: 14px; max-width: 720px; margin: 0 auto; padding: 0 0 40px; }
-.saved-donations h2 { margin: 0; text-align: center; font-size: clamp(24px, 4vw, 32px); }
+/* Mis donaciones: lo que esta persona donó desde este navegador, en su propia pantalla. */
+.saved-donations { display: grid; gap: 14px; }
+.checkout.mine h1 { margin: 0; }
+.saved-empty { display: grid; gap: 4px; padding: 22px; text-align: center; }
+.saved-empty p { margin: 0; }
 .saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .saved-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 20px; border-radius: var(--radius-sm); }
 .saved-main { display: grid; gap: 2px; min-width: 0; }
@@ -9,10 +11,8 @@
 .saved-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 700; }
 .saved-note { margin: 0; text-align: center; font-size: 13px; }
 
-/* Botón de la cabecera que baja hasta Mis donaciones. */
+/* Botón de la cabecera que abre Mis donaciones. */
 .top-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
-.mine-link { min-height: 36px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: var(--pill); background: #fff; color: var(--ink); font: 700 13px var(--font); cursor: pointer; transition: border-color 180ms var(--ease), color 180ms var(--ease); }
+.mine-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; text-decoration: none; border: 1.5px solid var(--line); border-radius: var(--pill); background: #fff; color: var(--ink); font: 700 13px var(--font); cursor: pointer; transition: border-color 180ms var(--ease), color 180ms var(--ease); }
 .mine-link:hover { border-color: var(--blue); color: var(--blue); }
-.saved-donations { scroll-margin-top: 20px; }
-.saved-donations:focus { outline: none; }
 .top .logo { white-space: nowrap; }

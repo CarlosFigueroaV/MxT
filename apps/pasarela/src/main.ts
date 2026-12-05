@@ -20,6 +20,7 @@ const TITLES: Record<string, string> = {
   donar: "Donar",
   panel: "Donaciones de la campaña",
   recibo: "Comprobante de donación",
+  "mis-donaciones": "Mis donaciones",
 };
 let firstRender = true;
 
@@ -44,6 +45,7 @@ async function load(route: string, data: string, extra: string, goal: string): P
     const { panel } = await import("./pages/panel");
     return () => panel(data, extra, goal);
   }
+  if (route === "mis-donaciones") return (await import("./pages/mis-donaciones")).misDonaciones;
   if (route === "recibo") {
     const { recibo } = await import("./pages/recibo");
     return () => recibo(data);
