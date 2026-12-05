@@ -42,7 +42,7 @@ body::after { bottom: -30vmax; right: -22vmax; background: radial-gradient(close
 @keyframes cta-ping { 0% { transform: scale(1); opacity: 0.35; } 70%, 100% { transform: scale(1.05, 1.32); opacity: 0; } }
 
 /* Opción elegida: la marca rebota al aparecer. */
-[aria-pressed="true"] > .option-check { animation: check-pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+[aria-checked="true"] > .option-check { animation: check-pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes check-pop { from { transform: scale(0); } }
 
 /* Tarjetas de la portada: se elevan al pasar el cursor. */
@@ -52,5 +52,5 @@ body::after { bottom: -30vmax; right: -22vmax; background: radial-gradient(close
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body::before, body::after, .mark-disc, .mark-tick, .mark-ring, .pay-button::after, [aria-pressed="true"] > .option-check { animation: none; }
+  body::before, body::after, .mark-disc, .mark-tick, .mark-ring, .pay-button::after, [aria-checked="true"] > .option-check { animation: none; }
 }

@@ -14,6 +14,8 @@ export interface AssetPicker {
   stop(): void;
 }
 
+const TITLE_ID = "asset-picker-title";
+
 /**
  * "¿Con qué donas?": dos tarjetas (dólares digitales / lumens) con lo que costaría cada una. La
  * cotización se renueva sola cada 15 s, sin mostrar contador. Avisa la cotización elegida.
@@ -29,7 +31,8 @@ export function assetPicker(dest: AssetId, onQuote: (q: Quote | null) => void): 
   const options = OPTIONS.map((id) => {
     const info = ASSETS[id];
     const cost = h("div", { class: "asset-cost" }, "—");
-    const card = h("button", { class: "asset-card", type: "button", "aria-pressed": "false" },
+    // Es una elección entre opciones: el lector de pantalla las anuncia como "opción 1 de 2".
+    const card = h("button", { class: "asset-card", type: "button", role: "radio", "aria-checked": "false", tabindex: "-1" },
       h("span", { class: "option-check", "aria-hidden": "true" }, "✓"),
       h("span", { class: "asset-dot", style: `background:${info.color}`, "aria-hidden": "true" }, id === "USDC" ? "$" : "✦"),
       h("strong", {}, info.name),
@@ -42,13 +45,27 @@ export function assetPicker(dest: AssetId, onQuote: (q: Quote | null) => void): 
     });
     return { id, card, cost };
   });
-  const cards = h("div", { class: "pay-with" }, ...options.map((o) => o.card));
+  const cards = h("div", { class: "pay-with", role: "radiogroup", "aria-labelledby": TITLE_ID }, ...options.map((o) => o.card));
+
+  // Como en cualquier grupo de opciones: Tab entra a la elegida y las flechas cambian de opción.
+  cards.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const enabled = options.filter((o) => !o.card.disabled);
+    const at = enabled.findIndex((o) => o.id === selected);
+    const next = enabled[(at + step + enabled.length) % enabled.length];
+    if (!next) return;
+    next.card.click();
+    next.card.focus();
+  });
 
   const draw = () => {
     for (const { id, card, cost } of options) {
       const q = quotes[id];
       cost.textContent = !amount ? "—" : q === undefined ? "Calculando…" : q === null ? "Sin conversión disponible" : `${formatStroops(toStroops(q.sendAmount))} ${ASSETS[id].code}`;
-      card.setAttribute("aria-pressed", String(selected === id));
+      card.setAttribute("aria-checked", String(selected === id));
+      card.tabIndex = selected === id ? 0 : -1;
       card.disabled = q === null;
     }
   };
@@ -79,7 +96,7 @@ export function assetPicker(dest: AssetId, onQuote: (q: Quote | null) => void): 
   draw();
   return {
     el: h("section", { class: "picker" },
-      h("h2", {}, "¿Con qué donas?"),
+      h("h2", { id: TITLE_ID }, "¿Con qué donas?"),
       h("p", { class: "muted" }, "Si donas en lumens, Stellar los convierte solo: la fundación recibe dólares digitales."),
       cards),
     setAmount(next) {

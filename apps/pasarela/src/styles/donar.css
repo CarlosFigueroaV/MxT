@@ -27,14 +27,14 @@
 /* Opciones elegibles (con qué se dona): tarjetas blancas con marca de selección. */
 .pay-with { width: 100%; }
 .asset-card { position: relative; display: grid; align-content: start; justify-items: start; gap: 4px; padding: 18px 16px 16px; border: 1.5px solid var(--line); border-radius: 22px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease), background 180ms var(--ease); }
-.asset-card:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--blue); transform: translateY(-2px); }
+.asset-card:hover:not(:disabled):not([aria-checked="true"]) { border-color: var(--blue); transform: translateY(-2px); }
 .asset-card:active:not(:disabled) { transform: scale(0.98); }
 .asset-card:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-.asset-card[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 4px rgb(30 66 216 / 0.14); }
+.asset-card[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 4px rgb(30 66 216 / 0.14); }
 .asset-card:disabled { opacity: 0.5; cursor: not-allowed; }
 .asset-card strong { font-size: 16px; }
 .option-check { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: transparent; font-size: 13px; font-weight: 800; transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease); }
-[aria-pressed="true"] > .option-check { background: var(--blue); border-color: var(--blue); color: #fff; }
+[aria-checked="true"] > .option-check { background: var(--blue); border-color: var(--blue); color: #fff; }
 .asset-dot { width: 32px; height: 32px; margin-bottom: 6px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 800; }
 @media (max-width: 359px) { .pay-with { grid-template-columns: 1fr; } }
 
