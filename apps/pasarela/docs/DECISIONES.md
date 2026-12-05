@@ -96,3 +96,23 @@ credenciales de Abroad:
 2. **Cómo se prueba sin sandbox.** Por ejemplo, un retiro real de pocos dólares en mainnet,
    hecho por Truway con su propia cuenta y con un tope. Nunca con fondos de donantes.
 3. **Quién es el cliente de Abroad** (KYC): cada fundación o Truway como intermediario.
+
+## T49. Login de la fundación: decidido y hecho (sin servidor)
+
+**Decisión.** La fundación entra con un *código de acceso*, que es la llave de su cuenta de la red de
+pruebas. Se descartó correo y contraseña por ahora: exige un backend (guardar y recuperar cuentas,
+enviar correos) y una decisión de Truway sobre quién custodia las llaves.
+
+**Cómo funciona.**
+
+- Al crear su primera campaña la fundación ya tiene cuenta. En "Mi fundación" puede mostrar y copiar su código.
+- Desde otro equipo, `#/ingresar` + el código restauran la cuenta (`importDemo`, que verifica que exista en testnet).
+- Las campañas se guardan por fundación en el navegador y en la propia cuenta como datos
+  (`mxt:name` y `c:<código>`, 64 bytes por dato, hasta 30 campañas), de modo que no hace falta servidor.
+- Lo recaudado no se guarda: se lee siempre de la tesorería Truway.
+
+**Límites.** Quien pierde el código pierde el acceso. Hoy todas las campañas comparten una tesorería (T43).
+Mis donaciones (de quien dona) sigue siendo local al navegador.
+
+**Lo que Truway tiene que decidir** si quiere correo y contraseña: quién custodia las llaves (la
+fundación, Truway o una billetera con llaves de acceso) y si hay un backend para recuperar cuentas.

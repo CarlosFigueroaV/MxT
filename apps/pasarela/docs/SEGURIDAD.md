@@ -26,6 +26,15 @@ dependencias. Cada hallazgo corregido tiene su prueba.
 
 ## Riesgos que quedan
 
+- **El código de acceso de la fundación es su llave secreta.** "Entrar a tu fundación" (`#/ingresar`) y
+  "Mostrar mi código de acceso" (`#/fundacion`) mueven la llave de la cuenta de prueba entre equipos.
+  Salvaguardas: el campo es de tipo contraseña; `importDemo` solo acepta una llave válida cuya cuenta
+  exista en testnet (una llave de cuenta real no se guarda); al ocultar el código se borra del documento;
+  salir pide confirmación y avisa que sin el código no se puede volver; la pantalla avisa "nunca escribas
+  aquí la llave de una cuenta real". Lo que se publica en la cuenta (`mxt:name`, `c:<código>`) es público,
+  como todo en la red: solo lleva nombre, causa, meta y fecha. **En mainnet este mecanismo no debe existir**:
+  habría que usar una billetera real o llaves de acceso.
+
 - **La llave de la cuenta de prueba vive en el navegador.** Está en `localStorage`: queda
   guardada hasta que se borre (con `forgetDemo` o borrando los datos del sitio) y cualquier
   script del mismo origen puede leerla. La CSP y la ausencia de `innerHTML` reducen ese riesgo.
