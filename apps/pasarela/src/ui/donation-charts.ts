@@ -38,9 +38,11 @@ function kpis(donations: readonly Donation[], rate: string): HTMLElement {
 
 /** Recaudado en el tiempo: línea en escalón con relleno, un punto por donación y la meta del eje redondeada. */
 function totalChart(donations: readonly Donation[], rate: string, nowMs: number, animate: boolean): SVGElement {
-  const W = 640;
-  const H = 250;
-  const m = { left: 62, right: 20, top: 20, bottom: 36 };
+  // En el celular el SVG se escala a la mitad: se dibuja más angosto para que los textos sigan legibles.
+  const narrow = innerWidth < 640;
+  const W = narrow ? 360 : 640;
+  const H = narrow ? 240 : 250;
+  const m = { left: narrow ? 54 : 62, right: 16, top: 20, bottom: 36 };
   const series = cumulativeSeries(donations);
   const first = series[0].at;
   const end = Math.max(series[series.length - 1].at, nowMs);

@@ -56,6 +56,18 @@ describe("gráficas del panel", () => {
     expect(svg.querySelectorAll("circle.chart-dot")).toHaveLength(3);
   });
 
+  it("en pantallas angostas dibuja la gráfica más pequeña para que sus textos se lean", () => {
+    const wide = donationCharts();
+    wide.update(sample, RATE, NOW);
+    vi.stubGlobal("innerWidth", 360);
+    const narrow = donationCharts();
+    narrow.update(sample, RATE, NOW);
+    vi.unstubAllGlobals();
+    const width = (c: { el: HTMLElement }) => Number(c.el.querySelector("svg.chart-total")!.getAttribute("viewBox")!.split(" ")[2]);
+    expect(width(narrow)).toBeLessThan(width(wide));
+    expect(width(narrow)).toBeLessThanOrEqual(400);
+  });
+
   it("agrupa las donaciones por tamaño", () => {
     const charts = donationCharts();
     charts.update(sample, RATE, NOW);
