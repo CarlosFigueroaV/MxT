@@ -1,0 +1,12 @@
+/* Comprobante de una donación (#/recibo/<hash>). */
+.receipt { display: grid; gap: 16px; }
+.receipt h1 { margin: 0 0 8px; font-size: clamp(26px, 6vw, 32px); }
+.receipt .success p { margin: 0; text-wrap: balance; }
+.receipt-card { display: grid; gap: 6px; text-align: center; }
+.receipt-card p { margin: 0; }
+.receipt-rows { display: grid; margin: 16px 0 0; text-align: left; }
+.receipt-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.receipt-row dt { color: var(--muted); font-size: 14px; }
+.receipt-row dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.receipt-row code { font: 600 14px ui-monospace, "Cascadia Code", monospace; }
+.receipt .btn { text-decoration: none; }
