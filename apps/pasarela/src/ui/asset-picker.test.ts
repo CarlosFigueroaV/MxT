@@ -51,6 +51,13 @@ describe("¿Con qué donas?", () => {
     picker.stop();
   });
 
+  it("no muestra ningún contador junto a la pregunta, aunque el precio se renueve solo", () => {
+    const picker = assetPicker("USDC", () => undefined);
+    expect(picker.el.querySelector(".ring")).toBeNull();
+    expect(picker.el.querySelector("[role=img], .picker-head")).toBeNull();
+    picker.stop();
+  });
+
   it("renueva el precio cada 15 s y deja de hacerlo con stop()", async () => {
     const picker = assetPicker("USDC", () => undefined);
     picker.setAmount("10");

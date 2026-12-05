@@ -16,7 +16,7 @@ export interface AssetPicker {
 
 /**
  * "¿Con qué donas?": dos tarjetas (dólares digitales / lumens) con lo que costaría cada una. La
- * cotización se renueva cada 15 s y un anillo muestra cuánto falta. Avisa la cotización elegida.
+ * cotización se renueva sola cada 15 s, sin mostrar contador. Avisa la cotización elegida.
  */
 export function assetPicker(dest: AssetId, onQuote: (q: Quote | null) => void): AssetPicker {
   let amount: string | null = null;
@@ -24,7 +24,6 @@ export function assetPicker(dest: AssetId, onQuote: (q: Quote | null) => void): 
   let quotes: Partial<Record<AssetId, Quote | null>> = {};
   let left = REFRESH_S;
   let request = 0;
-  const ring = h("span", { class: "ring", role: "img", "aria-label": "Tiempo para renovar el precio" });
   const cards = h("div", { class: "pay-with" });
 
   const draw = () => {
@@ -69,14 +68,13 @@ export function assetPicker(dest: AssetId, onQuote: (q: Quote | null) => void): 
 
   const timer = window.setInterval(() => {
     left -= 1;
-    ring.style.setProperty("--p", `${(left / REFRESH_S) * 100}%`);
     if (left <= 0) void refresh();
   }, 1000);
 
   draw();
   return {
     el: h("section", { class: "picker" },
-      h("div", { class: "picker-head" }, h("h2", {}, "¿Con qué donas?"), ring),
+      h("h2", {}, "¿Con qué donas?"),
       h("p", { class: "muted" }, "Si donas en lumens, Stellar los convierte solo: la fundación recibe dólares digitales."),
       cards),
     setAmount(next) {
