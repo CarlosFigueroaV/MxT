@@ -1,0 +1,44 @@
+/* Gráficas del panel: indicadores, línea en escalón, barras por tamaño y actividad de la semana. */
+.checkout.panel { max-width: 880px; }
+.insights { display: grid; gap: 14px; }
+.insights-empty { margin: 0; padding: 26px 20px; border-radius: var(--radius); border: 1.5px dashed var(--line); text-align: center; }
+
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.kpi { display: grid; gap: 4px; padding: 16px 18px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow); }
+.kpi-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.kpi-value { font-size: clamp(20px, 4.5vw, 26px); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+.chart-card { display: grid; gap: 12px; }
+.chart-card h3 { margin: 0; font-size: 16px; }
+.chart-row { display: grid; gap: 14px; }
+svg.chart-total, svg.chart-days { width: 100%; height: auto; display: block; overflow: visible; }
+
+.chart-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 5; }
+.chart-axis { fill: var(--muted); font: 600 12px var(--font); }
+.chart-line { fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-dot { fill: #fff; stroke: var(--blue); stroke-width: 2.5; }
+.chart-dot.last { fill: var(--blue); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 2px 6px rgb(30 66 216 / 0.45)); }
+.chart-bar { fill: #b9c6f5; transition: fill 200ms var(--ease); }
+.chart-bar:hover { fill: var(--blue-strong); }
+.chart-bar.today { fill: var(--blue); }
+.chart-bar-value { fill: var(--ink); font: 800 13px var(--font); }
+
+.hbars { display: grid; gap: 14px; }
+.hbar { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label count" "track track"; gap: 6px 10px; align-items: baseline; }
+.hbar-label { grid-area: label; font-size: 14px; font-weight: 600; }
+.hbar-count { grid-area: count; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hbar-track { grid-area: track; height: 10px; border-radius: var(--pill); background: var(--surface-2); overflow: hidden; }
+.hbar-fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), #4b6bff); transition: width 600ms var(--ease); }
+
+@media (min-width: 720px) {
+  .kpis { grid-template-columns: repeat(4, 1fr); }
+  .chart-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* La línea se dibuja sola al aparecer; con movimiento reducido se ve completa desde el inicio. */
+@media (prefers-reduced-motion: no-preference) {
+  .chart-line.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line 1100ms var(--ease) forwards; }
+  .chart-area { animation: fade-in 900ms var(--ease) both; }
+}
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }

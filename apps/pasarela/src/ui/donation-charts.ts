@@ -54,14 +54,14 @@ function totalChart(donations: readonly Donation[], rate: string, nowMs: number,
   const timeLabel = (ms: number) => (end - start > 1.5 * DAY_MS ? dayFormat : hourFormat).format(ms);
 
   const grid = [0, yMax / 2, yMax].flatMap((value) => [
-    s("line", { class: "grid", x1: m.left, x2: W - m.right, y1: y(value), y2: y(value) }),
-    s("text", { class: "axis", x: m.left - 10, y: y(value) + 4, "text-anchor": "end" }, compactPesos(value)),
+    s("line", { class: "chart-grid", x1: m.left, x2: W - m.right, y1: y(value), y2: y(value) }),
+    s("text", { class: "chart-axis", x: m.left - 10, y: y(value) + 4, "text-anchor": "end" }, compactPesos(value)),
   ]);
   const xLabels = [start, (start + end) / 2, end].map((t, i) =>
-    s("text", { class: "axis", x: x(t), y: H - 10, "text-anchor": i === 0 ? "start" : i === 2 ? "end" : "middle" }, timeLabel(t)));
+    s("text", { class: "chart-axis", x: x(t), y: H - 10, "text-anchor": i === 0 ? "start" : i === 2 ? "end" : "middle" }, timeLabel(t)));
   const dots = series.map((p, i) => {
     const isLast = i === series.length - 1;
-    const dot = s("circle", { class: isLast ? "dot last" : "dot", cx: x(p.at), cy: y(pesosNumber(p.total, rate)), r: isLast ? 6 : 4 });
+    const dot = s("circle", { class: isLast ? "chart-dot last" : "chart-dot", cx: x(p.at), cy: y(pesosNumber(p.total, rate)), r: isLast ? 6 : 4 });
     dot.append(s("title", {}, `${hourFormat.format(p.at)} · ${pesosText(p.total, rate)} acumulados`));
     return dot;
   });
@@ -92,19 +92,19 @@ function daysChart(days: readonly DayActivity[]): SVGElement {
     const cx = m.left + slot * i + slot / 2;
     const top = y(day.count);
     const isToday = i === days.length - 1;
-    const bar = s("rect", { class: isToday ? "bar today" : "bar", x: cx - barWidth / 2, y: day.count ? top : H - m.bottom - 2,
+    const bar = s("rect", { class: isToday ? "chart-bar today" : "chart-bar", x: cx - barWidth / 2, y: day.count ? top : H - m.bottom - 2,
       width: barWidth, height: day.count ? H - m.bottom - top : 2, rx: 6 });
     bar.append(s("title", {}, `${day.label}: ${plural(day.count)}`));
     return [
       bar,
-      day.count ? s("text", { class: "bar-value", x: cx, y: top - 7, "text-anchor": "middle" }, String(day.count)) : null,
-      s("text", { class: "axis", x: cx, y: H - 12, "text-anchor": "middle" }, day.label),
+      day.count ? s("text", { class: "chart-bar-value", x: cx, y: top - 7, "text-anchor": "middle" }, String(day.count)) : null,
+      s("text", { class: "chart-axis", x: cx, y: H - 12, "text-anchor": "middle" }, day.label),
     ];
   });
   const total = days.reduce((sum, d) => sum + d.count, 0);
   return s("svg", { class: "chart-days", viewBox: `0 0 ${W} ${H}`, role: "img",
     "aria-label": `Donaciones de los últimos 7 días: ${plural(total)} en total.` },
-    s("line", { class: "grid", x1: m.left, x2: W - m.right, y1: H - m.bottom, y2: H - m.bottom }),
+    s("line", { class: "chart-grid", x1: m.left, x2: W - m.right, y1: H - m.bottom, y2: H - m.bottom }),
     ...bars);
 }
 

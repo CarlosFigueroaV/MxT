@@ -53,7 +53,7 @@ describe("gráficas del panel", () => {
     expect(svg.getAttribute("aria-label")).toContain("3 donaciones");
     expect(svg.getAttribute("aria-label")).toContain("$180.000");
     expect(svg.querySelector("path.chart-line")!.getAttribute("d")).toMatch(/^M/);
-    expect(svg.querySelectorAll("circle.dot")).toHaveLength(3);
+    expect(svg.querySelectorAll("circle.chart-dot")).toHaveLength(3);
   });
 
   it("agrupa las donaciones por tamaño", () => {
@@ -72,7 +72,7 @@ describe("gráficas del panel", () => {
   it("muestra la actividad de 7 días y marca hoy", () => {
     const charts = donationCharts();
     charts.update(sample, RATE, NOW);
-    const bars = charts.el.querySelectorAll("svg.chart-days rect.bar");
+    const bars = charts.el.querySelectorAll("svg.chart-days rect.chart-bar");
     expect(bars).toHaveLength(7);
     expect(bars[6].getAttribute("class")).toContain("today");
     expect(charts.el.querySelector("svg.chart-days")!.getAttribute("aria-label")).toContain("3 donaciones");
@@ -84,14 +84,14 @@ describe("gráficas del panel", () => {
     const first = charts.el.querySelectorAll("svg, .kpi, .hbar").length;
     charts.update([...sample, donation(2, "2026-12-05T17:00:00Z", "GC")], RATE, NOW);
     expect(charts.el.querySelectorAll("svg, .kpi, .hbar").length).toBe(first);
-    expect(charts.el.querySelectorAll("svg.chart-total circle.dot")).toHaveLength(4);
+    expect(charts.el.querySelectorAll("svg.chart-total circle.chart-dot")).toHaveLength(4);
   });
 
   it("con una sola donación no produce valores inválidos en el dibujo", () => {
     const charts = donationCharts();
     charts.update([donation(12, "2026-12-05T17:00:00Z", "GA")], RATE, NOW);
     expect(charts.el.innerHTML).not.toMatch(/NaN|undefined|Infinity/);
-    expect(charts.el.querySelectorAll("svg.chart-total circle.dot")).toHaveLength(1);
+    expect(charts.el.querySelectorAll("svg.chart-total circle.chart-dot")).toHaveLength(1);
   });
 
   it("al volver de tener donaciones a no tener, muestra otra vez el aviso", () => {
