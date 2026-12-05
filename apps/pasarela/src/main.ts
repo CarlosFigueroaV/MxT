@@ -12,7 +12,7 @@ import { donar } from "./pages/donar";
 import { inicio } from "./pages/inicio";
 import { panel } from "./pages/panel";
 import { recibo } from "./pages/recibo";
-import { mount } from "./ui/dom";
+import { h, mount } from "./ui/dom";
 
 const app = document.getElementById("app")!;
 const HOME_TITLE = document.title;
@@ -53,5 +53,25 @@ function render(): void {
   firstRender = false;
 }
 
-window.addEventListener("hashchange", render);
-render();
+/** true si otra página nos muestra dentro de un iframe (o el navegador no deja saberlo). */
+function framed(): boolean {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+}
+
+// Contra el clickjacking: con la cuenta de prueba, donar es un solo clic, así que otra página no
+// debe poder mostrarnos dentro de un iframe y engañar ese clic. GitHub Pages no deja enviar la
+// cabecera `frame-ancestors`, por eso se revisa aquí y se ofrece abrir la página completa.
+if (framed()) {
+  mount(app,
+    h("main", { class: "checkout" },
+      h("h1", {}, "Abre Truway Pay en su propia pestaña"),
+      h("p", { class: "muted" }, "Por seguridad, las donaciones no se hacen dentro de otra página."),
+      h("a", { class: "btn btn-primary", href: location.href, target: "_top", rel: "noopener" }, "Abrir Truway Pay")));
+} else {
+  window.addEventListener("hashchange", render);
+  render();
+}
