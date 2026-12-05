@@ -43,7 +43,7 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
     name: "Lumens",
     code: "XLM",
     hint: "La moneda de Stellar; su precio cambia",
-    color: "#C6F432",
+    color: "#7B61FF",
     stable: false,
     asset: () => Asset.native(),
   },
