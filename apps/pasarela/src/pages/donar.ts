@@ -1,6 +1,7 @@
 import { formatStroops, toStroops } from "../lib/amounts";
 import { decodeCharge, type Charge } from "../lib/charge";
 import { userMessage } from "../lib/errors";
+import { saveDonation } from "../lib/my-donations";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import { convertToUsdc, pay } from "../lib/payments";
 import { quote, type Quote } from "../lib/quotes";
@@ -203,6 +204,15 @@ export function donar(encoded: string): HTMLElement {
       renderSteps(status, steps, steps.length);
       picker.stop();
       celebrate();
+      const campaignId = donation.campaign ?? donation.memo;
+      saveDonation({
+        hash: reg.hash,
+        label,
+        foundation: charge.merchant,
+        cause: charge.title,
+        at: new Date().toISOString(),
+        panel: `#/panel/${donation.treasury}/${campaignId}${charge.goal ? `/${charge.goal}` : ""}`,
+      });
       // La barra arranca en lo que había y avanza con esta donación.
       const after = goalBar();
       after.update(goalProgress(reg.total - toStroops(donation.amount), rate, charge.goal));

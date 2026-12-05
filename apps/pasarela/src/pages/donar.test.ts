@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeCharge, type Charge } from "../lib/charge";
+import { savedDonations } from "../lib/my-donations";
 import { USDC_ISSUER } from "../lib/network";
 import type { Quote } from "../lib/quotes";
 import type { Wallet } from "../wallet/types";
@@ -70,6 +71,7 @@ beforeEach(() => {
   m.createDemo.mockReset().mockResolvedValue(wallet);
   m.restoreDemo.mockReset().mockReturnValue(null);
   m.forgetDemo.mockReset();
+  localStorage.clear();
   m.connectFreighter.mockReset();
   m.celebrate.mockReset();
 });
@@ -106,6 +108,25 @@ describe("Donar a una campaña de Truway", () => {
     expect(el.textContent).toContain("Confirmado por la red en 4,1 s");
     expect(el.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
+  });
+
+  it("guarda la donación en el navegador para encontrar el comprobante al volver", async () => {
+    const el = await open();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(savedDonations()).toEqual([
+      { hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "Útiles 2027", at: expect.any(String), panel: `#/panel/${TREASURY}/MxT-AB23CD/200000` },
+    ]);
+  });
+
+  it("si la donación falla no se guarda nada", async () => {
+    m.fundDonation.mockRejectedValue(new Error("El registro en Truway falló."));
+    const el = await open();
+    donateButton(el).click();
+    await flush();
+    await flush();
+    expect(savedDonations()).toEqual([]);
   });
 
   it("dona en lumens: primero los convierte a dólares digitales y luego registra", async () => {
