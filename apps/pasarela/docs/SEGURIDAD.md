@@ -1,0 +1,43 @@
+# Revisión de seguridad de la pasarela (T40)
+
+**Fecha:** 2026-12-05 · **Hecha por:** agente de Carlos · **Red:** solo testnet
+
+**Alcance:** el flujo de donación completo: el enlace, la pantalla Donar, `fund()` en Truway, la
+cuenta de prueba, cómo se pinta el texto y la política de contenido (CSP).
+
+**Cómo se hizo:** el agente `security-reviewer` que pedía la tarea no existe en este entorno, así
+que la revisión fue manual. Se revisaron las entradas que no son confiables (el enlace y las
+respuestas de la red), la inyección de HTML, los secretos, lo que autoriza cada firma y las
+dependencias. Cada hallazgo corregido tiene su prueba.
+
+## Hallazgos
+
+| # | Hallazgo | Riesgo | Estado | Prueba |
+|---|---|---|---|---|
+| 1 | **Tesorería arbitraria en el enlace.** El enlace dice a qué contrato se llama `fund()`. Si alguien lo cambia por un contrato propio, ese contrato puede pedir, al simular, que se muevan más dólares (o lumens) de los que se ven en pantalla. La firma de quien dona autoriza todo lo que la simulación registró. | Alto (en mainnet sería robo) | **Corregido.** Solo se dona a contratos cuyo código (WASM) tiene el hash oficial de `budget-treasury` v0.4, el de `deployments/testnet.json`. `fundDonation()` lo exige y Donar avisa apenas se abre el enlace. | `truway-rpc.test.ts` y `donar.test.ts` (enlaces manipulados) |
+| 2 | **Montos fuera de rango en el enlace.** Se aceptaban montos más grandes que un int64 de Stellar y con espacios o ceros de más. | Bajo | **Corregido.** El monto se valida contra el máximo de Stellar y se normaliza (`" 010.500 "` pasa a `"10.5"`). | `charge.test.ts` |
+| 3 | **Enlace con JSON que no es un objeto** (`null`, `[]`). Mostraba en Donar un `TypeError` técnico. | Bajo | **Corregido.** Se rechaza con "El enlace de pago está incompleto o dañado." | `charge.test.ts` |
+| 4 | **Texto del enlace pintado como HTML (XSS).** | — | **No hay.** Todo el texto entra con `textContent` (`ui/dom.ts`) y no hay `innerHTML` con datos. El nombre y la causa se recortan y pierden los caracteres de control. | `dom.test.ts` y `donar.test.ts` |
+| 5 | **No había CSP.** | Medio | **Corregido.** El build lleva una CSP con solo scripts propios (sin `eval`) y conexiones únicamente a Horizon y Soroban RPC de testnet, Friendbot y la fuente de la tasa. Se verificó en Chrome con el recorrido portada → campaña → Donar: cero violaciones y cero errores. | Verificación manual en Chrome; queda en el E2E de T38 |
+| 6 | **Clickjacking.** Con la cuenta de prueba, donar es un solo clic. Otra página podía mostrar la app dentro de un iframe y engañar ese clic. | Medio | **Corregido.** Dentro de un iframe la app no muestra ninguna pantalla y ofrece abrirla completa. | `main-framed.test.ts` |
+| 7 | **Llave secreta de la cuenta de prueba en `sessionStorage`** (`wallet/demo.ts`). | Bajo en testnet | **Aceptado, solo para testnet.** Ver "Riesgos que quedan". | — |
+| 8 | **Freighter en la red real.** | — | **No hay.** `connectFreighter()` rechaza cualquier red que no sea testnet. | `freighter.test.ts` |
+| 9 | **Dependencias con vulnerabilidades conocidas.** | — | `npm audit`: 0 vulnerabilidades (incluidas las de desarrollo). | — |
+
+## Riesgos que quedan
+
+- **La llave de la cuenta de prueba vive en el navegador.** Está en `sessionStorage`: dura lo
+  que la pestaña y cualquier script del mismo origen puede leerla. La CSP y la ausencia de
+  `innerHTML` reducen ese riesgo. Además, `carlosfigueroav.github.io` es un origen que comparten
+  todos los sitios de GitHub Pages de esa cuenta. **En mainnet nunca debe haber llaves en el
+  navegador:** hay que usar una billetera real (Freighter o llaves de acceso) y un dominio propio.
+- **El nombre de la fundación lo declara quien crea el enlace.** La pantalla ya dice "nombre
+  declarado por la fundación". Ahora el dinero solo puede ir a una tesorería con el código
+  oficial, pero cualquiera puede crear una campaña con cualquier nombre. Esto se resuelve con un
+  registro de tesorerías por fundación verificada (T43).
+- **La CSP va en `<meta>`**, porque GitHub Pages no permite enviar cabeceras. Por eso no cubre
+  `frame-ancestors`; el punto 6 lo reemplaza en el código.
+- **`style-src` permite `'unsafe-inline'`**, porque las pantallas usan atributos `style`. Si esos
+  atributos pasan a clases de CSS, se puede quitar.
+- **La meta viaja en el enlace.** Si alguien la cambia, cambia la cifra que se muestra, pero no lo
+  donado: el total y la lista se leen de Truway.
