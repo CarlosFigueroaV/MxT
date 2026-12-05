@@ -26,6 +26,14 @@ dependencias. Cada hallazgo corregido tiene su prueba.
 
 ## Riesgos que quedan
 
+- **Correo y contraseña sin servidor (brainwallet).** La llave de la cuenta de la fundación sale de
+  PBKDF2-SHA256 (600.000 vueltas) sobre la contraseña, con el correo como sal (`lib/credentials.ts`).
+  Riesgos: una contraseña débil se puede adivinar sin límite de intentos y sin que nadie se entere, porque
+  no hay servidor que cuente; no se verifica que el correo sea de quien lo escribe, así que alguien puede
+  crear la fundación de un correo ajeno con *otra* contraseña (queda en otra cuenta, no pisa la de nadie);
+  y no existe recuperar contraseña. Se exigen 8 caracteres como mínimo. Es aceptable en testnet, donde nada
+  vale; **no debe llegar a mainnet**: ahí se necesita un backend con verificación del correo y límite de
+  intentos, o una billetera con llaves de acceso.
 - **El código de acceso de la fundación es su llave secreta.** "Entrar a tu fundación" (`#/ingresar`) y
   "Mostrar mi código de acceso" (`#/fundacion`) mueven la llave de la cuenta de prueba entre equipos.
   Salvaguardas: el campo es de tipo contraseña; `importDemo` solo acepta una llave válida cuya cuenta

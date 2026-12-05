@@ -97,22 +97,27 @@ credenciales de Abroad:
    hecho por Truway con su propia cuenta y con un tope. Nunca con fondos de donantes.
 3. **Quién es el cliente de Abroad** (KYC): cada fundación o Truway como intermediario.
 
-## T49. Login de la fundación: decidido y hecho (sin servidor)
+## T49. Login de la fundación: decidido y hecho (correo y contraseña, sin servidor)
 
-**Decisión.** La fundación entra con un *código de acceso*, que es la llave de su cuenta de la red de
-pruebas. Se descartó correo y contraseña por ahora: exige un backend (guardar y recuperar cuentas,
-enviar correos) y una decisión de Truway sobre quién custodia las llaves.
+**Decisión.** La fundación entra con correo y contraseña. Como no hay backend, la llave de su cuenta de la
+red de pruebas se *deriva* de esos datos (PBKDF2): el mismo correo y contraseña dan la misma cuenta en
+cualquier equipo, y la contraseña nunca sale del navegador. Un código de acceso (la llave) queda como
+segunda vía para cuentas creadas sin login.
 
 **Cómo funciona.**
 
-- Al crear su primera campaña la fundación ya tiene cuenta. En "Mi fundación" puede mostrar y copiar su código.
-- Desde otro equipo, `#/ingresar` + el código restauran la cuenta (`importDemo`, que verifica que exista en testnet).
+- "Recibir donaciones" lleva primero a crear la fundación o iniciar sesión (`#/ingresar/cobrar`) y de ahí a
+  crear la campaña, con el nombre ya puesto.
+- Crear: se deriva la llave, se comprueba que no exista, se fondea con Friendbot y se activa USDC (~13 s).
+  Iniciar sesión: se deriva la llave y se comprueba que exista; si no, "correo o contraseña incorrectos".
 - Las campañas se guardan por fundación en el navegador y en la propia cuenta como datos
-  (`mxt:name` y `c:<código>`, 64 bytes por dato, hasta 30 campañas), de modo que no hace falta servidor.
+  (`mxt:name` y `c:<código>`, 64 bytes por dato, hasta 30 campañas), así reaparecen en otro equipo.
 - Lo recaudado no se guarda: se lee siempre de la tesorería Truway.
 
-**Límites.** Quien pierde el código pierde el acceso. Hoy todas las campañas comparten una tesorería (T43).
-Mis donaciones (de quien dona) sigue siendo local al navegador.
+**Límites.** No se puede recuperar la contraseña. No se verifica el correo. Una contraseña débil se puede
+adivinar (ver `docs/SEGURIDAD.md`). Hoy todas las campañas comparten una tesorería (T43). Mis donaciones (de
+quien dona) sigue siendo local al navegador.
 
-**Lo que Truway tiene que decidir** si quiere correo y contraseña: quién custodia las llaves (la
-fundación, Truway o una billetera con llaves de acceso) y si hay un backend para recuperar cuentas.
+**Lo que Truway tiene que decidir** para llevarlo a producción: un backend con verificación de correo,
+recuperación de contraseña y límite de intentos, y quién custodia las llaves (la fundación, Truway o una
+billetera con llaves de acceso).

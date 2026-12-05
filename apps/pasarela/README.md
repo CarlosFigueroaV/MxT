@@ -72,13 +72,17 @@ Comercio                          Red Stellar (testnet)                    Clien
   hasta 50). La portada solo muestra un botón "Mis donaciones" a la derecha de la cabecera, que
   abre `#/mis-donaciones` con la lista y el enlace a su comprobante y a la campaña. Solo guarda
   dónde encontrarlas: el registro real vive en la red Stellar.
-- **Entrar a tu fundación (login):** no hay servidor. La fundación *es* su cuenta de la red de pruebas y
-  su "contraseña" es el código de acceso (la llave de esa cuenta). `#/ingresar` lo pide
-  (`wallet/demo.ts › importDemo` comprueba que la cuenta exista en testnet antes de guardarla) y
-  `#/fundacion` ("Mi fundación") muestra las campañas y lo recaudado en cada una; ahí mismo se muestra
-  el código y se sale. Cada campaña nueva se recuerda en el navegador y se escribe como dato de la
-  propia cuenta (`lib/foundation.ts`: `c:<código>` con fecha, meta y causa en 64 bytes), así que desde
-  otro equipo basta el código para recuperarlas. El botón de la cabecera dice "Ingresar" o "Mi fundación".
+- **Entrar a tu fundación (login):** el botón "Recibir donaciones" de la portada lleva primero a
+  `#/ingresar/cobrar`, una pantalla dividida y oscura en la línea de Truway: crear la fundación (nombre,
+  correo y contraseña) o iniciar sesión, y de ahí sigue a crear la campaña. No hay servidor: la cuenta de
+  la fundación se deriva del correo y la contraseña (`lib/credentials.ts`, PBKDF2-SHA256), así que los
+  mismos datos abren la misma cuenta en cualquier equipo. Al crearla se fondea con Friendbot
+  (`wallet/demo.ts › createDemoFrom`); al iniciar sesión solo se comprueba que exista
+  (`demoAccountExists`). `#/fundacion` ("Mi fundación") muestra las campañas y lo recaudado en cada una;
+  cada campaña nueva se recuerda en el navegador y se escribe como dato de la propia cuenta
+  (`lib/foundation.ts`: `mxt:name` y `c:<código>`), así que desde otro equipo reaparecen. Alternativa sin
+  correo: `#/codigo`, con el código de acceso (la llave de la cuenta) que "Mi fundación" puede mostrar.
+  La contraseña no se puede recuperar.
 - **Cómo paga quien dona:** "Cuenta de prueba" (se crea sola) o "Mi billetera" (Freighter). Con la
   billetera, `wallet/prepare-wallet.ts` la deja lista: saldo de Friendbot si la cuenta no existe,
   activa los dólares digitales (firma la persona) y avisa si no le alcanzan para donar en USDC.
