@@ -9,15 +9,10 @@ import { cobrar } from "./pages/cobrar";
 import { donar } from "./pages/donar";
 import { inicio } from "./pages/inicio";
 import { panel } from "./pages/panel";
-import { h, mount } from "./ui/dom";
+import { recibo } from "./pages/recibo";
+import { mount } from "./ui/dom";
 
 const app = document.getElementById("app")!;
-
-/** Pantalla pendiente: Santiago y Carlos las van sumando (docs/TAREAS.md). */
-const pronto = (titulo: string) =>
-  h("main", { class: "wrap" },
-    h("a", { href: "#/", class: "muted" }, "← Volver"),
-    h("div", { class: "card", style: "margin-top:24px" }, h("h1", {}, titulo), h("p", { class: "muted" }, "Estamos construyendo esta pantalla.")));
 
 // Rutas por hash: funcionan en cualquier hosting estático, sin servidor.
 function render(): void {
@@ -25,7 +20,7 @@ function render(): void {
   if (route === "cobrar") mount(app, cobrar());
   else if (route === "pagar" || route === "donar") mount(app, donar(data));
   else if (route === "panel") mount(app, panel(data, extra, goal));
-  else if (route === "recibo") mount(app, pronto("Comprobante"));
+  else if (route === "recibo") mount(app, recibo(data));
   else mount(app, inicio());
   window.scrollTo(0, 0);
 }
