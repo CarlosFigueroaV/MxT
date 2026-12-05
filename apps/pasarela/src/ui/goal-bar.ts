@@ -13,7 +13,7 @@ export function goalBar(): { el: HTMLElement; update(p: GoalProgress): void } {
   const of = h("span", { class: "muted" }, "");
   const pct = h("span", { class: "goal-pct" }, "");
   const fill = h("div", { class: "goal-fill" });
-  const track = h("div", { class: "goal-track", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }, fill);
+  const track = h("div", { class: "goal-track", role: "progressbar", "aria-label": "Avance de la campaña hacia su meta", "aria-valuemin": "0", "aria-valuemax": "100" }, fill);
   const el = h("div", { class: "goal", "aria-live": "polite" }, h("div", { class: "goal-head" }, h("div", {}, raised, " ", of), pct), track);
 
   return {
