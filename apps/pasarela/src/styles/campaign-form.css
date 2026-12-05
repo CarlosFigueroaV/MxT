@@ -33,3 +33,8 @@
 .goal-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .goal-quick .chip { min-height: 40px; padding: 0 14px; font-size: 14px; }
 .goal-note { margin: 0; text-align: center; font-size: 14px; color: var(--muted); }
+
+/* Cierre: estado de la cuenta centrado y botón oscuro a todo el ancho. */
+.campaign-card .account-status { justify-content: center; margin: 0; }
+.campaign-card .btn-dark { width: 100%; min-height: 60px; font-size: 17px; justify-content: center; gap: 10px; }
+.campaign-card .btn-dark:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }

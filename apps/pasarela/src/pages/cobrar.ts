@@ -40,10 +40,19 @@ const REFERENCE_PESOS = 50_000n;
  */
 function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   let unlimited = false;
-  const withGoal = h("button", { class: "chip", type: "button", "aria-pressed": "true" }, "Con meta");
-  const noLimit = h("button", { class: "chip", type: "button", "aria-pressed": "false" }, "Sin límite");
-  const goal = h("input", { class: "field amount", inputmode: "numeric", placeholder: "$0", "aria-label": "Meta en pesos" });
-  const hint = h("p", { class: "muted", "aria-live": "polite" }, "¿Cuánto quieres recaudar en total? Escríbelo en pesos.");
+  const withGoal = h("button", { class: "seg", type: "button", "aria-pressed": "true" }, "Con meta");
+  const noLimit = h("button", { class: "seg", type: "button", "aria-pressed": "false" }, "Sin límite");
+  const goal = h("input", { class: "field goal-amount", inputmode: "numeric", placeholder: "$0", "aria-label": "Meta en pesos" });
+  const quickGoals = [1_000_000n, 5_000_000n, 10_000_000n].map((pesos) => {
+    const chip = h("button", { class: "chip", type: "button" }, "$" + formatStroops(pesos * STROOPS_PER_UNIT, 0));
+    chip.addEventListener("click", () => {
+      goal.value = "$" + formatStroops(pesos * STROOPS_PER_UNIT, 0);
+      update();
+    });
+    return chip;
+  });
+  const goalBox = h("div", { class: "goal-box" }, goal, h("div", { class: "goal-quick", role: "group", "aria-label": "Metas sugeridas" }, ...quickGoals));
+  const hint = h("p", { class: "goal-note", "aria-live": "polite" },"¿Cuánto quieres recaudar en total? Escríbelo en pesos.");
   const name = h("input", { class: "field", value: "Mi fundación", maxlength: "40", autocomplete: "organization" });
   const title = h("input", { class: "field", placeholder: "Útiles escolares 2027", maxlength: "60" });
   let rate = "3440";
@@ -53,7 +62,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
     return isValidGoal(pesos) ? pesos : null;
   };
   const update = () => {
-    goal.hidden = unlimited;
+    goalBox.hidden = unlimited;
     withGoal.setAttribute("aria-pressed", String(!unlimited));
     noLimit.setAttribute("aria-pressed", String(unlimited));
     const g = goalPesos();
@@ -79,7 +88,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
     if (cop) goal.value = "$" + formatStroops(cop, 0);
     update();
   });
-  const go = h("button", { class: "btn btn-primary", disabled: true }, "Crear enlace de donación");
+  const go = h("button", { class: "btn btn-dark", disabled: true }, "Crear enlace de donación", h("span", { "aria-hidden": "true" }, "→"));
   const accountLine = h("p", { class: "account-status", role: "status", "aria-live": "polite" });
   const retry = h("button", { type: "button" }, "Reintentar");
   retry.addEventListener("click", () => account.retry());
@@ -125,9 +134,9 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
     h("div", { class: "card campaign-card" },
       fieldGroup("Nombre de tu fundación", name, "Así la verán quienes donen."),
       fieldGroup("Causa de la campaña", title, "Para qué se recauda. Es opcional."),
-      h("h2", {}, "¿Tiene una meta?"),
-      h("div", { class: "chips", role: "group", "aria-label": "Meta de la campaña" }, withGoal, noLimit),
-      goal,
+      h("h2", { class: "flabel" }, "¿Tiene una meta?"),
+      h("div", { class: "segmented", role: "group", "aria-label": "Meta de la campaña" }, withGoal, noLimit),
+      goalBox,
       hint,
       accountLine,
       go),
