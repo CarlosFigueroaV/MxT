@@ -28,3 +28,8 @@
 @keyframes fall { to { top: 110%; transform: rotate(720deg); } }
 /* Título de la pantalla (h1 para lectores de pantalla) con el aspecto discreto de antes. */
 .donar-title { margin: 0; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.55; color: var(--muted); }
+
+/* Monto libre: campo grande siempre visible; los atajos solo lo rellenan. */
+.picker .amount-input { max-width: 380px; min-height: 84px; padding: 0 16px; border: 1.5px solid var(--line); background: #fff; text-align: center; font: 800 clamp(36px, 10vw, 52px) var(--font); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease); }
+.picker .amount-input::placeholder { color: var(--muted); font-weight: 600; }
+.picker .amount-input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgb(30 66 216 / 0.15); }
