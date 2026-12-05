@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeCharge } from "../lib/charge";
+import { localFoundation, rememberCampaign } from "../lib/foundation";
 import type { AccountStatus } from "../wallet/prepare-account";
 import { cobrar } from "./cobrar";
 
@@ -27,6 +28,9 @@ const set = (s: AccountStatus) => {
   account.status = s;
   account.listener(s);
 };
+const chain = vi.hoisted(() => ({ publish: vi.fn(async () => undefined) }));
+vi.mock("../lib/foundation", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/foundation")>()), publishFoundation: chain.publish }));
+vi.mock("../wallet/demo", () => ({ restoreDemo: () => ({ kind: "demo", publicKey: "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW", sign: async (x: string) => x }) }));
 const live = vi.hoisted(() => vi.fn());
 vi.mock("../ui/campaign-live", () => ({ campaignLive: live }));
 vi.mock("qrcode", () => ({ toCanvas: vi.fn(async () => undefined) }));
@@ -48,6 +52,8 @@ const createdCharge = () => {
 
 beforeEach(() => {
   location.hash = "";
+  localStorage.clear();
+  chain.publish.mockClear();
   account.status = { kind: "creating", step: "crear" };
   account.retry.mockReset();
   live.mockReset().mockImplementation(() => document.createElement("section"));
@@ -121,5 +127,46 @@ describe("Recibir donaciones: tu campaña", () => {
     button(el, "Crear enlace").click();
     expect(el.querySelector(".goal-amount")).not.toBeNull();
     expect(document.activeElement).toBe(el.querySelector(".goal-amount"));
+  });
+
+  it("la campaña queda guardada en su fundación y se publica en su cuenta", async () => {
+    const el = cobrar();
+    set({ kind: "ready", publicKey: FOUNDATION });
+    type(input(el, "Ej. Fundación Manos Unidas"), "Fundación Luz");
+    type(input(el, "Útiles escolares 2027"), "Útiles 2027");
+    type(el.querySelector<HTMLInputElement>(".goal-amount")!, "2.000.000");
+    button(el, "Crear enlace").click();
+    const charge = createdCharge();
+    const saved = localFoundation(FOUNDATION);
+    expect(saved.name).toBe("Fundación Luz");
+    expect(saved.campaigns).toEqual([expect.objectContaining({ id: charge.memo, goal: "2000000", title: "Útiles 2027" })]);
+    await flush();
+    expect(chain.publish).toHaveBeenCalledWith(expect.objectContaining({ publicKey: FOUNDATION }), { name: "Fundación Luz", campaigns: saved.campaigns });
+  });
+
+  it("si publicar en la cuenta falla, la campaña igual se crea", async () => {
+    chain.publish.mockRejectedValueOnce(new Error("sin red"));
+    const el = cobrar();
+    set({ kind: "ready", publicKey: FOUNDATION });
+    button(el, "Sin límite").click();
+    button(el, "Crear enlace").click();
+    await flush();
+    expect(createdCharge().merchant).toBe("Mi fundación");
+    expect(localFoundation(FOUNDATION).campaigns).toHaveLength(1);
+  });
+
+  it("una fundación que ya entró ve su nombre puesto", () => {
+    rememberCampaign(FOUNDATION, "Fundación Luz", { id: "MxT-AB23CD", title: "Antes", at: 1_700_000_000_000 });
+    const el = cobrar();
+    set({ kind: "ready", publicKey: FOUNDATION });
+    expect(input(el, "Ej. Fundación Manos Unidas").value).toBe("Fundación Luz");
+  });
+
+  it("no pisa el nombre que la persona ya escribió", () => {
+    rememberCampaign(FOUNDATION, "Fundación Luz", { id: "MxT-AB23CD", title: "Antes", at: 1_700_000_000_000 });
+    const el = cobrar();
+    type(input(el, "Ej. Fundación Manos Unidas"), "Otra");
+    set({ kind: "ready", publicKey: FOUNDATION });
+    expect(input(el, "Ej. Fundación Manos Unidas").value).toBe("Otra");
   });
 });

@@ -1,11 +1,12 @@
-import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, roundStroops, toStroops } from "../lib/amounts";
-import { encodeCharge, newMemo, type Charge } from "../lib/charge";
+import { STROOPS_PER_UNIT, formatStroops, parseUserAmount } from "../lib/amounts";
+import { buildCampaignCharge } from "../lib/campaign-charge";
+import { encodeCharge, newMemo } from "../lib/charge";
+import { localFoundation, publishFoundation, rememberCampaign, type FoundationCampaign } from "../lib/foundation";
 import { isValidGoal } from "../lib/goal";
 import { copPerUsd } from "../lib/rates";
-import { TRUWAY } from "../lib/truway";
 import { backLink } from "../ui/back-link";
 import { h, mount } from "../ui/dom";
-import type { DemoStep } from "../wallet/demo";
+import { restoreDemo, type DemoStep } from "../wallet/demo";
 import { prepareAccount, type AccountStatus, type PreparedAccount } from "../wallet/prepare-account";
 
 const STEP_LABELS: Record<DemoStep, string> = {
@@ -29,8 +30,15 @@ export function cobrar(): HTMLElement {
 const fieldGroup = (label: string, input: HTMLElement, help?: string) =>
   h("label", { class: "fgroup" }, h("span", { class: "flabel" }, label), input, help ? h("span", { class: "fhelp" }, help) : null);
 
-/** Monto de referencia del enlace: quien dona elige libre, pero el enlace siempre lleva uno. */
-const REFERENCE_PESOS = 50_000n;
+/**
+ * La campaña queda en la fundación de esta cuenta: en este navegador al instante y, sin hacer esperar,
+ * en la propia cuenta de la red. Si eso falla, "Mi fundación" la sube la próxima vez que se abra.
+ */
+function saveToFoundation(publicKey: string, name: string, campaign: FoundationCampaign): void {
+  rememberCampaign(publicKey, name, campaign);
+  const wallet = restoreDemo("cobrar");
+  if (wallet?.publicKey === publicKey) void publishFoundation(wallet, { name: name || localFoundation(publicKey).name, campaigns: [campaign] }).catch(() => undefined);
+}
 
 /**
  * Tu campaña: nombre, causa y meta en pesos, o "Sin límite". Quien dona elige su propio monto;
@@ -94,6 +102,8 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   const showAccount = (s: AccountStatus) => {
     accountLine.className = `account-status ${s.kind === "creating" ? "" : s.kind}`.trim();
     const text = s.kind === "creating" ? STEP_LABELS[s.step] : s.kind === "ready" ? "Tu cuenta de prueba está lista" : s.message;
+    // Una fundación que ya entró encuentra su nombre puesto, sin pisar lo que la persona escribió.
+    if (s.kind === "ready" && !name.value) name.value = localFoundation(s.publicKey).name;
     accountLine.replaceChildren(h("span", { class: "account-dot", "aria-hidden": "true" }), text, ...(s.kind === "failed" ? [retry] : []));
     go.disabled = s.kind !== "ready";
   };
@@ -103,20 +113,9 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
     const g = goalPesos();
     if (!unlimited && !g) return goal.focus();
     const memo = newMemo();
-    const reference = roundStroops(mulDiv(REFERENCE_PESOS * STROOPS_PER_UNIT, STROOPS_PER_UNIT, toStroops(rate)), 2, true);
-    // Cada enlace es una campaña en la tesorería Truway: así cada donación queda registrada.
-    const charge: Charge = {
-      v: 1,
-      to: ready.publicKey,
-      asset: "USDC",
-      amount: fromStroops(reference),
-      memo,
-      merchant: name.value.trim() || "Mi fundación",
-      title: title.value,
-      treasury: TRUWAY.demoTreasury,
-      campaign: memo,
-      ...(unlimited || !g ? {} : { goal: g }),
-    };
+    const goalValue = unlimited || !g ? undefined : g;
+    const charge = buildCampaignCharge({ to: ready.publicKey, name: name.value, title: title.value, id: memo, goal: goalValue, copPerUsd: rate });
+    saveToFoundation(ready.publicKey, name.value.trim(), { id: memo, ...(goalValue ? { goal: goalValue } : {}), title: title.value.trim(), at: Date.now() });
     // La pantalla de la campaña tiene su propia dirección: así "← Volver" desde el panel regresa al QR.
     location.hash = `#/campana/${encodeCharge(charge)}`;
   });
