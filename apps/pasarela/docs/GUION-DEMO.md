@@ -18,8 +18,8 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 | Tiempo | Qué haces en pantalla | Qué dices |
 |---|---|---|
 | 0:00 | Portada. Señala el titular y las tres tarjetas. | "Donar hoy exige saber qué es una billetera. Aquí no: la persona dona en pesos, como siempre." |
-| 0:10 | Clic en **Recibir donaciones** → **Crear mi cuenta de prueba**. | "La fundación crea su cuenta en un clic. Sin instalar nada." |
-| 0:20 | Escribe la causa, pon una meta (por ejemplo `5000000`) y pulsa **Crear enlace de donación**. | "Pone una meta en pesos, o elige 'Sin límite'. Obtiene un enlace y un QR para compartir." |
+| 0:10 | Clic en **Recibir donaciones**. Aparece el formulario de la campaña. | "Lo primero es la campaña. La cuenta de la fundación se crea sola mientras escribe, sin instalar nada." |
+| 0:20 | Escribe la causa, pon una meta (por ejemplo `5000000`) y pulsa **Crear enlace de donación** cuando diga "Tu cuenta de prueba está lista". | "Pone una meta en pesos, o elige 'Sin límite'. Obtiene un enlace y un QR para compartir." |
 | 0:30 | En la otra pestaña (o con el celular) abre el enlace. Deja **$50.000** y pulsa **Donar**. | "Quien dona elige cuánto, en pesos. Su cuenta se crea sola. Si dona en lumens, Stellar los convierte en el mismo pago." |
 | 0:40 | Aparece **¡Gracias por donar!** con la barra de la meta avanzando. | "En unos 15 segundos la donación llegó a la fundación y quedó registrada en Truway." |
 | 0:45 | Pulsa **Ver mi comprobante**. Señala el monto, la fecha y el código. | "Este comprobante se lee directamente de la red Stellar. Nadie lo puede editar ni borrar." |
