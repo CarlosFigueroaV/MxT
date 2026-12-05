@@ -7,7 +7,13 @@ const screen = (name: string) => (...args: string[]) => {
   el.textContent = [name, ...args].join("|");
   return el;
 };
-vi.mock("./pages/cobrar", () => ({ cobrar: screen("cobrar") }));
+const cobrar = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("./pages/cobrar", () => ({
+  cobrar: () => {
+    cobrar.calls++;
+    return screen("cobrar")();
+  },
+}));
 vi.mock("./pages/donar", () => ({ donar: screen("donar") }));
 vi.mock("./pages/inicio", () => ({
   inicio: () => {
@@ -70,5 +76,15 @@ describe("rutas por hash", () => {
     await go("#como");
     expect(app().textContent).toBe("inicio");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: "auto" });
+  });
+
+  it("si cambia de pantalla antes de que llegue la anterior, no la arma", async () => {
+    await go("#/");
+    const before = cobrar.calls;
+    location.hash = "#/cobrar";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    await go("#/recibo/h2");
+    await vi.waitFor(() => expect(app().textContent).toBe("recibo|h2"));
+    expect(cobrar.calls).toBe(before);
   });
 });

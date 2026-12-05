@@ -7,11 +7,7 @@ import "./styles/panel.css";
 import "./styles/goal.css";
 import "./styles/recibo.css";
 import "./styles/campaign-form.css";
-import { cobrar } from "./pages/cobrar";
-import { donar } from "./pages/donar";
 import { inicio } from "./pages/inicio";
-import { panel } from "./pages/panel";
-import { recibo } from "./pages/recibo";
 import { h, mount } from "./ui/dom";
 
 const app = document.getElementById("app")!;
@@ -32,15 +28,52 @@ function goToAnchor(id: string): void {
   document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
 }
 
+/**
+ * Cada pantalla se descarga cuando se abre: la portada no carga la librería de Stellar, que es
+ * la mayor parte del JavaScript. Devuelve una función que arma la pantalla ya descargada.
+ */
+async function load(route: string, data: string, extra: string, goal: string): Promise<() => HTMLElement> {
+  if (route === "cobrar") return (await import("./pages/cobrar")).cobrar;
+  if (route === "pagar" || route === "donar") {
+    const { donar } = await import("./pages/donar");
+    return () => donar(data);
+  }
+  if (route === "panel") {
+    const { panel } = await import("./pages/panel");
+    return () => panel(data, extra, goal);
+  }
+  if (route === "recibo") {
+    const { recibo } = await import("./pages/recibo");
+    return () => recibo(data);
+  }
+  return inicio;
+}
+
+const message = (title: string, text: string, action?: HTMLElement) =>
+  h("main", { class: "checkout" }, h("h1", {}, title), h("p", { class: "muted" }, text), action ?? null);
+
+let navigation = 0;
+
 // Rutas por hash: funcionan en cualquier hosting estático, sin servidor.
-function render(): void {
+async function render(): Promise<void> {
   const [, route = "", data = "", extra = "", goal = ""] = location.hash.split("/");
   if (location.hash === "#como") return goToAnchor("como");
-  if (route === "cobrar") mount(app, cobrar());
-  else if (route === "pagar" || route === "donar") mount(app, donar(data));
-  else if (route === "panel") mount(app, panel(data, extra, goal));
-  else if (route === "recibo") mount(app, recibo(data));
-  else mount(app, inicio());
+  const mine = ++navigation;
+  // Al abrir un enlace directo la página está vacía mientras llega la pantalla.
+  if (!app.firstElementChild) mount(app, h("main", { class: "checkout", "aria-busy": "true" }, h("p", { class: "muted" }, "Cargando…")));
+  let build: () => HTMLElement;
+  try {
+    build = await load(route, data, extra, goal);
+  } catch {
+    // Sin conexión, o la página quedó abierta de una versión anterior ya reemplazada.
+    const reload = h("button", { class: "btn btn-primary", type: "button" }, "Recargar");
+    reload.addEventListener("click", () => location.reload());
+    build = () => message("No pudimos cargar esta pantalla", "Revisa tu conexión a internet y recarga la página.", reload);
+  }
+  // Si la persona ya cambió de pantalla mientras esta se descargaba, no se arma (Recibir
+  // donaciones crea una cuenta de prueba al abrirse).
+  if (mine !== navigation) return;
+  mount(app, build());
   window.scrollTo(0, 0);
   // Una app de una sola página no avisa sola de que cambió de pantalla: se actualiza el título de
   // la pestaña y, al navegar, el foco pasa al contenido nuevo para quien usa teclado o lector.
@@ -66,12 +99,9 @@ function framed(): boolean {
 // debe poder mostrarnos dentro de un iframe y engañar ese clic. GitHub Pages no deja enviar la
 // cabecera `frame-ancestors`, por eso se revisa aquí y se ofrece abrir la página completa.
 if (framed()) {
-  mount(app,
-    h("main", { class: "checkout" },
-      h("h1", {}, "Abre Truway Pay en su propia pestaña"),
-      h("p", { class: "muted" }, "Por seguridad, las donaciones no se hacen dentro de otra página."),
-      h("a", { class: "btn btn-primary", href: location.href, target: "_top", rel: "noopener" }, "Abrir Truway Pay")));
+  const open = h("a", { class: "btn btn-primary", href: location.href, target: "_top", rel: "noopener" }, "Abrir Truway Pay");
+  mount(app, message("Abre Truway Pay en su propia pestaña", "Por seguridad, las donaciones no se hacen dentro de otra página.", open));
 } else {
-  window.addEventListener("hashchange", render);
-  render();
+  window.addEventListener("hashchange", () => void render());
+  void render();
 }
