@@ -1,4 +1,5 @@
 import { networkInterfaces } from "node:os";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 const PORT = 5173;
@@ -13,9 +14,35 @@ function lanHost(): string {
   return "";
 }
 
+/**
+ * Política de seguridad de contenido (CSP). Solo scripts propios (nada de `eval` ni scripts en
+ * línea) y solo se conecta a la red de pruebas de Stellar y a la fuente de la tasa. Los estilos
+ * en línea se permiten porque las pantallas usan atributos `style`. GitHub Pages no deja poner
+ * cabeceras, así que va como <meta>; por eso `frame-ancestors` no aplica (ver docs/SEGURIDAD.md).
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org https://open.er-api.com",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
+/** Agrega la CSP al index.html del build. En desarrollo no, porque Vite usa su propio websocket. */
+const contentSecurityPolicy = (): Plugin => ({
+  name: "mxt-csp",
+  apply: "build",
+  transformIndexHtml: () => [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: CSP }, injectTo: "head-prepend" }],
+});
+
 // Rutas relativas: el build funciona en cualquier subcarpeta (GitHub Pages, Vercel, IPFS).
 export default defineConfig(({ command }) => ({
   base: "./",
+  plugins: [contentSecurityPolicy()],
   server: { port: PORT, host: true, open: true },
   build: { target: "es2022", sourcemap: true },
   define: { __LAN_HOST__: JSON.stringify(command === "serve" ? lanHost() : "") },
