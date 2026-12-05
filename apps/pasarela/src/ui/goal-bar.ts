@@ -1,4 +1,4 @@
-import { formatStroops } from "../lib/amounts";
+import { formatStroops, roundPesos } from "../lib/amounts";
 import type { GoalProgress } from "../lib/goal";
 import { h } from "./dom";
 
@@ -19,7 +19,7 @@ export function goalBar(): { el: HTMLElement; update(p: GoalProgress): void } {
   return {
     el,
     update(p) {
-      raised.textContent = pesos(p.raisedCop);
+      raised.textContent = pesos(roundPesos(p.raisedCop));
       if (p.goalCop === null || p.percent === null) {
         of.textContent = "recaudados";
         pct.textContent = "Sin límite";
