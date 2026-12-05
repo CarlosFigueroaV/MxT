@@ -1,4 +1,4 @@
-import { getNetworkDetails, requestAccess, signTransaction } from "@stellar/freighter-api";
+import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { NETWORK } from "../lib/network";
 import type { Wallet } from "./types";
 
@@ -6,9 +6,27 @@ const NOT_INSTALLED = "No encontramos Freighter. Instálala o usa la cuenta de p
 const WRONG_NETWORK = "Tu billetera está en la red real. Cámbiala a la red de pruebas (Testnet) y vuelve a intentarlo.";
 const REJECTED = "No se dio permiso a la billetera. Puedes intentarlo otra vez o usar la cuenta de prueba.";
 
+/** Sin la extensión instalada Freighter nunca contesta: se espera poco para avisar. */
+const PRESENCE_MS = 3_000;
+/** La persona puede tardar en aprobar el permiso en la ventana de Freighter. */
+const APPROVAL_MS = 90_000;
+
+/** Espera `promise`, pero entrega `fallback` si pasa `ms` sin respuesta. */
+async function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => (timer = setTimeout(() => resolve(fallback), ms)));
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Conecta Freighter exigiendo la red de pruebas; así nunca se firma un pago en la red real. */
 export async function connectFreighter(): Promise<Wallet> {
-  const access = await requestAccess().catch(() => null);
+  const present = await within(isConnected().catch(() => null), PRESENCE_MS, null);
+  if (!present?.isConnected) throw new Error(NOT_INSTALLED);
+  const access = await within(requestAccess().catch(() => null), APPROVAL_MS, null);
   if (!access) throw new Error(NOT_INSTALLED);
   if (access.error || !access.address) throw new Error(REJECTED);
 

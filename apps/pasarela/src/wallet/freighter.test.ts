@@ -1,17 +1,20 @@
 import { Networks } from "@stellar/stellar-sdk";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connectFreighter } from "./freighter";
 
-const api = vi.hoisted(() => ({ requestAccess: vi.fn(), getNetworkDetails: vi.fn(), signTransaction: vi.fn() }));
+const api = vi.hoisted(() => ({ isConnected: vi.fn(), requestAccess: vi.fn(), getNetworkDetails: vi.fn(), signTransaction: vi.fn() }));
 vi.mock("@stellar/freighter-api", () => api);
 
 const ADDRESS = "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW";
 
 beforeEach(() => {
+  api.isConnected.mockReset().mockResolvedValue({ isConnected: true });
   api.requestAccess.mockReset().mockResolvedValue({ address: ADDRESS });
   api.getNetworkDetails.mockReset().mockResolvedValue({ networkPassphrase: Networks.TESTNET });
   api.signTransaction.mockReset();
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("Freighter", () => {
   it("conecta en testnet y firma con la red de pruebas", async () => {
@@ -33,6 +36,20 @@ describe("Freighter", () => {
     api.requestAccess.mockResolvedValue({ address: ADDRESS });
     api.getNetworkDetails.mockResolvedValue({ error: "x" });
     await expect(connectFreighter()).rejects.toThrow("No encontramos Freighter");
+  });
+
+  it("si la extensión no está instalada lo dice y no pide acceso", async () => {
+    api.isConnected.mockResolvedValue({ isConnected: false });
+    await expect(connectFreighter()).rejects.toThrow("No encontramos Freighter");
+    expect(api.requestAccess).not.toHaveBeenCalled();
+  });
+
+  it("si Freighter nunca responde, no se queda esperando para siempre", async () => {
+    vi.useFakeTimers();
+    api.isConnected.mockReturnValue(new Promise(() => undefined));
+    const result = expect(connectFreighter()).rejects.toThrow("No encontramos Freighter");
+    await vi.advanceTimersByTimeAsync(3_000);
+    await result;
   });
 
   it("si la persona no da permiso o no firma, lo dice sin tecnicismos", async () => {
