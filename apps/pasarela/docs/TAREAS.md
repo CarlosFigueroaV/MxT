@@ -45,7 +45,7 @@ Dueños: **Carlos** (agente de Carlos) · **Santiago** (agente de Santiago) · `
 | T23 | Pagar: elegir moneda (USDC / XLM) con cotización y anillo de cuenta regresiva de 15 s | Carlos | [x] |
 | T24 | Pagar: animación de la ruta del dinero (Tú → Conversión en Stellar → Comercio) | Carlos | [x] |
 | T25 | Pagar: estados en vivo (Confirmando → Enviando → Confirmado en X s) y celebración | Carlos | [x] |
-| T26 | Comprobante `#/recibo/<hash>`: leer la transacción de Horizon y mostrarla como voucher, con enlace a stellar.expert | Santiago | [ ] |
+| T26 | Comprobante `#/recibo/<hash>`: leer la transacción de Horizon y mostrarla como voucher, con enlace a stellar.expert | Santiago | [x] |
 
 ## Cierre
 
@@ -67,5 +67,5 @@ su propia cuenta, todo se ve en pesos y cada donación se registra en Truway.
 | T32 | Pantalla **Donar** (`#/donar/<enlace>`): fundación, causa, montos sugeridos en pesos ($20.000, $50.000, $100.000, otro), cuenta de prueba en un clic y confirmar | Santiago (base) · Carlos (montos sugeridos en pesos, en `ui/amount-picker.ts`) | [x] |
 | T33 | **Registro en Truway:** la donación llama `fund(from, project, source, amount)` de la tesorería `budget-treasury` de la fundación (`project` = SHA-256 de la campaña, `source` = SHA-256 de "donaciones-mxt"), con el cliente de `bindings/typescript/budget-treasury`; mostrar el evento `project_funded` en el comprobante | Carlos (pedido por Carlos; Santiago avisado en el tablero) | [x] |
 | T34 | Panel de la fundación: total donado en pesos, número de donaciones y lista en vivo leída de los eventos `project_funded` | Carlos | [x] |
-| T35 | Comprobante de donación verificable ("Tu donación quedó registrada en Truway") con enlace a stellar.expert | libre | [ ] |
+| T35 | Comprobante de donación verificable ("Tu donación quedó registrada en Truway") con enlace a stellar.expert | Santiago | [x] |
 | T36 | **Meta de la campaña:** la fundación pone una meta en pesos o elige "Sin límite"; quien dona elige su monto y ve la barra de avance (en donar, el panel y el éxito) | Carlos | [x] |
