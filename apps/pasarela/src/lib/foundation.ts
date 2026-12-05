@@ -99,6 +99,13 @@ export function rememberCampaign(publicKey: string, name: string, campaign: Foun
   saveLocal(publicKey, { name: name || current.name, campaigns: [campaign, ...rest].sort(newestFirst).slice(0, MAX_CAMPAIGNS) });
 }
 
+/** Guarda el nombre de la fundación en este navegador (por ejemplo, al crearla), sin tocar sus campañas. */
+export function rememberName(publicKey: string, name: string): void {
+  const clean = name.trim().slice(0, 40);
+  if (!clean) return;
+  saveLocal(publicKey, { ...localFoundation(publicKey), name: clean });
+}
+
 /** Escribe el nombre y las campañas como datos de la cuenta; firma la propia cuenta. */
 export async function publishFoundation(wallet: Wallet, foundation: Foundation): Promise<void> {
   const server = horizon();

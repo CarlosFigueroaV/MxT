@@ -5,16 +5,10 @@ import { localFoundation, publishFoundation, rememberCampaign, type FoundationCa
 import { isValidGoal } from "../lib/goal";
 import { copPerUsd } from "../lib/rates";
 import { backLink } from "../ui/back-link";
+import { STEP_LABELS } from "../ui/demo-steps";
 import { h, mount } from "../ui/dom";
-import { restoreDemo, type DemoStep } from "../wallet/demo";
+import { restoreDemo } from "../wallet/demo";
 import { prepareAccount, type AccountStatus, type PreparedAccount } from "../wallet/prepare-account";
-
-const STEP_LABELS: Record<DemoStep, string> = {
-  crear: "Creando tu cuenta de prueba…",
-  fondear: "Recibiendo saldo de prueba (gratis)…",
-  activar: "Activando dólares digitales…",
-  listo: "Terminando…",
-};
 
 /**
  * Recibir donaciones en 2 pasos: tu campaña (nombre, causa y meta) → QR y donaciones en vivo. La

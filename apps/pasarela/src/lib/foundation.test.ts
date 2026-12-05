@@ -7,6 +7,7 @@ import {
   encodeCampaignValue,
   loadFoundation,
   localFoundation,
+  rememberName,
   publishFoundation,
   readFoundation,
   rememberCampaign,
@@ -74,6 +75,18 @@ describe("campañas recordadas en este navegador, por fundación", () => {
     rememberCampaign(KEY, "Luz", campaign(1, { title: "Editada" }));
     expect(localFoundation(KEY).campaigns.map((c) => c.id)).toEqual(["MxT-AB23C2", "MxT-AB23C1"]);
     expect(localFoundation(KEY).campaigns[1].title).toBe("Editada");
+  });
+
+  it("el nombre de la fundación se guarda sin tocar sus campañas", () => {
+    rememberCampaign(KEY, "", campaign(1));
+    rememberName(KEY, "  Fundación Luz  ");
+    expect(localFoundation(KEY)).toEqual({ name: "Fundación Luz", campaigns: [campaign(1)] });
+  });
+
+  it("un nombre vacío no borra el que ya había", () => {
+    rememberName(KEY, "Fundación Luz");
+    rememberName(KEY, "   ");
+    expect(localFoundation(KEY).name).toBe("Fundación Luz");
   });
 
   it("sin nada guardado, o con datos dañados, devuelve una fundación vacía", () => {
