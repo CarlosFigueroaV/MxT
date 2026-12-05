@@ -88,7 +88,7 @@ un commit por paso.
 
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
-| T40 | **Revisión de seguridad** del flujo de donación: la llave secreta de la cuenta de prueba vive en `sessionStorage` (`wallet/demo.ts`), validar que `charge.ts` rechace enlaces manipulados (montos, cuentas, tesorería, meta), agregar una política CSP en `index.html` y comprobar que ningún texto del enlace entra como HTML. Corre el agente `security-reviewer` y deja pruebas por cada hallazgo | Carlos | [ ] |
+| T40 | **Revisión de seguridad** del flujo de donación: la llave secreta de la cuenta de prueba vive en `sessionStorage` (`wallet/demo.ts`), validar que `charge.ts` rechace enlaces manipulados (montos, cuentas, tesorería, meta), agregar una política CSP en `index.html` y comprobar que ningún texto del enlace entra como HTML. Corre el agente `security-reviewer` y deja pruebas por cada hallazgo | Carlos | [~] |
 | T41 | **Tamaño del paquete.** El JS pesa 660 kB (147 kB comprimido) y Vite avisa. Separa `@stellar/stellar-sdk` con `import()` dinámico en Donar y Recibir donaciones y mide la carga en móvil con 4G | Carlos | [ ] |
 
 ### Producto y decisiones
