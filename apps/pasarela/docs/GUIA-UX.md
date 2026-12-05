@@ -58,7 +58,8 @@ ni cripto, ni dólares digitales**. Si una pantalla necesita un manual, está ma
 - Decir **donar** y **donación**, nunca "pagar" ni "cobro", en las pantallas de quien dona.
 - La fundación **no fija el monto de cada donación**: pone una **meta en pesos** para la campaña o
   elige **"Sin límite"**. Quien dona elige libremente cuánto dar.
-- Montos en pesos como botones grandes ($20.000, $50.000, $100.000) y "Otro monto".
+- El monto en pesos se escribe libremente desde el inicio en un campo grande (arranca en $50.000);
+  $20.000, $50.000 y $100.000 son atajos que solo lo rellenan.
 - La barra de la meta dice "$X de $Y" y el porcentaje; sin meta dice "Sin límite"; al llegar,
   "¡Meta cumplida!". Siempre en pesos.
 - Después de donar, mostrar **"Tu donación quedó registrada en Truway"** con el enlace para verificarla.
