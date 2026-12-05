@@ -1,5 +1,6 @@
 /* Pantalla de donar: montos en pesos, moneda, ruta del dinero, pasos y confeti. */
-.picker { display: grid; gap: 12px; }
+.picker { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.picker .chips { justify-content: center; }
 .picker h2 { margin: 8px 0 0; font-size: 20px; }
 .picker-head { display: flex; align-items: center; justify-content: space-between; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
