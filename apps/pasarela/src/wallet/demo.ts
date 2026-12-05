@@ -1,13 +1,14 @@
 import { Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
+import { demoStorageKey, type DemoRole } from "../lib/saved-account";
 import type { Wallet } from "./types";
 
 // Cuenta de prueba creada en el navegador. Solo testnet: la llave vive en localStorage, así la cuenta
 // (y su saldo de prueba) sigue ahí al volver. Nunca guardes aquí una llave de la red real.
-export type DemoRole = "cobrar" | "pagar";
+export type { DemoRole };
 export type DemoStep = "crear" | "fondear" | "activar" | "listo";
 
-const key = (role: DemoRole) => `mxt.demo.${role}`;
+const key = demoStorageKey;
 
 function fromSecret(secret: string): Wallet {
   const kp = Keypair.fromSecret(secret);
