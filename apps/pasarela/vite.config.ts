@@ -44,7 +44,14 @@ export default defineConfig(({ command }) => ({
   base: "./",
   plugins: [contentSecurityPolicy()],
   server: { port: PORT, host: true, open: true },
-  build: { target: "es2022", sourcemap: true },
+  build: {
+    target: "es2022",
+    sourcemap: true,
+    // El único archivo de más de 500 kB es la librería de Stellar (≈ 590 kB, 124 kB comprimido).
+    // Ya no está en la portada: solo se descarga al abrir Donar, Recibir donaciones, el panel o
+    // el comprobante (ver main.ts). Si otro archivo pasa de 600 kB, Vite vuelve a avisar.
+    chunkSizeWarningLimit: 600,
+  },
   define: { __LAN_HOST__: JSON.stringify(command === "serve" ? lanHost() : "") },
   test: {
     environment: "node",
