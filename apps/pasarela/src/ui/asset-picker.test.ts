@@ -51,6 +51,22 @@ describe("¿Con qué donas?", () => {
     picker.stop();
   });
 
+  it("el foco no se pierde al elegir ni cuando el precio se renueva solo", async () => {
+    const picker = assetPicker("USDC", () => undefined);
+    document.body.append(picker.el);
+    picker.setAmount("10");
+    await vi.advanceTimersByTimeAsync(0);
+    const lumens = card(picker.el, "Lumens");
+    lumens.focus();
+    lumens.click();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(quote).toHaveBeenCalledTimes(4);
+    expect(card(picker.el, "Lumens")).toBe(lumens);
+    expect(document.activeElement).toBe(lumens);
+    picker.stop();
+    picker.el.remove();
+  });
+
   it("no muestra ningún contador junto a la pregunta, aunque el precio se renueve solo", () => {
     const picker = assetPicker("USDC", () => undefined);
     expect(picker.el.querySelector(".ring")).toBeNull();
