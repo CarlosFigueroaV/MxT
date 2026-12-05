@@ -7,53 +7,24 @@ import { copPerUsd } from "../lib/rates";
 import { TRUWAY } from "../lib/truway";
 import { campaignLive } from "../ui/campaign-live";
 import { h, mount } from "../ui/dom";
-import { createDemo, restoreDemo, type DemoStep } from "../wallet/demo";
+import type { DemoStep } from "../wallet/demo";
+import { prepareAccount, type AccountStatus, type PreparedAccount } from "../wallet/prepare-account";
 
-const STEPS: [DemoStep, string][] = [
-  ["crear", "Creando tu cuenta"],
-  ["fondear", "Recibiendo saldo de prueba (gratis)"],
-  ["activar", "Activando dólares digitales"],
-  ["listo", "¡Lista para recibir donaciones!"],
-];
+const STEP_LABELS: Record<DemoStep, string> = {
+  crear: "Creando tu cuenta de prueba…",
+  fondear: "Recibiendo saldo de prueba (gratis)…",
+  activar: "Activando dólares digitales…",
+  listo: "Terminando…",
+};
 
-/** Cobrar en 3 pasos: cuenta → campaña (meta o sin límite) → QR y donaciones en vivo. */
+/**
+ * Recibir donaciones en 2 pasos: tu campaña (nombre, causa y meta) → QR y donaciones en vivo. La
+ * cuenta de prueba se crea sola en segundo plano mientras la persona escribe, así no espera.
+ */
 export function cobrar(): HTMLElement {
   const root = h("main", { class: "checkout" });
-  const wallet = restoreDemo("cobrar");
-  if (wallet) amountStep(root, wallet.publicKey);
-  else accountStep(root);
+  campaignStep(root, prepareAccount());
   return root;
-}
-
-function accountStep(root: HTMLElement): void {
-  const list = h("div", { class: "status", "aria-live": "polite" });
-  const btn = h("button", { class: "btn btn-primary" }, "Crear mi cuenta de prueba");
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    try {
-      const w = await createDemo("cobrar", (step) => {
-        const at = STEPS.findIndex(([k]) => k === step);
-        list.replaceChildren(
-          ...STEPS.map(([, label], i) => {
-            const done = i < at || step === "listo";
-            return h("div", { class: `status-row ${done ? "done" : i === at ? "active" : ""}` }, done ? "✓ " : "• ", label);
-          }),
-        );
-      });
-      amountStep(root, w.publicKey);
-    } catch (e) {
-      list.append(h("p", { style: "color:var(--coral)" }, (e as Error).message));
-      btn.disabled = false;
-    }
-  });
-  mount(
-    root,
-    h("a", { href: "#/", class: "muted" }, "← Volver"),
-    h("h1", {}, "¿Dónde recibe las donaciones tu fundación?"),
-    h("p", { class: "muted" }, "Creamos una cuenta de prueba para ti en unos 10 segundos. No tienes que instalar nada."),
-    btn,
-    list,
-  );
 }
 
 /** Monto de referencia del enlace: quien dona elige libre, pero el enlace siempre lleva uno. */
@@ -63,7 +34,7 @@ const REFERENCE_PESOS = 50_000n;
  * Tu campaña: nombre, causa y meta en pesos, o "Sin límite". Quien dona elige su propio monto;
  * la meta solo sirve para mostrar cuánto falta.
  */
-function amountStep(root: HTMLElement, account: string): void {
+function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   let unlimited = false;
   const withGoal = h("button", { class: "chip", type: "button", "aria-pressed": "true" }, "Con meta");
   const noLimit = h("button", { class: "chip", type: "button", "aria-pressed": "false" }, "Sin límite");
@@ -104,8 +75,20 @@ function amountStep(root: HTMLElement, account: string): void {
     if (cop) goal.value = "$" + formatStroops(cop, 0);
     update();
   });
-  const go = h("button", { class: "btn btn-primary" }, "Crear enlace de donación");
+  const go = h("button", { class: "btn btn-primary", disabled: true }, "Crear enlace de donación");
+  const accountLine = h("p", { class: "account-status", role: "status", "aria-live": "polite" });
+  const retry = h("button", { type: "button" }, "Reintentar");
+  retry.addEventListener("click", () => account.retry());
+  // La cuenta se prepara sola: aquí solo se muestra cómo va y se habilita el botón cuando está lista.
+  const showAccount = (s: AccountStatus) => {
+    accountLine.className = `account-status ${s.kind === "creating" ? "" : s.kind}`.trim();
+    const text = s.kind === "creating" ? STEP_LABELS[s.step] : s.kind === "ready" ? "Tu cuenta de prueba está lista" : s.message;
+    accountLine.replaceChildren(h("span", { class: "account-dot", "aria-hidden": "true" }), text, ...(s.kind === "failed" ? [retry] : []));
+    go.disabled = s.kind !== "ready";
+  };
   go.addEventListener("click", () => {
+    const ready = account.status();
+    if (ready.kind !== "ready") return;
     const g = goalPesos();
     if (!unlimited && !g) return goal.focus();
     const memo = newMemo();
@@ -113,7 +96,7 @@ function amountStep(root: HTMLElement, account: string): void {
     // Cada enlace es una campaña en la tesorería Truway: así cada donación queda registrada.
     const charge: Charge = {
       v: 1,
-      to: account,
+      to: ready.publicKey,
       asset: "USDC",
       amount: fromStroops(reference),
       memo,
@@ -135,8 +118,10 @@ function amountStep(root: HTMLElement, account: string): void {
     h("div", { class: "chips", role: "group", "aria-label": "Meta de la campaña" }, withGoal, noLimit),
     goal,
     hint,
+    accountLine,
     go,
   );
+  account.subscribe(showAccount);
   goal.focus();
 }
 
