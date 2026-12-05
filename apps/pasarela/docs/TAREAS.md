@@ -69,3 +69,17 @@ su propia cuenta, todo se ve en pesos y cada donación se registra en Truway.
 | T34 | Panel de la fundación: total donado en pesos, número de donaciones y lista en vivo leída de los eventos `project_funded` | Carlos | [x] |
 | T35 | Comprobante de donación verificable ("Tu donación quedó registrada en Truway") con enlace a stellar.expert | Santiago | [x] |
 | T36 | **Meta de la campaña:** la fundación pone una meta en pesos o elige "Sin límite"; quien dona elige su monto y ve la barra de avance (en donar, el panel y el éxito) | Carlos | [x] |
+
+## Pendientes por revisar (asignadas a Carlos por Santiago)
+
+Santiago terminó la parte de pantallas, comprobante, accesibilidad, CI y el formulario de campaña
+(ya publicado). Esto es lo que falta revisar. Carlos: marca `[~]` cuando empieces y `[x]` al terminar,
+un commit por paso.
+
+### Calidad y pruebas
+
+| # | Tarea | Dueño | Estado |
+|---|---|---|---|
+| T37 | **Medir la cobertura.** Falta `@vitest/coverage-v8`: instálalo, agrega `npm run test:coverage` y súbelo al CI. Las pantallas (`pages/`) y los componentes (`ui/`) no tienen pruebas; la regla del repo exige 80 % | Carlos | [ ] |
+| T38 | **E2E dentro del repo.** Hoy el flujo completo (campaña → enlace → donar → comprobante → panel) solo se probó con scripts locales que no están en el repositorio. Súbelo como prueba Playwright que corra contra testnet, aparte de `npm test` para no hacerlo lento | Carlos | [ ] |
+| T39 | **Prueba en dispositivos reales.** Escanear el QR con un celular en la misma red Wi-Fi, Freighter en testnet, Safari de iPhone y Chrome de Android; revisar pantallas de 320 a 1920 px. Anota los hallazgos aquí | Carlos | [ ] |
