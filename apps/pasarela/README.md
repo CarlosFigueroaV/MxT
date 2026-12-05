@@ -84,10 +84,11 @@ apps/pasarela/
 │   │   └── listener.ts       escuchar pagos del comercio por memo
 │   ├── wallet/               cuenta de prueba (demo) y Freighter
 │   ├── ui/                   helper de DOM, iconos SVG, componentes
-│   ├── pages/                inicio, cobrar, pagar, recibo
+│   ├── pages/                inicio, cobrar, donar, panel, recibo
 │   └── styles/               tokens, base, componentes, animaciones
 └── docs/
     ├── GUIA-UX.md            reglas de lenguaje y diseño (leer antes de tocar la UI)
+    ├── GUION-DEMO.md         guion de 1 minuto para presentar la demo
     └── TAREAS.md             tablero de tareas: qué hay, quién lo toma
 ```
 
