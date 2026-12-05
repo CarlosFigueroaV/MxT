@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ingresar as build } from "./ingresar";
+import { codigo as build } from "./codigo";
 
 const demo = vi.hoisted(() => ({ importDemo: vi.fn() }));
 vi.mock("../wallet/demo", () => ({ importDemo: demo.importDemo }));
 
 const CODE = "SBNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MHGBGS46GSNU";
 /** Conectada al documento: así el botón envía el formulario como en el navegador. */
-const ingresar = () => {
+const codigo = () => {
   const el = build();
   document.body.append(el);
   return el;
@@ -21,14 +21,14 @@ const type = (el: HTMLElement, value: string) => {
 };
 
 beforeEach(() => {
-  location.hash = "#/ingresar";
+  location.hash = "#/codigo";
   demo.importDemo.mockReset().mockResolvedValue({ kind: "demo", publicKey: "G", sign: async (x: string) => x });
 });
 afterEach(() => document.body.replaceChildren());
 
 describe("Entrar a tu fundación", () => {
   it("pide el código de acceso, lo esconde mientras se escribe y avisa que es solo de prueba", () => {
-    const el = ingresar();
+    const el = codigo();
     expect(el.querySelector("h1")!.textContent).toContain("fundación");
     expect(field(el).type).toBe("password");
     expect(field(el).autocomplete).toBe("off");
@@ -38,7 +38,7 @@ describe("Entrar a tu fundación", () => {
   });
 
   it("con el código entra a Mi fundación", async () => {
-    const el = ingresar();
+    const el = codigo();
     type(el, `  ${CODE} `);
     enter(el).click();
     await flush();
@@ -49,7 +49,7 @@ describe("Entrar a tu fundación", () => {
   it("mientras revisa no deja pulsar dos veces", async () => {
     let finish: (v: unknown) => void = () => undefined;
     demo.importDemo.mockReturnValue(new Promise((r) => (finish = r)));
-    const el = ingresar();
+    const el = codigo();
     type(el, CODE);
     enter(el).click();
     expect(enter(el).disabled).toBe(true);
@@ -62,33 +62,33 @@ describe("Entrar a tu fundación", () => {
 
   it("un código mal copiado se explica y deja volver a intentar", async () => {
     demo.importDemo.mockRejectedValue(new Error("Ese código de acceso no es válido. Revisa que lo copiaste completo."));
-    const el = ingresar();
+    const el = codigo();
     type(el, "hola");
     enter(el).click();
     await flush();
     expect(el.querySelector('[role="alert"]')!.textContent).toContain("no es válido");
-    expect(location.hash).toBe("#/ingresar");
+    expect(location.hash).toBe("#/codigo");
     expect(enter(el).disabled).toBe(false);
     expect(el.querySelector('[role="alert"]')!.textContent).not.toBe("");
   });
 
   it("sin escribir nada pide el código y no va a la red", () => {
-    const el = ingresar();
+    const el = codigo();
     enter(el).click();
     expect(demo.importDemo).not.toHaveBeenCalled();
     expect(el.querySelector('[role="alert"]')!.textContent).toContain("Pega tu código");
   });
 
   it("Enter en el campo también entra", async () => {
-    const el = ingresar();
+    const el = codigo();
     type(el, CODE);
     el.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
     await flush();
     expect(location.hash).toBe("#/fundacion");
   });
 
-  it("quien no tiene código puede crear su primera campaña", () => {
-    const el = ingresar();
-    expect(el.querySelector<HTMLAnchorElement>('a[href="#/cobrar"]')).not.toBeNull();
+  it("quien prefiere su correo puede entrar con correo y contraseña", () => {
+    const el = codigo();
+    expect(el.querySelector<HTMLAnchorElement>('a[href="#/ingresar"]')).not.toBeNull();
   });
 });

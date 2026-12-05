@@ -5,11 +5,10 @@ import { importDemo } from "../wallet/demo";
 const EMPTY = "Pega tu código de acceso para entrar.";
 
 /**
- * Entrar a tu fundación desde cualquier equipo. No hay servidor ni contraseña: la fundación es su
- * cuenta de la red de pruebas y su código de acceso es la llave de esa cuenta, que la propia
- * página le mostró al crear su primera campaña.
+ * Entrar a tu fundación con el código de acceso, para quien no entró con correo y contraseña: es la
+ * llave de la cuenta de la red de pruebas, que "Mi fundación" muestra a quien ya está dentro.
  */
-export function ingresar(): HTMLElement {
+export function codigo(): HTMLElement {
   let checking = false;
   const code = h("input", { class: "field", type: "password", autocomplete: "off", spellcheck: "false", autocapitalize: "off", placeholder: "S…", "aria-label": "Código de acceso" });
   const error = h("p", { class: "form-error", role: "alert" }, "");
@@ -56,5 +55,5 @@ export function ingresar(): HTMLElement {
       h("h1", {}, "Entra a ", h("em", {}, "tu fundación")),
       h("p", { class: "campaign-lead" }, "Con tu código de acceso ves tus campañas y lo recaudado, desde este equipo o cualquier otro.")),
     form,
-    h("p", { class: "muted ingresar-new" }, "¿Aún no tienes fundación? ", h("a", { href: "#/cobrar" }, "Crea tu primera campaña"), "."));
+    h("p", { class: "muted ingresar-new" }, "¿Prefieres tu correo? ", h("a", { href: "#/ingresar" }, "Entrar con correo y contraseña"), "."));
 }
