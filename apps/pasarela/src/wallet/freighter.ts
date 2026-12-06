@@ -3,7 +3,7 @@ import { NETWORK } from "../lib/network";
 import type { Wallet } from "./types";
 
 const NOT_INSTALLED = "No encontramos Freighter. Instálala o usa la cuenta de prueba, que no necesita nada.";
-const WRONG_NETWORK = "Tu billetera está en la red real. Cámbiala a la red de pruebas (Testnet) y vuelve a intentarlo.";
+const WRONG_NETWORK = "Tu billetera está en la red real (Main Net). Abre Freighter, cambia la red a la red de pruebas (Testnet) y vuelve a intentarlo.";
 const REJECTED = "No se dio permiso a la billetera. Puedes intentarlo otra vez o usar la cuenta de prueba.";
 const NO_ANSWER = "Tu billetera no respondió. Abre Freighter, revisa si te pide aprobar y vuelve a intentarlo.";
 const NOT_SIGNED = "No se confirmó el pago en la billetera.";
@@ -30,6 +30,10 @@ async function within<T, F>(promise: Promise<T>, ms: number, fallback: F): Promi
 export async function connectFreighter(): Promise<Wallet> {
   const present = await within(isConnected().catch(() => null), PRESENCE_MS, null);
   if (!present?.isConnected) throw new Error(NOT_INSTALLED);
+  // Freighter viene en la red real por defecto: se avisa antes de abrirle a la persona la ventana de
+  // permiso, que sería en vano. Si aquí no se puede leer la red, se revisa de nuevo tras el permiso.
+  const early = await within(getNetworkDetails().catch(() => null), PRESENCE_MS, null);
+  if (early && !early.error && early.networkPassphrase && early.networkPassphrase !== NETWORK.passphrase) throw new Error(WRONG_NETWORK);
   const access = await within(requestAccess().catch(() => null), APPROVAL_MS, TIMED_OUT);
   if (access === TIMED_OUT) throw new Error(NO_ANSWER);
   if (!access) throw new Error(NOT_INSTALLED);

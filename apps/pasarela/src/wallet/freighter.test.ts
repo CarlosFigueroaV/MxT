@@ -30,6 +30,18 @@ describe("Freighter", () => {
     await expect(connectFreighter()).rejects.toThrow("red de pruebas (Testnet)");
   });
 
+  it("si Freighter está en la red real, lo dice antes de pedir permiso y explica qué cambiar", async () => {
+    api.getNetworkDetails.mockResolvedValue({ networkPassphrase: Networks.PUBLIC });
+    await expect(connectFreighter()).rejects.toThrow("Abre Freighter, cambia la red a la red de pruebas (Testnet)");
+    expect(api.requestAccess).not.toHaveBeenCalled();
+  });
+
+  it("si no puede leer la red antes del permiso, igual pide el permiso y revisa la red después", async () => {
+    api.getNetworkDetails.mockResolvedValueOnce({ error: "sin permiso" }).mockResolvedValueOnce({ networkPassphrase: Networks.PUBLIC });
+    await expect(connectFreighter()).rejects.toThrow("red de pruebas (Testnet)");
+    expect(api.requestAccess).toHaveBeenCalledOnce();
+  });
+
   it("sin la extensión sugiere la cuenta de prueba", async () => {
     api.requestAccess.mockRejectedValue(new Error("no extension"));
     await expect(connectFreighter()).rejects.toThrow("No encontramos Freighter");
