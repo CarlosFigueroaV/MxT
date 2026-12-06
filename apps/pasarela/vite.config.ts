@@ -5,7 +5,7 @@ const PORT = 5173;
 
 /**
  * Política de seguridad de contenido (CSP). Solo scripts propios (nada de `eval` ni scripts en
- * línea) y solo se conecta a la red de pruebas de Stellar y a la fuente de la tasa. Los estilos
+ * línea) y solo se conecta a la red de pruebas de Stellar y a las fuentes de la tasa. Los estilos
  * en línea se permiten porque las pantallas usan atributos `style`. GitHub Pages no deja poner
  * cabeceras, así que va como <meta>; por eso `frame-ancestors` no aplica (ver docs/SEGURIDAD.md).
  */
@@ -15,7 +15,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
-  "connect-src https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org https://open.er-api.com",
+  "connect-src https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org https://www.datos.gov.co https://open.er-api.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
