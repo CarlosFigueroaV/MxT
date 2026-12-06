@@ -8,7 +8,7 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 ## Antes de presentar (5 minutos antes)
 
 - [ ] Abre la demo en el computador y ten **otra pestaña** lista para hacer de "persona que dona".
-- [ ] Si vas a mostrar el QR con un celular, ambos deben estar en la **misma red Wi-Fi**.
+- [ ] El QR abre en cualquier celular, con datos o en otro Wi-Fi: siempre apunta a la demo publicada.
 - [ ] Haz una donación de prueba completa **una vez** para confirmar que la red de pruebas responde
       (tarda unos 15 segundos). Deja abierto su comprobante por si algo falla en vivo.
 - [ ] Si algo se ve desactualizado, publica la última versión con `npm run deploy:pages`.
@@ -30,7 +30,7 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 
 - **La red de pruebas tarda o no responde:** di "la red de pruebas a veces se demora" y enseña el
   comprobante que dejaste abierto. Es una donación real en testnet.
-- **El QR no abre en el celular:** el celular debe estar en la misma red Wi-Fi. Como respaldo, usa
+- **El QR no abre en el celular:** revisa que el celular tenga internet. Como respaldo, usa
   **Copiar enlace** y envíalo por WhatsApp.
 - **No carga el panel en vivo:** los eventos de la red se leen con unos segundos de retraso; recarga
   la página una vez.
