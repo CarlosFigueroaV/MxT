@@ -38,7 +38,8 @@ export function currentTrm(rows: TrmRow[], now = new Date()): string | null {
 }
 
 async function officialTrm(): Promise<Rate> {
-  const res = await fetch(TRM_SOURCE, { signal: AbortSignal.timeout(4000) });
+  // datos.gov.co suele responder en menos de 1 s, pero a veces tarda varios: se le da más margen.
+  const res = await fetch(TRM_SOURCE, { signal: AbortSignal.timeout(6000) });
   const trm = currentTrm((await res.json()) as TrmRow[]);
   if (!trm) throw new Error("sin TRM vigente");
   return { copPerUsd: trm, source: "TRM oficial", estimated: false, official: true };
