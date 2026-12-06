@@ -15,7 +15,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
-  "connect-src https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org https://www.datos.gov.co https://open.er-api.com",
+  "connect-src https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org https://www.datos.gov.co https://open.er-api.com https://sandbox-anchor.pollar.xyz",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
