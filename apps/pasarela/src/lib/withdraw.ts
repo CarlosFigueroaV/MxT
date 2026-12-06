@@ -1,7 +1,7 @@
 import { Address, Contract, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import type { Wallet } from "../wallet/types";
 import { keypairSigner, submitOperation, type Signer } from "./soroban-tx";
-import { coAdminKeypair } from "./treasury";
+import { coAdminKeypair, ensureCoAdminFunded } from "./treasury";
 import { campaignBalance, campaignWithdrawn, projectId, sha256, sourceId, withdrawLineId } from "./truway";
 
 /**
@@ -60,7 +60,9 @@ export async function withdraw(
   const [balance, alreadyWithdrawn] = await Promise.all([campaignBalance(treasury, campaign), campaignWithdrawn(treasury, campaign)]);
   if (amount > balance) throw new Error("No hay tanto para retirar de esta campaña.");
   const founder: Signer = wallet;
-  const coAdmin = keypairSigner(coAdminKeypair(secret));
+  const coAdminKey = coAdminKeypair(secret);
+  await ensureCoAdminFunded(coAdminKey);
+  const coAdmin = keypairSigner(coAdminKey);
   const [project, line, source] = [bytes(await projectId(campaign)), bytes(await withdrawLineId()), bytes(await sourceId())];
 
   onStep("Reservando el monto del retiro…");

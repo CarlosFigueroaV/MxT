@@ -25,13 +25,24 @@ vi.mock("./truway", async (importOriginal) => {
   };
 });
 
+const horizonMock = vi.hoisted(() => ({ exists: true }));
+vi.mock("./network", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./network")>()),
+  horizon: () => ({
+    loadAccount: async () => {
+      if (!horizonMock.exists) throw Object.assign(new Error("Not Found"), { response: { status: 404 } });
+      return {};
+    },
+  }),
+}));
+
 vi.mock("./foundation", async (importOriginal) => {
   const real = await importOriginal<typeof import("./foundation")>();
   return { ...real, publishFoundation: vi.fn(async () => undefined) };
 });
 
 import { publishFoundation } from "./foundation";
-import { coAdminKeypair, createTreasury, ensureTreasury } from "./treasury";
+import { coAdminKeypair, createTreasury, ensureCoAdminFunded, ensureTreasury } from "./treasury";
 
 const founder = Keypair.random();
 const wallet = {
@@ -53,6 +64,7 @@ const constructorArgs = () => {
 beforeEach(() => {
   chain.sent = [];
   chain.result = "SUCCESS";
+  horizonMock.exists = true;
   localStorage.clear();
   vi.mocked(publishFoundation).mockClear();
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
@@ -104,10 +116,15 @@ describe("crear la tesorería de la fundación", () => {
     await expect(createTreasury(wallet, coAdminKeypair(founder.secret()))).resolves.toBe(OWN);
   });
 
-  it("si no puede darle fondos al segundo administrador, avisa y no crea nada", async () => {
+  it("no espera a los fondos del segundo administrador para crear la tesorería", async () => {
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined)); // Friendbot nunca contesta
+    await expect(createTreasury(wallet, coAdminKeypair(founder.secret()))).resolves.toBe(OWN);
+  });
+
+  it("si Friendbot falla al fondear al segundo administrador, la tesorería se crea igual", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response("caído", { status: 503 }));
-    await expect(createTreasury(wallet, coAdminKeypair(founder.secret()))).rejects.toThrow(/tesorería/i);
-    expect(chain.sent).toHaveLength(0);
+    await expect(createTreasury(wallet, coAdminKeypair(founder.secret()))).resolves.toBe(OWN);
+    expect(chain.sent).toHaveLength(1);
   });
 
   it("si la red rechaza la creación, lo dice en palabras simples", async () => {
@@ -139,5 +156,51 @@ describe("asegurar la tesorería de la fundación", () => {
     vi.mocked(publishFoundation).mockRejectedValueOnce(new Error("sin red"));
     await expect(ensureTreasury(wallet, founder.secret())).resolves.toMatchObject({ treasury: OWN });
     expect(localFoundation(founder.publicKey()).treasury).toBe(OWN);
+  });
+});
+
+describe("el segundo administrador tiene fondos antes de aprobar", () => {
+  it("si su cuenta ya existe no pide nada", async () => {
+    await ensureCoAdminFunded(coAdminKeypair(founder.secret()));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("si no existe, le pide fondos de prueba", async () => {
+    horizonMock.exists = false;
+    const coAdmin = coAdminKeypair(founder.secret());
+    await ensureCoAdminFunded(coAdmin);
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining(coAdmin.publicKey()));
+  });
+
+  it("si no se pueden conseguir los fondos, lo dice en palabras simples", async () => {
+    horizonMock.exists = false;
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("caído", { status: 503 }));
+    await expect(ensureCoAdminFunded(coAdminKeypair(founder.secret()))).rejects.toThrow(/segundo administrador/i);
+  });
+
+  it("si la cuenta ya existía cuando Friendbot contesta, sigue", async () => {
+    horizonMock.exists = false;
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ detail: "createAccountAlreadyExist" }), { status: 400 }));
+    await expect(ensureCoAdminFunded(coAdminKeypair(founder.secret()))).resolves.toBeUndefined();
+  });
+});
+
+describe("la tesorería no hace esperar a quien crea la campaña", () => {
+  it("no espera a que el dato se publique en la cuenta de la red", async () => {
+    vi.mocked(publishFoundation).mockImplementationOnce(() => new Promise(() => undefined));
+    await expect(ensureTreasury(wallet, founder.secret())).resolves.toMatchObject({ treasury: OWN });
+  });
+
+  it("dos pedidos a la vez crean una sola tesorería", async () => {
+    const [a, b] = await Promise.all([ensureTreasury(wallet, founder.secret()), ensureTreasury(wallet, founder.secret())]);
+    expect(a.treasury).toBe(b.treasury);
+    expect(chain.sent).toHaveLength(1);
+  });
+
+  it("si la creación falla, el siguiente intento vuelve a probar", async () => {
+    chain.result = "FAILED";
+    await expect(ensureTreasury(wallet, founder.secret())).rejects.toThrow(/tesorería/i);
+    chain.result = "SUCCESS";
+    await expect(ensureTreasury(wallet, founder.secret())).resolves.toMatchObject({ treasury: OWN });
   });
 });

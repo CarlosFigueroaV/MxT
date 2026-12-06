@@ -8,6 +8,11 @@ const USDC = 10_000_000n;
 
 const chain = vi.hoisted(() => ({ sent: [] as string[], failAt: -1, balance: 0n, withdrawn: 0n, nextId: 7n }));
 
+vi.mock("./treasury", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./treasury")>()),
+  ensureCoAdminFunded: vi.fn(async () => undefined),
+}));
+
 vi.mock("./truway", async (importOriginal) => {
   const real = await importOriginal<typeof import("./truway")>();
   return {
@@ -26,7 +31,7 @@ vi.mock("./truway", async (importOriginal) => {
   };
 });
 
-import { coAdminKeypair } from "./treasury";
+import { coAdminKeypair, ensureCoAdminFunded } from "./treasury";
 import { withdraw } from "./withdraw";
 
 const founder = Keypair.random();
@@ -61,6 +66,19 @@ describe("retirar lo recaudado de una campaña", () => {
     const calls = sent();
     expect(calls.map((c) => c.method)).toEqual(["propose", "approve", "propose", "approve"]);
     expect(calls.map((c) => c.source)).toEqual([founder.publicKey(), coAdmin.publicKey(), founder.publicKey(), coAdmin.publicKey()]);
+  });
+
+  it("se asegura de que el segundo administrador tenga fondos antes de enviar nada", async () => {
+    vi.mocked(ensureCoAdminFunded).mockClear();
+    await withdraw(wallet, founder.secret(), TREASURY, "MxT-AB23CD", 5n * USDC);
+    expect(ensureCoAdminFunded).toHaveBeenCalledOnce();
+    expect(vi.mocked(ensureCoAdminFunded).mock.calls[0]?.[0].publicKey()).toBe(coAdminKeypair(founder.secret()).publicKey());
+  });
+
+  it("si no se pueden conseguir los fondos del segundo administrador, no envía nada", async () => {
+    vi.mocked(ensureCoAdminFunded).mockRejectedValueOnce(new Error("sin fondos"));
+    await expect(withdraw(wallet, founder.secret(), TREASURY, "MxT-AB23CD", 5n * USDC)).rejects.toThrow("sin fondos");
+    expect(chain.sent).toHaveLength(0);
   });
 
   it("el presupuesto cubre justo lo que se retira, sumado a lo ya retirado", async () => {
