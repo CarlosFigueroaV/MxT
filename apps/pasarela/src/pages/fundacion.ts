@@ -85,12 +85,8 @@ export function fundacion(): HTMLElement {
     forgetEmail(wallet.publicKey);
     location.hash = "#/";
   };
-  // Mientras no hay panel, el código y Salir van arriba; con el panel, en su barra lateral.
-  const leave = h("button", { class: "btn btn-ghost", type: "button" }, "Salir");
-  leave.addEventListener("click", leaveAccount);
-  const top = h("div", { class: "foundation-top" },
-    backLink(),
-    h("div", { class: "foundation-actions" }, accessCode(() => demoSecret("cobrar")), leave));
+  // Antes del panel solo hay ← Volver; el código de acceso y Salir viven en la barra lateral del panel.
+  const top = h("div", { class: "foundation-top" }, backLink());
 
   const sidebar = dashSidebar({ email, access: accessCode(() => demoSecret("cobrar")), onLeave: leaveAccount });
   const dashboard = h("div", { class: "fdash", hidden: true },
@@ -109,6 +105,7 @@ export function fundacion(): HTMLElement {
     dashboard.hidden = view !== "dashboard";
     top.hidden = view === "dashboard";
     main.classList.toggle("fdash-mode", view === "dashboard");
+    main.classList.toggle("welcome-mode", view === "welcome");
   };
 
   const results = new Map<string, { total: bigint; goal: GoalProgress; donations: OverviewDonation[] }>();

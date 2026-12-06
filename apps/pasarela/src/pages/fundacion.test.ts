@@ -175,13 +175,27 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     expect(el.querySelector<HTMLElement>(".fdash")!.hidden).toBe(true);
   });
 
-  it("la invitación deja arriba el código de acceso y Salir", async () => {
+  it("la invitación deja arriba solo ← Volver, sin botones", async () => {
     m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
-    const actions = el.querySelector(".foundation-actions")!;
-    expect(actions.textContent).toContain("Mostrar mi código de acceso");
-    expect(actions.textContent).toContain("Salir");
-    expect(actions.compareDocumentPosition(el.querySelector(".welcome")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const top = el.querySelector<HTMLElement>(".foundation-top")!;
+    expect(top.hidden).toBe(false);
+    expect(top.textContent).toContain("← Volver");
+    expect(top.querySelectorAll("button")).toHaveLength(0);
+    expect(top.textContent).not.toContain("Salir");
+    expect(top.textContent).not.toContain("código de acceso");
+  });
+
+  it("la invitación se centra en la pantalla con su propio modo", async () => {
+    m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
+    const el = await open();
+    expect(el.classList.contains("welcome-mode")).toBe(true);
+    expect(el.classList.contains("fdash-mode")).toBe(false);
+  });
+
+  it("con campañas el modo de invitación se apaga", async () => {
+    const el = await open();
+    expect(el.classList.contains("welcome-mode")).toBe(false);
   });
 
   it("si la red encuentra campañas que este navegador no recordaba, pasa de la invitación al panel", async () => {

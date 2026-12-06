@@ -20,25 +20,28 @@
 .access-warning { margin: 0; color: var(--amber); font-size: 14px; font-weight: 600; line-height: 1.45; }
 .access-code { display: block; padding: 12px 14px; border-radius: 12px; background: #fff; font: 600 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
 
-/* Código de acceso y Salir: dos botones pequeños y juntos, arriba; el panel del código se abre debajo, a todo el ancho. */
-.foundation-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.foundation-actions .access { display: contents; }
-.foundation-actions .btn-ghost { width: auto; flex: 0 0 auto; min-height: 40px; padding: 0 18px; font-size: 14px; justify-content: center; }
-.foundation-actions .access-panel { order: 3; flex: 1 1 100%; }
-.access .btn-ghost { justify-content: center; }
-
-/* Sin campañas: la pregunta, tres pasos y el botón animado para crear la primera. */
-.welcome { display: grid; justify-items: center; gap: 18px; padding: 40px 0 24px; text-align: center; }
-.welcome h1 { max-width: 560px; font-size: clamp(30px, 6vw, 44px); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
-.welcome-mark { overflow: visible; }
+/* Sin campañas: una tarjeta centrada en la pantalla con la pregunta, tres pasos y el botón animado. */
+.checkout.foundation.welcome-mode { max-width: 720px; min-height: 100vh; grid-template-rows: auto 1fr; padding-bottom: 40px; }
+.welcome { align-self: center; display: grid; justify-items: center; padding: 56px clamp(24px, 6vw, 64px) 52px; text-align: center; border-radius: 40px; background: rgb(255 255 255 / 0.74); border: 1px solid rgb(255 255 255 / 0.95); box-shadow: var(--shadow-lift); backdrop-filter: blur(18px); }
+.checkout.foundation .welcome > * + * { margin-top: 24px; }
+.welcome h1 { max-width: 520px; font-size: clamp(30px, 5.5vw, 42px); line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; }
+.welcome-mark { overflow: visible; filter: drop-shadow(0 14px 26px rgb(30 66 216 / 0.28)); }
 .welcome-mark-bg { fill: #e4eaff; }
 .welcome-mark-heart { fill: var(--blue); }
-.welcome-hello { margin: 0; padding: 6px 14px; border-radius: var(--pill); background: var(--surface); box-shadow: var(--shadow); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-.welcome-lead { margin: 0; max-width: 480px; color: var(--muted); font-size: 17px; line-height: 1.5; }
-.welcome-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.welcome-steps li { counter-increment: step; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: var(--pill); background: var(--surface); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; }
-.welcome-steps li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; }
-.welcome-cta { position: relative; width: auto; min-width: min(100%, 300px); margin-top: 6px; padding-inline: 36px; font-size: 17px; }
+.welcome-hello { margin: 0; padding: 7px 16px; border-radius: var(--pill); background: var(--blue-soft); color: var(--blue-strong); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.welcome-lead { margin: 0; max-width: 440px; color: var(--muted); font-size: 17px; line-height: 1.75; }
+.welcome-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.checkout.foundation .welcome > .welcome-steps { margin-top: 40px; }
+.welcome-steps li { counter-increment: step; display: grid; justify-items: center; gap: 12px; padding: 20px 14px; border-radius: 22px; background: var(--blue-soft); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.welcome-steps li::before { content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 14px; font-weight: 800; }
+.checkout.foundation .welcome > .welcome-cta { margin-top: 44px; }
+.welcome-cta { position: relative; width: auto; min-width: min(100%, 300px); padding-inline: 36px; font-size: 17px; }
+@media (max-width: 560px) {
+  .welcome { padding-block: 40px 36px; border-radius: 32px; }
+  .welcome-cta { width: 100%; min-width: 0; padding-inline: 16px; font-size: 16px; }
+  .welcome-steps { grid-template-columns: 1fr; gap: 10px; }
+  .welcome-steps li { grid-template-columns: auto 1fr; justify-items: start; align-items: center; text-align: left; padding: 14px 16px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .welcome-mark { animation: welcome-beat 2.6s ease-in-out infinite; }
   .welcome-cta { animation: cta-float 3s ease-in-out infinite; }
