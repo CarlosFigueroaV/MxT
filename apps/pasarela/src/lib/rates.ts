@@ -8,6 +8,7 @@ const MARKET_SOURCE = "https://open.er-api.com/v6/latest/USD";
 /** Tasa de respaldo si no responde ninguna fuente; la UI la muestra como estimada. */
 export const FALLBACK_RATE = "3520"; // cerca de la TRM de diciembre de 2026
 const CACHE_KEY = "mxt.rate.cop";
+const TRM_KEY = "mxt.trm";
 const TEN_MINUTES = 10 * 60 * 1000;
 
 export interface Rate {
@@ -28,21 +29,45 @@ interface TrmRow {
 /** Fecha de hoy en Colombia (AAAA-MM-DD), que es la que usa la TRM. */
 const todayInColombia = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(now);
 
+/** La fila de la TRM cuyo periodo incluye la fecha de hoy en Colombia, si la hay. */
+function rowForToday(rows: TrmRow[], now: Date): TrmRow | undefined {
+  if (!Array.isArray(rows)) return undefined;
+  const today = todayInColombia(now);
+  return rows.find((r) => (r.vigenciadesde ?? "").slice(0, 10) <= today && today <= (r.vigenciahasta ?? "").slice(0, 10));
+}
+
 /** La TRM vigente hoy: la fila cuyo periodo incluye la fecha de hoy en Colombia. */
 export function currentTrm(rows: TrmRow[], now = new Date()): string | null {
-  if (!Array.isArray(rows)) return null;
-  const today = todayInColombia(now);
-  const row = rows.find((r) => (r.vigenciadesde ?? "").slice(0, 10) <= today && today <= (r.vigenciahasta ?? "").slice(0, 10));
-  const value = Number(row?.valor);
+  const value = Number(rowForToday(rows, now)?.valor);
   return value > 0 ? value.toFixed(2) : null;
 }
 
+const official = (copPerUsd: string): Rate => ({ copPerUsd, source: "TRM oficial", estimated: false, official: true });
+
+/** La TRM ya consultada en este navegador, si todavía rige hoy. */
+function savedTrm(now: Date): string | null {
+  try {
+    const { trm, until } = (JSON.parse(localStorage.getItem(TRM_KEY) ?? "null") ?? {}) as { trm?: unknown; until?: unknown };
+    const valid = typeof trm === "string" && Number(trm) > 0 && typeof until === "string";
+    return valid && todayInColombia(now) <= until ? trm : null;
+  } catch {
+    return null;
+  }
+}
+
 async function officialTrm(): Promise<Rate> {
+  // La TRM no cambia mientras rige: la que ya se consultó sirve hasta que vence, aunque se cierre
+  // la pestaña. Así la demo no depende de que datos.gov.co responda en ese momento.
+  const now = new Date();
+  const saved = savedTrm(now);
+  if (saved) return official(saved);
   // datos.gov.co suele responder en menos de 1 s, pero a veces tarda varios: se le da más margen.
   const res = await fetch(TRM_SOURCE, { signal: AbortSignal.timeout(6000) });
-  const trm = currentTrm((await res.json()) as TrmRow[]);
+  const rows = (await res.json()) as TrmRow[];
+  const trm = currentTrm(rows, now);
   if (!trm) throw new Error("sin TRM vigente");
-  return { copPerUsd: trm, source: "TRM oficial", estimated: false, official: true };
+  localStorage.setItem(TRM_KEY, JSON.stringify({ trm, until: rowForToday(rows, now)!.vigenciahasta!.slice(0, 10) }));
+  return official(trm);
 }
 
 async function marketRate(): Promise<Rate> {

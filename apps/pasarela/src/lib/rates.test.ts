@@ -19,6 +19,7 @@ const TRM_ROWS = [
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-06T15:00:00Z")); // domingo 6, 10:00 en Colombia
 });
@@ -77,6 +78,40 @@ describe("tasa COP por dólar", () => {
     vi.stubGlobal("fetch", second);
     expect((await copPerUsd()).copPerUsd).toBe("3523.12");
     expect(second).toHaveBeenCalledOnce();
+  });
+
+  it("la TRM consultada queda guardada mientras rige, aunque se cierre la pestaña", async () => {
+    vi.stubGlobal("fetch", sources(TRM_ROWS, null));
+    await copPerUsd();
+    sessionStorage.clear(); // otra pestaña el lunes 7, cuando todavía rige la TRM del fin de semana
+    vi.setSystemTime(new Date("2026-12-07T20:00:00Z"));
+    const offline = sources(null, null);
+    vi.stubGlobal("fetch", offline);
+    expect(await copPerUsd()).toMatchObject({ copPerUsd: "3523.12", official: true });
+    expect(offline).not.toHaveBeenCalled();
+  });
+
+  it("cuando la TRM guardada vence, consulta la nueva", async () => {
+    vi.stubGlobal("fetch", sources(TRM_ROWS, null));
+    await copPerUsd();
+    sessionStorage.clear();
+    vi.setSystemTime(new Date("2026-12-08T15:00:00Z")); // martes 8
+    const tuesday = [{ valor: "3530", vigenciadesde: "2026-12-08T00:00:00.000", vigenciahasta: "2026-12-08T00:00:00.000" }];
+    const again = sources(tuesday, null);
+    vi.stubGlobal("fetch", again);
+    expect((await copPerUsd()).copPerUsd).toBe("3530.00");
+    expect(again).toHaveBeenCalledOnce();
+  });
+
+  it("una TRM guardada dañada se ignora y se consulta de nuevo", async () => {
+    for (const saved of ["{no es json", JSON.stringify({ trm: "-1", until: "2099-01-01" }), JSON.stringify({ trm: "3500" })]) {
+      sessionStorage.clear();
+      localStorage.setItem("mxt.trm", saved);
+      const fetchMock = sources(TRM_ROWS, null);
+      vi.stubGlobal("fetch", fetchMock);
+      expect((await copPerUsd()).copPerUsd, saved).toBe("3523.12");
+      expect(fetchMock, saved).toHaveBeenCalledOnce();
+    }
   });
 
   it("dos partes de la pantalla que piden la tasa a la vez comparten una sola consulta", async () => {
