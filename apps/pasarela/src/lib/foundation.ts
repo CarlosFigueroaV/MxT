@@ -2,6 +2,7 @@ import { BASE_FEE, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { Wallet } from "../wallet/types";
 import { isValidGoal } from "./goal";
 import { NETWORK, horizon } from "./network";
+import { TRUWAY } from "./truway";
 
 /**
  * Las campañas de una fundación. Se recuerdan en este navegador y además se escriben como datos de su
@@ -24,13 +25,21 @@ export interface Foundation {
   country?: string;
   /** Más nueva primero. */
   campaigns: FoundationCampaign[];
+  /** Tesorería (contrato) propia de la fundación, si ya se le creó una. */
+  treasury?: string;
+  /** Cuándo se creó esa tesorería (milisegundos): las campañas anteriores siguen en la de demostración. */
+  treasuryAt?: number;
 }
 
 const MAX_CAMPAIGNS = 30;
 const MAX_BYTES = 64; // lo que cabe en un dato de cuenta de Stellar
 const NAME_KEY = "mxt:name";
 const COUNTRY_KEY = "mxt:country";
+const TREASURY_KEY = "mxt:treasury";
+const TREASURY_AT_KEY = "mxt:tre-at";
 const COUNTRY = /^[A-Z]{2}$/;
+const CONTRACT = /^C[A-Z2-7]{55}$/;
+const BASE36_SECONDS = /^[0-9a-z]{1,9}$/;
 const CAMPAIGN_PREFIX = "c:";
 const ID = /^MxT-[A-Za-z0-9]{6}$/;
 const storageKey = (publicKey: string) => `mxt.fundacion.${publicKey}`;
@@ -78,10 +87,11 @@ export function localFoundation(publicKey: string): Foundation {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(storageKey(publicKey)) ?? "null");
     if (typeof raw !== "object" || raw === null) return { ...EMPTY };
-    const { name, country, campaigns } = raw as { name?: unknown; country?: unknown; campaigns?: unknown };
+    const { name, country, campaigns, treasury, treasuryAt } = raw as { name?: unknown; country?: unknown; campaigns?: unknown; treasury?: unknown; treasuryAt?: unknown };
     return {
       name: typeof name === "string" ? name.slice(0, 40) : "",
       ...(typeof country === "string" && COUNTRY.test(country) ? { country } : {}),
+      ...(typeof treasury === "string" && CONTRACT.test(treasury) && typeof treasuryAt === "number" && Number.isFinite(treasuryAt) ? { treasury, treasuryAt } : {}),
       campaigns: Array.isArray(campaigns) ? campaigns.map(parseCampaign).filter((c): c is FoundationCampaign => c !== null).sort(newestFirst) : [],
     };
   } catch {
@@ -117,6 +127,20 @@ export function rememberCountry(publicKey: string, country: string): void {
   saveLocal(publicKey, { ...localFoundation(publicKey), country });
 }
 
+/** Guarda en este navegador la tesorería propia de la fundación. Solo acepta la dirección de un contrato. */
+export function rememberTreasury(publicKey: string, treasury: string, at: number): void {
+  if (!CONTRACT.test(treasury) || !Number.isFinite(at)) return;
+  saveLocal(publicKey, { ...localFoundation(publicKey), treasury, treasuryAt: at });
+}
+
+/**
+ * La tesorería de una campaña: la propia de la fundación para las que se crearon después de tenerla,
+ * y la de demostración para las anteriores (sus donaciones ya están ahí).
+ */
+export function treasuryFor(foundation: Pick<Foundation, "treasury" | "treasuryAt">, campaign: Pick<FoundationCampaign, "at">): string {
+  return foundation.treasury && campaign.at >= (foundation.treasuryAt ?? 0) ? foundation.treasury : TRUWAY.demoTreasury;
+}
+
 /** Intentos y espera al escribir en la cuenta (se pueden achicar en las pruebas). */
 export const RETRY = { attempts: 3, delayMs: 1500 };
 
@@ -125,6 +149,10 @@ async function publishOnce(wallet: Wallet, foundation: Foundation): Promise<void
   const builder = new TransactionBuilder(await server.loadAccount(wallet.publicKey), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase });
   if (foundation.name) builder.addOperation(Operation.manageData({ name: NAME_KEY, value: clip(foundation.name, MAX_BYTES) }));
   if (foundation.country && COUNTRY.test(foundation.country)) builder.addOperation(Operation.manageData({ name: COUNTRY_KEY, value: foundation.country }));
+  if (foundation.treasury && CONTRACT.test(foundation.treasury) && foundation.treasuryAt !== undefined) {
+    builder.addOperation(Operation.manageData({ name: TREASURY_KEY, value: foundation.treasury }));
+    builder.addOperation(Operation.manageData({ name: TREASURY_AT_KEY, value: Math.floor(foundation.treasuryAt / 1000).toString(36) }));
+  }
   for (const c of foundation.campaigns.slice(0, MAX_CAMPAIGNS)) {
     builder.addOperation(Operation.manageData({ name: CAMPAIGN_PREFIX + c.id, value: encodeCampaignValue(c) }));
   }
@@ -180,7 +208,16 @@ export async function readFoundation(publicKey: string): Promise<Foundation> {
   } catch {
     country = "";
   }
-  return { name, ...(COUNTRY.test(country) ? { country } : {}), campaigns: campaigns.sort(newestFirst) };
+  let treasury = "";
+  let treasuryAtSeconds = "";
+  try {
+    treasury = data[TREASURY_KEY] ? fromBase64(data[TREASURY_KEY]) : "";
+    treasuryAtSeconds = data[TREASURY_AT_KEY] ? fromBase64(data[TREASURY_AT_KEY]) : "";
+  } catch {
+    treasury = "";
+  }
+  const ownTreasury = CONTRACT.test(treasury) && BASE36_SECONDS.test(treasuryAtSeconds) ? { treasury, treasuryAt: parseInt(treasuryAtSeconds, 36) * 1000 } : {};
+  return { name, ...(COUNTRY.test(country) ? { country } : {}), ...ownTreasury, campaigns: campaigns.sort(newestFirst) };
 }
 
 /**
@@ -199,15 +236,18 @@ export async function loadFoundation(wallet: Wallet): Promise<Foundation> {
   const known = new Set(remote.campaigns.map((c) => c.id));
   const missingOnChain = local.campaigns.filter((c) => !known.has(c.id));
   const country = remote.country ?? local.country;
+  const own = remote.treasury ? remote : local;
+  const ownTreasury = own.treasury && own.treasuryAt !== undefined ? { treasury: own.treasury, treasuryAt: own.treasuryAt } : {};
   const merged: Foundation = {
     name: remote.name || local.name,
     ...(country ? { country } : {}),
+    ...ownTreasury,
     campaigns: [...remote.campaigns, ...missingOnChain].sort(newestFirst).slice(0, MAX_CAMPAIGNS),
   };
   saveLocal(wallet.publicKey, merged);
-  if (missingOnChain.length > 0 || (!remote.name && merged.name) || (!remote.country && merged.country)) {
+  if (missingOnChain.length > 0 || (!remote.name && merged.name) || (!remote.country && merged.country) || (!remote.treasury && merged.treasury)) {
     try {
-      await publishFoundation(wallet, { name: merged.name, ...(merged.country ? { country: merged.country } : {}), campaigns: missingOnChain });
+      await publishFoundation(wallet, { name: merged.name, ...(merged.country ? { country: merged.country } : {}), ...ownTreasury, campaigns: missingOnChain });
     } catch {
       // se reintenta la próxima vez que se abra la fundación
     }

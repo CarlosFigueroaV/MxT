@@ -2,7 +2,10 @@
 import { Account, Keypair, Transaction } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Wallet } from "../wallet/types";
+import { TRUWAY } from "./truway";
 import {
+  rememberTreasury,
+  treasuryFor,
   decodeCampaignValue,
   encodeCampaignValue,
   loadFoundation,
@@ -72,6 +75,49 @@ describe("valor de una campaña en la cuenta (máximo 64 bytes)", () => {
 
   it("un valor dañado se ignora", () => {
     for (const bad of ["", "hola", "x|y", "zz|abc|titulo", "1|0123|t"]) expect(decodeCampaignValue(bad)).toBeNull();
+  });
+});
+
+describe("tesorería propia de la fundación", () => {
+  const OWN = "CDMFCWRNCSLMR7O2WPDBDITI7CHI5255VUESJ2Y5OATZ2DE4NO7TNMTM";
+  const CREATED_AT = 1_700_000_000_000;
+  const written = () => Object.fromEntries(ops().map((o) => [o.name, o.value ? new TextDecoder().decode(o.value) : undefined]));
+
+  it("se recuerda en este navegador junto con cuándo se creó", () => {
+    rememberTreasury(KEY, OWN, CREATED_AT);
+    expect(localFoundation(KEY)).toMatchObject({ treasury: OWN, treasuryAt: CREATED_AT });
+  });
+
+  it("un valor que no es un contrato se ignora", () => {
+    rememberTreasury(KEY, "no-es-un-contrato", CREATED_AT);
+    expect(localFoundation(KEY).treasury).toBeUndefined();
+  });
+
+  it("se escribe en la cuenta: la dirección y la fecha en base 36", async () => {
+    await publishFoundation(wallet, { name: "Luz", treasury: OWN, treasuryAt: CREATED_AT, campaigns: [] });
+    expect(written()["mxt:treasury"]).toBe(OWN);
+    expect(written()["mxt:tre-at"]).toBe((CREATED_AT / 1000).toString(36));
+  });
+
+  it("se lee de la cuenta, y lo dañado se ignora", async () => {
+    chain.data = { "mxt:treasury": b64(OWN), "mxt:tre-at": b64((CREATED_AT / 1000).toString(36)) };
+    expect(await readFoundation(KEY)).toMatchObject({ treasury: OWN, treasuryAt: CREATED_AT });
+    chain.data = { "mxt:treasury": b64("hola"), "mxt:tre-at": b64("!!") };
+    expect((await readFoundation(KEY)).treasury).toBeUndefined();
+  });
+
+  it("las campañas nuevas usan la tesorería propia y las anteriores siguen en la de demostración", () => {
+    const own = { treasury: OWN, treasuryAt: 2_000 };
+    expect(treasuryFor(own, { at: 3_000 })).toBe(OWN);
+    expect(treasuryFor(own, { at: 1_000 })).toBe(TRUWAY.demoTreasury);
+    expect(treasuryFor({}, { at: 3_000 })).toBe(TRUWAY.demoTreasury);
+  });
+
+  it("al abrir la fundación, la tesorería recordada que falta en la cuenta se sube", async () => {
+    rememberTreasury(KEY, OWN, CREATED_AT);
+    const opened = await loadFoundation(wallet);
+    expect(opened).toMatchObject({ treasury: OWN, treasuryAt: CREATED_AT });
+    expect(written()["mxt:treasury"]).toBe(OWN);
   });
 });
 
