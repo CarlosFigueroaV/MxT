@@ -82,3 +82,24 @@ describe("selector de monto en pesos", () => {
     expect(el.querySelector<HTMLElement>("p.muted")!.dataset.estimated).toBe("true");
   });
 });
+
+describe("la tasa con la que se convierte", () => {
+  it("mientras llega, dice que la está consultando", () => {
+    const el = amountPicker(null, () => undefined);
+    expect(el.querySelector(".rate-line")!.textContent).toBe("Consultando la tasa de hoy…");
+  });
+
+  it("muestra que es la TRM oficial de hoy y cuánto vale un dólar", async () => {
+    rate.value = { copPerUsd: "3523.12", source: "TRM oficial", estimated: false, official: true } as typeof rate.value;
+    const el = amountPicker(null, () => undefined);
+    await flush();
+    expect(el.querySelector(".rate-line")!.textContent).toBe("Tasa: TRM oficial de hoy, $3.523,12 por dólar");
+  });
+
+  it("sin conexión dice que la tasa es estimada", async () => {
+    rate.value = { copPerUsd: "3520", source: "valor de respaldo", estimated: true };
+    const el = amountPicker(null, () => undefined);
+    await flush();
+    expect(el.querySelector(".rate-line")!.textContent).toContain("Tasa estimada: $3.520,00 por dólar");
+  });
+});

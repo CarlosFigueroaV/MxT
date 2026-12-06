@@ -1,5 +1,5 @@
 import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, pesosToUsdc, toStroops } from "../lib/amounts";
-import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
+import { FALLBACK_RATE, copPerUsd, describeRate } from "../lib/rates";
 import { h } from "./dom";
 
 /** Dólares digitales → pesos, redondeado al millar más cercano (mínimo $1.000). */
@@ -14,7 +14,8 @@ const pesos = (units: bigint) => `$${formatStroops(units * STROOPS_PER_UNIT, 0)}
 /**
  * Monto en pesos que la persona escribe con total libertad: un solo campo grande, vacío al
  * empezar, sin atajos ni etiquetas. Debajo avisa cuánto son en dólares digitales (formato
- * Stellar). Solo si el enlace trae un monto fijo (`suggestedUsdc`) el campo arranca con él escrito.
+ * Stellar) y con qué tasa: la TRM oficial de hoy si se pudo consultar. Solo si el enlace trae un
+ * monto fijo (`suggestedUsdc`) el campo arranca con él escrito.
  */
 export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: string | null, label: string) => void): HTMLElement {
   let rate = FALLBACK_RATE;
@@ -27,6 +28,8 @@ export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: stri
     "aria-label": "Monto a donar en pesos",
   });
   const equiv = h("p", { class: "muted", "aria-live": "polite" }, "");
+  // De dónde sale la conversión: arranca con texto para que la pantalla no salte al llegar la tasa.
+  const rateLine = h("p", { class: "muted rate-line" }, "Consultando la tasa de hoy…");
 
   const currentCop = () => parseUserAmount(input.value, 0);
 
@@ -56,6 +59,7 @@ export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: stri
   void copPerUsd().then((r) => {
     rate = r.copPerUsd;
     if (r.estimated) equiv.dataset.estimated = "true";
+    rateLine.textContent = describeRate(r);
     const suggested = suggestedPesos();
     if (!touched && suggested) input.value = pesos(suggested);
     emit();
@@ -63,5 +67,5 @@ export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: stri
   const first = suggestedPesos();
   if (first) input.value = pesos(first);
   emit();
-  return h("section", { class: "picker" }, h("h2", {}, "¿Cuánto quieres donar?"), input, equiv);
+  return h("section", { class: "picker" }, h("h2", {}, "¿Cuánto quieres donar?"), input, equiv, rateLine);
 }
