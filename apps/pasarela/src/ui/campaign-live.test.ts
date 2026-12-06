@@ -134,4 +134,14 @@ describe("campaña en vivo", () => {
     expect(el.querySelector<HTMLElement>(".feed-older")!.hidden).toBe(true);
     expect(el.textContent).not.toContain("últimos 7 días");
   });
+
+  it("dice con qué tasa calcula los pesos", async () => {
+    truway.campaignTotal.mockResolvedValue(usdc(10));
+    truway.campaignDonations.mockResolvedValue({ donations: [], latestLedger: 10 });
+    const el = campaignLive(TREASURY, "MxT-AB23CD");
+    expect(el.querySelector(".rate-line")!.textContent).toBe("Consultando la tasa de hoy…");
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.querySelector(".rate-line")!.textContent).toBe("Tasa del mercado de hoy: $4.000,00 por dólar");
+  });
 });

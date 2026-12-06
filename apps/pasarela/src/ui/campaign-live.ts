@@ -1,5 +1,5 @@
 import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "../lib/amounts";
-import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
+import { FALLBACK_RATE, copPerUsd, describeRate } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
 import { olderDonations } from "../lib/history";
@@ -25,12 +25,14 @@ export function campaignLive(treasury: string, campaign: string, goal?: string, 
   const totalEl = h("div", { class: "amount", "aria-live": "polite" }, "…");
   const usdEl = h("p", { class: "muted" }, "Leyendo el registro en Truway…");
   const countEl = h("span", { class: "count-pill" }, "0 donaciones");
+  // Con qué tasa salen los pesos: arranca con texto para que la tarjeta no salte al llegar la tasa.
+  const rateEl = h("p", { class: "muted rate-line" }, "Consultando la tasa de hoy…");
   const bar = goalBar();
   const charts = options.charts ? donationCharts() : null;
   const list = h("ol", { class: "feed", "aria-live": "polite", "aria-label": "Donaciones recientes" });
   const older = h("p", { class: "muted feed-older", hidden: true });
   const el = h("section", { class: "campaign-live" },
-    h("div", { class: "card total-card" }, h("p", { class: "muted" }, "Total donado"), totalEl, bar.el, usdEl, countEl),
+    h("div", { class: "card total-card" }, h("p", { class: "muted" }, "Total donado"), totalEl, bar.el, usdEl, countEl, rateEl),
     charts?.el,
     h("h2", {}, "Donaciones en vivo"),
     list,
@@ -86,6 +88,7 @@ export function campaignLive(treasury: string, campaign: string, goal?: string, 
 
   void copPerUsd().then((r) => {
     rate = r.copPerUsd;
+    rateEl.textContent = describeRate(r);
     draw(new Set());
   });
   void refresh();
