@@ -2,6 +2,7 @@ import { BASE_FEE, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { Wallet } from "../wallet/types";
 import { isValidGoal } from "./goal";
 import { NETWORK, horizon } from "./network";
+import { inOrder } from "./tx-queue";
 import { TRUWAY } from "./truway";
 
 /**
@@ -160,12 +161,10 @@ async function publishOnce(wallet: Wallet, foundation: Foundation): Promise<void
   await server.submitTransaction(TransactionBuilder.fromXDR(await wallet.sign(tx.toXDR()), NETWORK.passphrase));
 }
 
-/** Las escrituras a la cuenta van una tras otra: dos a la vez usarían el mismo número de secuencia y una se perdería. */
-let queue: Promise<unknown> = Promise.resolve();
-
 /** Escribe el nombre y las campañas como datos de la cuenta; firma la propia cuenta. Reintenta si la red la rechaza. */
 export function publishFoundation(wallet: Wallet, foundation: Foundation): Promise<void> {
-  const run = queue.then(async () => {
+  // Van una tras otra, también respecto a los contratos de la fundación: ver lib/tx-queue.ts.
+  return inOrder(async () => {
     for (let attempt = 1; ; attempt++) {
       try {
         return await publishOnce(wallet, foundation);
@@ -175,8 +174,6 @@ export function publishFoundation(wallet: Wallet, foundation: Foundation): Promi
       }
     }
   });
-  queue = run.catch(() => undefined);
-  return run;
 }
 
 const fromBase64 = (value: string): string => decoder.decode(Uint8Array.from(atob(value), (c) => c.charCodeAt(0)));

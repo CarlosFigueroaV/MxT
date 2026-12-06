@@ -1,5 +1,6 @@
 import { BASE_FEE, Keypair, TransactionBuilder, rpc, type xdr } from "@stellar/stellar-sdk";
 import { NETWORK } from "./network";
+import { inOrder } from "./tx-queue";
 import { sorobanRpc } from "./truway";
 
 /** Quien firma una transacción: la cuenta de prueba de la fundación o una llave derivada. */
@@ -33,8 +34,15 @@ export interface Submitted {
 const POLL_TRIES = 40;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Arma, prepara, firma y envía una operación de contrato, y espera a que la red la confirme. */
-export async function submitOperation(signer: Signer, operation: xdr.Operation, messages: SubmitMessages): Promise<Submitted> {
+/**
+ * Arma, prepara, firma y envía una operación de contrato, y espera a que la red la confirme. Espera su
+ * turno en la cola de la cuenta (lib/tx-queue.ts): otra transacción en camino con el mismo número de
+ * secuencia haría que una de las dos nunca se confirme.
+ */
+export const submitOperation = (signer: Signer, operation: xdr.Operation, messages: SubmitMessages): Promise<Submitted> =>
+  inOrder(() => sendAndWait(signer, operation, messages));
+
+async function sendAndWait(signer: Signer, operation: xdr.Operation, messages: SubmitMessages): Promise<Submitted> {
   const server = sorobanRpc();
   const built = new TransactionBuilder(await server.getAccount(signer.publicKey), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
     .addOperation(operation)
