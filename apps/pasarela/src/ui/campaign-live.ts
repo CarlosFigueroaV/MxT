@@ -1,5 +1,5 @@
 import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "../lib/amounts";
-import { copPerUsd } from "../lib/rates";
+import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
 import { olderDonations } from "../lib/history";
@@ -18,7 +18,7 @@ const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
  * indicadores y gráficas (el panel público); sin ellas queda compacto, para el paso de compartir.
  */
 export function campaignLive(treasury: string, campaign: string, goal?: string, options: { charts?: boolean } = {}): HTMLElement {
-  let rate = "3440";
+  let rate = FALLBACK_RATE;
   let total = 0n;
   let since: number | undefined;
   const seen = new Map<string, Donation>();
