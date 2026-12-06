@@ -1,8 +1,9 @@
-import { Address, BASE_FEE, Keypair, Operation, TransactionBuilder, hash, rpc, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, hash, xdr } from "@stellar/stellar-sdk";
 import type { Wallet } from "../wallet/types";
 import { localFoundation, publishFoundation, rememberTreasury } from "./foundation";
 import { ASSETS, NETWORK } from "./network";
-import { CURRENT_TREASURY_WASM, sorobanRpc } from "./truway";
+import { submitOperation } from "./soroban-tx";
+import { CURRENT_TREASURY_WASM } from "./truway";
 
 /**
  * La tesorería propia de cada fundación: un contrato budget-treasury (el código oficial de Truway) que
@@ -16,9 +17,8 @@ export interface OwnTreasury {
   treasuryAt: number;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FAILED = "No pudimos crear la tesorería de tu fundación. Tu campaña no se perdió: inténtalo de nuevo.";
-const POLL_TRIES = 40;
+const SLOW = "La red está tardando en confirmar la tesorería. Espera un minuto e inténtalo de nuevo.";
 
 /** Texto hexadecimal a bytes. El navegador no tiene `Buffer`, así que no se usa. */
 const fromHex = (hex: string): Uint8Array => Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
@@ -44,7 +44,6 @@ async function fundCoAdmin(coAdmin: Keypair): Promise<void> {
 /** Crea el contrato de tesorería con la fundación y su segundo administrador. Devuelve su dirección. */
 export async function createTreasury(wallet: Wallet, coAdmin: Keypair): Promise<string> {
   await fundCoAdmin(coAdmin);
-  const server = sorobanRpc();
   const admins = xdr.ScVal.scvVec([new Address(wallet.publicKey).toScVal(), new Address(coAdmin.publicKey()).toScVal()]);
   const create = Operation.createCustomContract({
     address: new Address(wallet.publicKey),
@@ -52,25 +51,9 @@ export async function createTreasury(wallet: Wallet, coAdmin: Keypair): Promise<
     salt: Keypair.random().rawPublicKey(),
     constructorArgs: [admins, new Address(ASSETS.USDC.asset().contractId(NETWORK.passphrase)).toScVal(), xdr.ScVal.scvSymbol("USDC")],
   });
-  const built = new TransactionBuilder(await server.getAccount(wallet.publicKey), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
-    .addOperation(create)
-    .setTimeout(60)
-    .build();
-  try {
-    const prepared = await server.prepareTransaction(built);
-    const signed = TransactionBuilder.fromXDR(await wallet.sign(prepared.toXDR()), NETWORK.passphrase);
-    const sent = await server.sendTransaction(signed);
-    if (sent.status === "ERROR") throw new Error(FAILED);
-    for (let i = 0; i < POLL_TRIES; i++) {
-      const got = await server.getTransaction(sent.hash);
-      if (got.status === rpc.Api.GetTransactionStatus.SUCCESS && got.returnValue) return Address.fromScVal(got.returnValue).toString();
-      if (got.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(FAILED);
-      await sleep(1000);
-    }
-  } catch (e) {
-    throw e instanceof Error && e.message === FAILED ? e : new Error(FAILED);
-  }
-  throw new Error("La red está tardando en confirmar la tesorería. Espera un minuto e inténtalo de nuevo.");
+  const { returnValue } = await submitOperation(wallet, create, { failed: FAILED, slow: SLOW });
+  if (!returnValue) throw new Error(FAILED);
+  return Address.fromScVal(returnValue).toString();
 }
 
 /**
