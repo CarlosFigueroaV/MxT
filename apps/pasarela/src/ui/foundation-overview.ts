@@ -47,7 +47,7 @@ export function foundationOverview(): FoundationOverview {
   const donationsTile = tile("Donaciones");
   const donors = tile("Donantes");
   const kpis = h("div", { class: "kpis kpis-4" }, raised.el, campaigns.el, donationsTile.el, donors.el);
-  const charts = donationCharts({ whenEmpty: "charts" });
+  const charts = donationCharts();
   const feed = h("ol", { class: "feed", "aria-label": "Donaciones recientes" });
   const recent = h("section", { class: "overview-recent" }, h("h2", {}, "Donaciones recientes"), feed);
 

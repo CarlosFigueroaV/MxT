@@ -129,15 +129,12 @@ const card = (title: string, ...body: (Node | string)[]) => h("article", { class
  * Indicadores y gráficas de una campaña, calculados de sus donaciones públicas: promedio, mayor,
  * donantes, recaudado en el tiempo, tamaño de las donaciones y actividad de la semana.
  */
-export function donationCharts(options: { whenEmpty?: "message" | "charts" } = {}): DonationCharts {
+export function donationCharts(): DonationCharts {
   const el = h("section", { class: "insights", "aria-label": "Gráficas de la campaña" });
   let animated = false; // la línea se dibuja una sola vez; los refrescos cada 6 s no deben repetirlo
 
   const update = (donations: readonly Donation[], rate: string, nowMs: number = Date.now()) => {
-    if (donations.length === 0 && options.whenEmpty !== "charts") {
-      el.replaceChildren(h("p", { class: "insights-empty muted" }, "Las gráficas aparecen con la primera donación. ¡Comparte el enlace!"));
-      return;
-    }
+    // Sin donaciones las gráficas se dibujan igual, vacías: el panel se ve completo desde el inicio.
     const animate = !animated && donations.length > 0;
     if (donations.length > 0) animated = true;
     el.replaceChildren(

@@ -28,16 +28,8 @@ const kpi = (el: HTMLElement, label: string) =>
   [...el.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label")?.textContent === label)?.querySelector(".kpi-value")?.textContent;
 
 describe("gráficas del panel", () => {
-  it("sin donaciones invita a compartir el enlace y no dibuja ejes vacíos", () => {
+  it("sin donaciones dibuja las gráficas vacías, sin mensaje de relleno y sin romperse", () => {
     const charts = donationCharts();
-    charts.update([], RATE, NOW);
-    expect(charts.el.textContent).toContain("Las gráficas aparecen con la primera donación");
-    expect(charts.el.querySelector("svg")).toBeNull();
-    expect(charts.el.querySelector(".kpi")).toBeNull();
-  });
-
-  it("si se pide, sin donaciones dibuja las gráficas vacías, sin mensaje y sin romperse", () => {
-    const charts = donationCharts({ whenEmpty: "charts" });
     charts.update([], RATE, NOW);
     expect(charts.el.textContent).not.toContain("Las gráficas aparecen");
     expect(charts.el.querySelector("svg.chart-total")).not.toBeNull();
@@ -120,11 +112,11 @@ describe("gráficas del panel", () => {
     expect(charts.el.querySelectorAll("svg.chart-total circle.chart-dot")).toHaveLength(1);
   });
 
-  it("al volver de tener donaciones a no tener, muestra otra vez el aviso", () => {
+  it("al volver de tener donaciones a no tener, las gráficas quedan vacías otra vez", () => {
     const charts = donationCharts();
     charts.update(sample, RATE, NOW);
     charts.update([], RATE, NOW);
-    expect(charts.el.textContent).toContain("Las gráficas aparecen con la primera donación");
-    expect(charts.el.querySelector("svg")).toBeNull();
+    expect(charts.el.querySelectorAll("circle.chart-dot")).toHaveLength(0);
+    expect(kpi(charts.el, "Donantes")).toBe("0");
   });
 });

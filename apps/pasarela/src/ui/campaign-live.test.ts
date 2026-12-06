@@ -77,13 +77,14 @@ describe("campaña en vivo", () => {
     expect(el.querySelector(".insights")).toBeNull();
   });
 
-  it("con gráficas: invita a compartir si no hay nada y se actualiza con cada donación nueva", async () => {
+  it("con gráficas: las muestra vacías si no hay nada y se actualiza con cada donación nueva", async () => {
     truway.campaignTotal.mockResolvedValue(0n);
     truway.campaignDonations.mockResolvedValueOnce({ donations: [], latestLedger: 10 });
     const el = campaignLive(TREASURY, "MxT-AB23CD", undefined, { charts: true });
     document.body.append(el);
     await vi.advanceTimersByTimeAsync(0);
-    expect(el.querySelector(".insights")!.textContent).toContain("Las gráficas aparecen con la primera donación");
+    expect(el.querySelector(".insights svg.chart-total")).not.toBeNull();
+    expect(el.querySelector(".insights")!.textContent).not.toContain("Las gráficas aparecen");
 
     truway.campaignTotal.mockResolvedValue(usdc(10));
     truway.campaignDonations.mockResolvedValueOnce({ donations: [donation(10, "t1", "2026-12-05T11:00:00Z")], latestLedger: 12 });

@@ -9,6 +9,7 @@ import { TRUWAY, campaignDonations, campaignTotal, type Donation } from "../lib/
 import { accessCode } from "../ui/access-code";
 import { backLink } from "../ui/back-link";
 import { h } from "../ui/dom";
+import { firstCampaignInvite } from "../ui/first-campaign";
 import { foundationOverview, type OverviewDonation } from "../ui/foundation-overview";
 import { goalBar } from "../ui/goal-bar";
 import { demoSecret, forgetDemo, restoreDemo } from "../wallet/demo";
@@ -21,6 +22,7 @@ const LEAVE_WITH_CODE = "Si sales sin guardar tu código de acceso, no podrás v
 const rateOrDefault = () => copPerUsd().then((r) => r.copPerUsd, () => DEFAULT_RATE);
 
 type OnCampaignData = (c: FoundationCampaign, total: bigint, donations: Donation[]) => void;
+type View = "loading" | "welcome" | "dashboard";
 
 /** Una campaña de la fundación: su causa, lo recaudado frente a su meta y a dónde ir desde ahí. */
 function campaignCard(wallet: Wallet, name: string, c: FoundationCampaign, rate: string, onData: OnCampaignData): HTMLElement {
@@ -60,7 +62,10 @@ function emptyAccount(): HTMLElement {
         h("a", { href: "#/cobrar" }, "Crear mi primera campaña"))));
 }
 
-/** Mi fundación: el panel completo desde el inicio (en cero si aún no hay donaciones) y sus campañas. */
+/**
+ * Mi fundación. Sin campañas es la invitación a crear la primera; con campañas, el panel completo:
+ * indicadores, campañas con su meta, gráficas de actividad y donaciones recientes.
+ */
 export function fundacion(): HTMLElement {
   const wallet = restoreDemo("cobrar");
   if (!wallet) return emptyAccount();
@@ -68,6 +73,7 @@ export function fundacion(): HTMLElement {
   const title = h("h1", {}, "Mi fundación");
   const country = h("p", { class: "muted foundation-country", hidden: true }, "");
   const overview = foundationOverview();
+  const invite = firstCampaignInvite();
   const list = h("ul", { class: "saved-list", "aria-label": "Tus campañas" });
   const loading = h("p", { class: "muted", role: "status" }, "Buscando tus campañas…");
   const leave = h("button", { class: "btn btn-ghost", type: "button" }, "Salir");
@@ -79,11 +85,23 @@ export function fundacion(): HTMLElement {
     location.hash = "#/";
   });
 
-  // Sin campañas solo hay indicadores y el botón para crear la primera; la actividad llega con la primera campaña.
-  const newCampaign = h("a", { class: "btn btn-dark", href: "#/cobrar", hidden: true }, "Nueva campaña", h("span", { "aria-hidden": "true" }, "→"));
-  const campaignsHeading = h("h2", { hidden: true }, "Tus campañas");
-  const activity = h("section", { class: "overview-activity", hidden: true }, h("h2", {}, "Actividad"), overview.charts);
   overview.recent.hidden = true;
+  const dashboard = h("div", { class: "foundation-dashboard", hidden: true },
+    title,
+    country,
+    email ? h("p", { class: "muted foundation-email" }, `Sesión iniciada como ${email}`) : null,
+    overview.kpis,
+    h("section", { class: "overview-campaigns" }, h("h2", {}, "Tus campañas"), list),
+    h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Nueva campaña", h("span", { "aria-hidden": "true" }, "→")),
+    h("section", { class: "overview-activity" }, h("h2", {}, "Actividad"), overview.charts),
+    overview.recent);
+  invite.el.hidden = true;
+
+  const setView = (view: View) => {
+    loading.hidden = view !== "loading";
+    invite.el.hidden = view !== "welcome";
+    dashboard.hidden = view !== "dashboard";
+  };
 
   const results = new Map<string, { total: bigint; donations: OverviewDonation[] }>();
   let current: Foundation = { name: "", campaigns: [] };
@@ -92,53 +110,39 @@ export function fundacion(): HTMLElement {
     const donations = all.flatMap((r) => r.donations);
     overview.update({ campaigns: current.campaigns.length, totalUsdc: all.reduce((sum, r) => sum + r.total, 0n), donations, rate });
     overview.recent.hidden = donations.length === 0;
-    activity.hidden = campaignsHeading.hidden = current.campaigns.length === 0;
-  };
-  const showHeader = (f: Foundation) => {
-    title.textContent = f.name || "Mi fundación";
-    const countryText = f.country ? countryName(f.country) : null;
-    country.textContent = countryText ?? "";
-    country.hidden = !countryText;
-  };
-  const showEmpty = () => {
-    loading.hidden = true;
-    newCampaign.hidden = true;
-    list.replaceChildren(h("li", { class: "empty-cta" }, h("a", { class: "btn btn-dark", href: "#/cobrar" }, "Crear mi primera campaña")));
   };
   const show = (f: Foundation, rate: string) => {
     current = f;
     results.clear();
-    showHeader(f);
+    invite.setName(f.name);
+    if (f.campaigns.length === 0) return setView("welcome");
+    title.textContent = f.name || "Mi fundación";
+    const countryText = f.country ? countryName(f.country) : null;
+    country.textContent = countryText ?? "";
+    country.hidden = !countryText;
     draw(rate);
-    if (f.campaigns.length === 0) return showEmpty();
-    loading.hidden = true;
-    newCampaign.hidden = false;
     const onData: OnCampaignData = (c, total, donations) => {
       results.set(c.id, { total, donations: donations.map((d) => ({ ...d, campaign: c.title })) });
       draw(rate);
     };
     list.replaceChildren(...f.campaigns.map((c) => campaignCard(wallet, f.name, c, rate, onData)));
+    setView("dashboard");
   };
 
-  // Lo recordado en este navegador se pinta al instante; la red solo confirma o completa.
+  // Lo recordado en este navegador se usa al instante; la red solo confirma o completa.
   const local = localFoundation(wallet.publicKey);
-  if (local.name || local.campaigns.length > 0) {
-    current = local;
-    showHeader(local);
-    draw(DEFAULT_RATE);
-    if (local.campaigns.length === 0) showEmpty();
+  if (local.campaigns.length === 0 && local.name) {
+    invite.setName(local.name);
+    setView("welcome");
+  } else {
+    setView("loading");
   }
   void Promise.all([loadFoundation(wallet), rateOrDefault()]).then(([f, rate]) => show(f, rate));
 
   return h("main", { class: "checkout mine foundation" },
     backLink(),
-    title,
-    country,
-    email ? h("p", { class: "muted foundation-email" }, `Sesión iniciada como ${email}`) : null,
     h("div", { class: "foundation-actions" }, accessCode(() => demoSecret("cobrar")), leave),
-    overview.kpis,
-    h("section", { class: "overview-campaigns" }, campaignsHeading, loading, list),
-    newCampaign,
-    activity,
-    overview.recent);
+    loading,
+    invite.el,
+    dashboard);
 }

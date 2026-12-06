@@ -3,7 +3,6 @@
 .checkout.panel > h1 { margin: 8px 0 0; }
 .checkout.panel > h1 + p { margin: 0; }
 .insights { display: grid; gap: 14px; }
-.insights-empty { margin: 0; padding: 26px 20px; border-radius: var(--radius); border: 1.5px dashed var(--line); text-align: center; }
 
 .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .kpi { display: grid; gap: 4px; padding: 16px 18px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow); }

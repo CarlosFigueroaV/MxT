@@ -73,7 +73,7 @@ describe("Mi fundación: sin cuenta", () => {
 describe("Mi fundación: con cuenta", () => {
   it("muestra el nombre y cada campaña con su código y su causa", async () => {
     const el = await open();
-    expect(el.querySelector("h1")!.textContent).toBe("Fundación Luz");
+    expect(el.querySelector(".foundation-dashboard h1")!.textContent).toBe("Fundación Luz");
     expect(el.textContent).toContain("Útiles 2027");
     expect(el.textContent).toContain("MxT-AB23CD");
     expect(el.textContent).toContain("Sin meta");
@@ -112,10 +112,11 @@ describe("Mi fundación: con cuenta", () => {
     expect(second.textContent).toContain("$40.000");
   });
 
-  it("sin campañas invita a crear la primera", async () => {
+  it("sin campañas pregunta si está preparado para crear la primera y ofrece el botón", async () => {
     m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
-    expect(el.querySelector(".empty-cta a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+    expect(el.querySelector(".welcome h1")!.textContent).toBe("¿Estás preparado para crear tu primera campaña?");
+    expect(el.querySelector(".welcome a.welcome-cta[href='#/cobrar']")!.textContent).toContain("Crear mi primera campaña");
     expect(m.total).not.toHaveBeenCalled();
   });
 
@@ -131,72 +132,73 @@ describe("Mi fundación: con cuenta", () => {
   });
 
   it("sin nombre guardado se llama Mi fundación", async () => {
-    m.load.mockResolvedValue({ name: "", campaigns: [] });
+    m.load.mockResolvedValue({ name: "", campaigns: foundation.campaigns });
     const el = await open();
-    expect(el.querySelector("h1")!.textContent).toBe("Mi fundación");
+    expect(el.querySelector(".foundation-dashboard h1")!.textContent).toBe("Mi fundación");
   });
 
   it("tiene ← Volver y Nueva campaña", async () => {
     const el = await open();
     expect(el.textContent).toContain("← Volver");
-    expect(el.querySelector('a[href="#/cobrar"]')!.textContent).toContain("Nueva campaña");
+    expect(el.querySelector('.foundation-dashboard a[href="#/cobrar"]')!.textContent).toContain("Nueva campaña");
   });
 });
 
 describe("Mi fundación: el panel completo desde el inicio", () => {
-  it("se arma de inmediato, sin esperar a la red, con los indicadores y las gráficas en cero", () => {
+  it("mientras la red responde, y sin saber nada de la fundación, solo dice que está buscando", () => {
     m.load.mockReturnValue(new Promise(() => undefined));
     const el = fundacion();
-    expect(el.querySelectorAll(".kpi").length).toBeGreaterThanOrEqual(4);
-    expect(tile(el, "Recaudado")).toBe("$0");
-    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>("[role=status]")!.hidden).toBe(false);
+    expect(el.textContent).toContain("Buscando tus campañas");
+    expect(el.querySelector<HTMLElement>(".welcome")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(true);
   });
 
-  it("si ya conoce la fundación en este navegador y no tiene campañas, lo dice al instante sin esperar a la red", () => {
+  it("si ya conoce la fundación en este navegador y no tiene campañas, muestra la invitación al instante, sin esperar a la red", () => {
     m.load.mockReturnValue(new Promise(() => undefined));
     m.local.mockReturnValue({ name: "Fundación Luz", country: "CO", campaigns: [] });
     const el = fundacion();
-    expect(el.querySelector("h1")!.textContent).toBe("Fundación Luz");
-    expect(el.querySelector(".foundation-country")!.textContent).toBe("Colombia");
-    expect(el.querySelector(".empty-cta a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+    expect(el.querySelector<HTMLElement>(".welcome")!.hidden).toBe(false);
+    expect(el.querySelector(".welcome-hello")!.textContent).toBe("Hola, Fundación Luz");
+    expect(el.querySelector(".welcome a.welcome-cta")!.textContent).toContain("Crear mi primera campaña");
+    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(true);
   });
 
-  it("si no conoce nada todavía, espera a la red antes de ofrecer crear la primera campaña", () => {
-    m.load.mockReturnValue(new Promise(() => undefined));
-    const el = fundacion();
-    expect(el.textContent).toContain("Buscando tus campañas");
-    expect(el.querySelector(".empty-cta")).toBeNull();
-  });
-
-  it("si la red encuentra campañas que este navegador no recordaba, las muestra y quita el botón de la primera", async () => {
-    m.local.mockReturnValue({ name: "Fundación Luz", campaigns: [] });
+  it("la invitación no muestra ni la sesión ni el país", async () => {
+    rememberEmail(KEY, "ana@fundacion.org");
+    m.load.mockResolvedValue({ name: "Fundación Luz", country: "CO", campaigns: [] });
     const el = await open();
-    expect(el.querySelectorAll(".fcampaign")).toHaveLength(2);
-    expect(el.querySelector(".empty-cta")).toBeNull();
+    const visible = [...el.querySelectorAll<HTMLElement>(".welcome, .foundation-actions")].map((n) => n.textContent).join(" ");
+    expect(visible).not.toContain("Sesión iniciada");
+    expect(visible).not.toContain("Colombia");
+    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(true);
   });
 
-  it("sin campañas deja arriba el código y Salir, luego los indicadores en cero y el botón de la primera campaña, sin gráficas ni textos de relleno", async () => {
+  it("la invitación deja arriba el código de acceso y Salir", async () => {
     m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
     const actions = el.querySelector(".foundation-actions")!;
     expect(actions.textContent).toContain("Mostrar mi código de acceso");
     expect(actions.textContent).toContain("Salir");
-    expect(actions.compareDocumentPosition(el.querySelector(".kpis")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect([tile(el, "Recaudado"), tile(el, "Campañas"), tile(el, "Donaciones"), tile(el, "Donantes")]).toEqual(["$0", "0", "0", "0"]);
-    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(true);
-    expect(el.querySelector<HTMLElement>(".overview-recent")!.hidden).toBe(true);
-    expect(el.querySelector<HTMLElement>(':scope > a[href="#/cobrar"]')!.hidden).toBe(true);
-    expect(el.querySelector<HTMLElement>(".overview-campaigns h2")!.hidden).toBe(true);
-    expect(el.textContent).not.toContain("Todavía no tienes campañas");
-    expect(el.querySelector(".empty-cta a[href='#/cobrar']")!.textContent).toBe("Crear mi primera campaña");
+    expect(actions.compareDocumentPosition(el.querySelector(".welcome")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("con campañas aparece la actividad, con las gráficas vacías si aún no hay donaciones, y la lista de recientes sigue oculta", async () => {
+  it("si la red encuentra campañas que este navegador no recordaba, pasa de la invitación al panel", async () => {
+    m.local.mockReturnValue({ name: "Fundación Luz", campaigns: [] });
     const el = await open();
+    expect(el.querySelectorAll(".fcampaign")).toHaveLength(2);
+    expect(el.querySelector<HTMLElement>(".welcome")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(false);
+  });
+
+  it("con campañas, el panel muestra los indicadores, la actividad con gráficas vacías y la lista de recientes oculta hasta la primera donación", async () => {
+    const el = await open();
+    expect(el.querySelectorAll(".kpi").length).toBeGreaterThanOrEqual(4);
     expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
     expect(el.querySelector(".overview-activity svg.chart-total")).not.toBeNull();
+    expect(el.textContent).not.toContain("Las gráficas aparecen");
     expect(el.querySelector<HTMLElement>(".overview-recent")!.hidden).toBe(true);
-    expect(el.querySelector<HTMLElement>(".overview-campaigns h2")!.hidden).toBe(false);
+    expect(el.querySelector(".foundation-email")).toBeNull();
   });
 
   it("cuenta las campañas", async () => {

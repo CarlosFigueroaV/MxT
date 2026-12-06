@@ -17,7 +17,8 @@
 .fcampaign-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
 .fcampaign-head strong { font-size: 18px; overflow-wrap: anywhere; }
 .fcampaign p { margin: 0; }
-.foundation > .btn-dark { justify-content: center; gap: 10px; min-height: 56px; }
+.foundation-dashboard { display: grid; gap: 18px; }
+.foundation-dashboard > .btn-dark, .welcome-cta { justify-content: center; gap: 10px; min-height: 56px; }
 
 /* Código de acceso: escondido hasta pedirlo, con el aviso de guardarlo. */
 .access { display: grid; gap: 12px; }
@@ -25,20 +26,31 @@
 .access-panel[hidden] { display: none; }
 .access-warning { margin: 0; color: var(--amber); font-size: 14px; font-weight: 600; line-height: 1.45; }
 .access-code { display: block; padding: 12px 14px; border-radius: 12px; background: #fff; font: 600 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
-.foundation-actions .btn-ghost, .access .btn-ghost { justify-content: center; min-height: 48px; }
 
-/* Código de acceso y Salir juntos, arriba; el panel del código se abre debajo, a todo el ancho. */
-.foundation-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+/* Código de acceso y Salir: dos botones pequeños y juntos, arriba; el panel del código se abre debajo, a todo el ancho. */
+.foundation-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .foundation-actions .access { display: contents; }
-.foundation-actions .btn-ghost { flex: 1 1 200px; }
+.foundation-actions .btn-ghost { width: auto; flex: 0 0 auto; min-height: 40px; padding: 0 18px; font-size: 14px; justify-content: center; }
 .foundation-actions .access-panel { order: 3; flex: 1 1 100%; }
+.access .btn-ghost { justify-content: center; }
 
-/* Sin campañas: el botón para crear la primera, centrado y con un aro que invita a pulsarlo. */
-.empty-cta { display: flex; justify-content: center; padding: 18px 0 6px; list-style: none; }
-.empty-cta .btn { position: relative; min-height: 56px; padding-inline: 34px; }
+/* Sin campañas: la pregunta, tres pasos y el botón animado para crear la primera. */
+.welcome { display: grid; justify-items: center; gap: 18px; padding: 40px 0 24px; text-align: center; }
+.welcome h1 { max-width: 560px; font-size: clamp(30px, 6vw, 44px); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
+.welcome-mark { overflow: visible; }
+.welcome-mark-bg { fill: #e4eaff; }
+.welcome-mark-heart { fill: var(--blue); }
+.welcome-hello { margin: 0; padding: 6px 14px; border-radius: var(--pill); background: var(--surface); box-shadow: var(--shadow); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.welcome-lead { margin: 0; max-width: 480px; color: var(--muted); font-size: 17px; line-height: 1.5; }
+.welcome-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.welcome-steps li { counter-increment: step; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: var(--pill); background: var(--surface); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; }
+.welcome-steps li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; }
+.welcome-cta { position: relative; width: auto; min-width: min(100%, 300px); margin-top: 6px; padding-inline: 36px; font-size: 17px; }
 @media (prefers-reduced-motion: no-preference) {
-  .empty-cta .btn { animation: cta-float 3s ease-in-out infinite; }
-  .empty-cta .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--blue); opacity: 0; pointer-events: none; animation: cta-ring 2.4s var(--ease) infinite; }
+  .welcome-mark { animation: welcome-beat 2.6s ease-in-out infinite; }
+  .welcome-cta { animation: cta-float 3s ease-in-out infinite; }
+  .welcome-cta::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--blue); opacity: 0; pointer-events: none; animation: cta-ring 2.4s var(--ease) infinite; }
 }
 @keyframes cta-float { 50% { transform: translateY(-4px); } }
 @keyframes cta-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.18, 1.55); opacity: 0; } }
+@keyframes welcome-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
