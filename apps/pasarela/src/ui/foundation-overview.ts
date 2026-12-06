@@ -6,6 +6,7 @@ import { daysChart, totalChart } from "./donation-charts";
 import { icon, type IconName } from "./icons";
 import { s } from "./svg";
 import { timeAgo } from "./time-ago";
+import { FALLBACK_RATE } from "../lib/rates";
 
 /** Una donación con el nombre de la campaña a la que llegó. */
 export interface OverviewDonation extends Donation {
@@ -123,6 +124,6 @@ export function foundationOverview(campaigns: HTMLElement): FoundationOverview {
       : h("ol", { class: "feed", "aria-label": "Donaciones recientes" }, ...latest.map((d) => recentItem(d, state.rate))));
   };
 
-  update({ campaigns: 0, totalUsdc: 0n, donations: [], rate: "3440", progress: null });
+  update({ campaigns: 0, totalUsdc: 0n, donations: [], rate: FALLBACK_RATE, progress: null });
   return { el, update };
 }
