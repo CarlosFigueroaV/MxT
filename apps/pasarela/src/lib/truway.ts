@@ -43,7 +43,8 @@ export function sorobanRpc(): rpc.Server {
  * El enlace no es confiable y podría apuntar a otro contrato que, al simular `fund()`, pida mover
  * más dinero del que se muestra; por eso solo se dona a tesorerías que corren este código.
  */
-export const OFFICIAL_TREASURY_WASM = new Set(["183dd156444f4bd3a6073702e1eaf7df42ba4ec5720997429ab5cd793c6262ca"]);
+export const CURRENT_TREASURY_WASM = "183dd156444f4bd3a6073702e1eaf7df42ba4ec5720997429ab5cd793c6262ca";
+export const OFFICIAL_TREASURY_WASM = new Set([CURRENT_TREASURY_WASM]);
 
 export const NOT_OFFICIAL_TREASURY =
   "Este enlace apunta a una tesorería que no es de Truway. Por seguridad no se puede donar con él.";
