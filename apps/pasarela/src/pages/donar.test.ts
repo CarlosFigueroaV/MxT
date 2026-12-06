@@ -4,6 +4,7 @@ import { encodeCharge, type Charge } from "../lib/charge";
 import { savedDonations } from "../lib/my-donations";
 import { USDC_ISSUER } from "../lib/network";
 import type { Quote } from "../lib/quotes";
+import { CARD_DELAY } from "../ui/card-form";
 import type { Wallet } from "../wallet/types";
 import { donar } from "./donar";
 
@@ -47,6 +48,13 @@ const q = (send: "USDC" | "XLM", destAmount: string): Quote => ({ send, sendAmou
 const campaign: Charge = { v: 1, to: FOUNDATION, asset: "USDC", amount: "12.5", memo: "MxT-AB23CD", merchant: "Fundación Luz", title: "Útiles 2027", treasury: TREASURY, campaign: "MxT-AB23CD", goal: "200000" };
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const donateButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>(".btn-dark")!;
+/** Dona como una persona: pulsa Donar, paga con la tarjeta de prueba y espera a que la donación termine. */
+async function donate(el: HTMLElement): Promise<void> {
+  donateButton(el).click();
+  button(el, "Usar la tarjeta de prueba").click();
+  button(el, "Pagar").click();
+  for (let i = 0; i < 3; i++) await flush();
+}
 const button = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(text))!;
 
 /** Escribe el monto en el campo libre, como lo haría una persona, y espera las cotizaciones. */
@@ -69,6 +77,7 @@ async function open(charge: Charge = campaign, pesos = "50000"): Promise<HTMLEle
 }
 
 beforeEach(() => {
+  CARD_DELAY.ms = 0;
   m.balances = [{ asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: USDC_ISSUER }];
   m.quote.mockReset().mockImplementation(async (send: "USDC" | "XLM", _dest: string, amount: string) => q(send, amount));
   m.campaignTotal.mockReset().mockResolvedValue(usdc(25));
@@ -127,7 +136,7 @@ describe("Donar a una campaña de Truway", () => {
 
   it("dona en dólares digitales: crea la cuenta de prueba y registra fund() en Truway", async () => {
     const el = await open();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
@@ -142,9 +151,38 @@ describe("Donar a una campaña de Truway", () => {
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
   });
 
-  it("al terminar ordena las acciones: comprobante, campaña y, al final, el registro público como botón", async () => {
+  it("al pulsar Donar pide primero el pago con tarjeta de prueba y todavía no registra nada", async () => {
     const el = await open();
     donateButton(el).click();
+    await flush();
+    expect(el.textContent).toContain("Pago de prueba");
+    expect(el.textContent).toContain("Pagar $50.000");
+    expect(m.createDemo).not.toHaveBeenCalled();
+    expect(m.fundDonation).not.toHaveBeenCalled();
+  });
+
+  it("desde la tarjeta se puede volver y el monto sigue ahí", async () => {
+    const el = await open();
+    donateButton(el).click();
+    button(el, "← Cambiar monto").click();
+    expect(el.textContent).not.toContain("Pago de prueba");
+    expect(donateButton(el).textContent).toContain("Donar $50.000");
+    expect(donateButton(el).disabled).toBe(false);
+    expect(m.fundDonation).not.toHaveBeenCalled();
+  });
+
+  it("si la tarjeta está incompleta no empieza la donación", async () => {
+    const el = await open();
+    donateButton(el).click();
+    button(el, "Pagar").click();
+    await flush();
+    expect(el.querySelector('[role="alert"]')!.textContent).not.toBe("");
+    expect(m.fundDonation).not.toHaveBeenCalled();
+  });
+
+  it("al terminar ordena las acciones: comprobante, campaña y, al final, el registro público como botón", async () => {
+    const el = await open();
+    await donate(el);
     await flush();
     await flush();
     const actions = [...el.querySelectorAll<HTMLAnchorElement>(".success-actions a")];
@@ -163,7 +201,7 @@ describe("Donar a una campaña de Truway", () => {
 
   it("guarda la donación en el navegador para encontrar el comprobante al volver", async () => {
     const el = await open();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(savedDonations()).toEqual([
@@ -174,7 +212,7 @@ describe("Donar a una campaña de Truway", () => {
   it("si la donación falla no se guarda nada", async () => {
     m.fundDonation.mockRejectedValue(new Error("El registro en Truway falló."));
     const el = await open();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(savedDonations()).toEqual([]);
@@ -184,7 +222,7 @@ describe("Donar a una campaña de Truway", () => {
     m.restoreDemo.mockReturnValue(wallet);
     const el = await open();
     button(el, "Lumens").click();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(m.createDemo).not.toHaveBeenCalled();
@@ -196,7 +234,7 @@ describe("Donar a una campaña de Truway", () => {
   it("si el registro falla lo explica y deja volver a intentar", async () => {
     m.fundDonation.mockRejectedValue(new Error("El registro en Truway falló. Tu dinero no se movió; inténtalo de nuevo."));
     const el = await open();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(el.textContent).toContain("El registro en Truway falló");
@@ -208,14 +246,14 @@ describe("Donar a una campaña de Truway", () => {
     m.restoreDemo.mockReturnValue(wallet);
     m.fundDonation.mockRejectedValueOnce(new Error("No te alcanza el saldo para este pago."));
     const el = await open();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(el.textContent).toContain("No te alcanza el saldo para este pago.");
     button(el, "cuenta de prueba nueva").click();
     expect(m.forgetDemo).toHaveBeenCalledWith("pagar");
     expect(button(el, "cuenta de prueba nueva")).toBeUndefined();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
@@ -243,7 +281,7 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
     expect(el.textContent).not.toContain("¿Tienes billetera?");
     expect(button(el, "billetera")).toBeUndefined();
     expect(el.querySelector(".payer")).toBeNull();
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
@@ -281,7 +319,7 @@ describe("Donar sin Truway (pago directo)", () => {
     expect(el.querySelector(".goal")).toBeNull();
     expect(el.querySelector<HTMLInputElement>("input.amount-input")!.value).toBe("$50.000");
     expect(el.textContent).not.toContain("sugerido");
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(m.pay).toHaveBeenCalledWith({ ...direct, amount: "12.5" }, q("USDC", "12.5"), wallet);
@@ -292,7 +330,7 @@ describe("Donar sin Truway (pago directo)", () => {
   it("un error técnico del pago no se muestra tal cual", async () => {
     m.pay.mockRejectedValue(new TypeError("Cannot read properties of undefined (reading 'digest')"));
     const el = await open(direct);
-    donateButton(el).click();
+    await donate(el);
     await flush();
     await flush();
     expect(el.textContent).not.toContain("digest");

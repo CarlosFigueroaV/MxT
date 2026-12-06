@@ -13,6 +13,7 @@ import "./styles/campaign-form.css";
 import "./styles/foundation.css";
 import "./styles/fdash.css";
 import "./styles/auth.css";
+import "./styles/card-form.css";
 import { trackNavigation } from "./lib/navigation";
 import { inicio } from "./pages/inicio";
 import { h, mount } from "./ui/dom";

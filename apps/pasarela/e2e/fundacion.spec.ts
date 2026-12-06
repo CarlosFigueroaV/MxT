@@ -53,6 +53,8 @@ test("la misma fundación en tres navegadores: correo y contraseña, código de 
     await one.getByPlaceholder("Útiles escolares 2027").fill(CAUSE);
     await one.locator(".goal-amount").fill("1000000");
     await one.getByRole("button", { name: /Crear enlace de donación/ }).click();
+    // La primera campaña crea antes la tesorería de la fundación: tarda unos segundos en la red.
+    await expect(one.locator("canvas")).toBeVisible({ timeout: 120_000 });
     const whatsapp = await one.locator('a[href^="https://wa.me/"]').getAttribute("href");
     link = `./#/pagar/${decodeURIComponent(whatsapp!.split("text=")[1]!).split("#/pagar/")[1]}`;
   });
@@ -62,6 +64,8 @@ test("la misma fundación en tres navegadores: correo y contraseña, código de 
     await donor.goto(link);
     await donor.getByLabel("Monto a donar en pesos").fill("5000");
     await donor.getByRole("button", { name: "Donar $5.000" }).click();
+    await donor.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
+    await donor.getByRole("button", { name: "Pagar $5.000" }).click();
     await expect(donor.getByRole("heading", { name: "¡Gracias por donar $5.000!" })).toBeVisible({ timeout: 150_000 });
     await donor.context().close();
   });

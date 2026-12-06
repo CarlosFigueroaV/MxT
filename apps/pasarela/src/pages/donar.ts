@@ -12,6 +12,7 @@ import { amountPicker } from "../ui/amount-picker";
 import { backLink } from "../ui/back-link";
 import { goalBar } from "../ui/goal-bar";
 import { assetPicker } from "../ui/asset-picker";
+import { cardForm } from "../ui/card-form";
 import { celebrate } from "../ui/celebrate";
 import { h, mount } from "../ui/dom";
 import { moneyRoute } from "../ui/money-route";
@@ -155,7 +156,24 @@ export function donar(encoded: string): HTMLElement {
     return demo;
   }
 
-  btn.addEventListener("click", async () => {
+  /** Primero se "paga" con la tarjeta de prueba; al terminar, sigue la donación de siempre. */
+  btn.addEventListener("click", () => {
+    if (!destAmount || !current) return;
+    const screen = [...root.childNodes];
+    const card = cardForm({
+      amount: label,
+      merchant: charge.merchant,
+      onBack: () => root.replaceChildren(...screen),
+      onPaid: () => {
+        root.replaceChildren(...screen);
+        void startDonation();
+      },
+    });
+    root.replaceChildren(card);
+    card.querySelector("input")?.focus();
+  });
+
+  async function startDonation(): Promise<void> {
     if (!destAmount || !current) return;
     btn.disabled = true;
     const donation: Charge = { ...charge, amount: destAmount };
@@ -183,7 +201,7 @@ export function donar(encoded: string): HTMLElement {
     } catch (e) {
       showFailure(e);
     }
-  });
+  }
 
   /**
    * Donación registrada en Truway: si se dona en lumens, primero se convierten a dólares

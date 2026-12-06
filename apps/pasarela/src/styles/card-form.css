@@ -1,0 +1,17 @@
+/* Pago con tarjeta de prueba: la tarjeta que se rellena al escribir, el aviso y el formulario. */
+.card-step { display: grid; gap: 14px; }
+.card-step .back-link { justify-self: start; background: none; border: 0; padding: 4px 0; font: 700 14px var(--font); color: var(--blue); cursor: pointer; }
+.card-step .muted { margin: 0; font-size: 14px; }
+.card-step .donar-title { font-size: 20px; font-weight: 800; color: var(--ink); }
+.card-notice { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--blue-soft); color: var(--blue-strong); font-size: 14px; line-height: 1.45; }
+
+.card-preview { width: min(100%, 360px); aspect-ratio: 1.586; justify-self: center; display: grid; align-content: space-between; padding: 22px; border-radius: 22px; background: linear-gradient(135deg, #1e42d8, #0d1430); color: #fff; box-shadow: 0 18px 40px rgb(13 20 48 / 0.28); }
+.card-chip { width: 44px; height: 32px; border-radius: 7px; background: linear-gradient(135deg, #f6d77a, #d6a93a); }
+.card-number { font: 700 clamp(17px, 5vw, 22px) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.card-foot { display: flex; justify-content: space-between; align-items: end; gap: 12px; font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; }
+.card-holder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62%; }
+.card-foot small { display: block; font-size: 10px; opacity: 0.7; text-transform: uppercase; }
+
+.card-form { display: grid; gap: 14px; }
+.card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card-form .pay-button { margin-top: 4px; }

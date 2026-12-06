@@ -64,6 +64,22 @@ for (const [name, screen] of Object.entries(SCREENS)) {
   });
 }
 
+// El pago con tarjeta de prueba se abre al pulsar Donar y no cobra nada: se revisa a cada ancho.
+test("la pantalla de pago con tarjeta no se desborda de 320 a 1920 px", async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(`./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`);
+  await page.getByLabel("Monto a donar en pesos").fill("5000");
+  const donate = page.getByRole("button", { name: "Donar $5.000" });
+  await expect(donate).toBeEnabled({ timeout: 60_000 });
+  await donate.click();
+  await page.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
+  await expect(page.getByRole("button", { name: "Pagar $5.000" })).toBeVisible();
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await checkWidth(page, info, "tarjeta", width);
+  }
+});
+
 // La pantalla de éxito solo aparece al donar de verdad: se dona una vez en testnet (a una campaña
 // solo para esta prueba) y se revisa a cada ancho sin recargar.
 test("la pantalla de éxito no se desborda de 320 a 1920 px", async ({ page }, info) => {
@@ -74,6 +90,8 @@ test("la pantalla de éxito no se desborda de 320 a 1920 px", async ({ page }, i
   const donate = page.getByRole("button", { name: "Donar $5.000" });
   await expect(donate).toBeEnabled({ timeout: 60_000 });
   await donate.click();
+  await page.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
+  await page.getByRole("button", { name: "Pagar $5.000" }).click();
   await expect(page.getByRole("heading", { name: "¡Gracias por donar $5.000!" })).toBeVisible({ timeout: 150_000 });
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });

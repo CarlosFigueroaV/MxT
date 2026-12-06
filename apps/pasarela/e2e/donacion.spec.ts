@@ -37,6 +37,10 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     const donate = page.getByRole("button", { name: "Donar $20.000" });
     await expect(donate).toBeEnabled();
     await donate.click();
+    // Antes de donar se "paga" con la tarjeta de prueba: no cobra nada y no guarda nada de la tarjeta.
+    await expect(page.getByText("Pago de prueba: no se cobra nada")).toBeVisible();
+    await page.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
+    await page.getByRole("button", { name: "Pagar $20.000" }).click();
     await expect(page.getByRole("heading", { name: "¡Gracias por donar $20.000!" })).toBeVisible({ timeout: 150_000 });
     await expect(page.getByRole("heading", { name: "¡Gracias por donar $20.000!" })).toBeFocused();
     await expect(page.getByText("Tu donación quedó registrada en Truway")).toBeVisible();
