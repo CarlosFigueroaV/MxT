@@ -15,6 +15,8 @@ export interface CampaignChargeInput {
   /** Meta en pesos enteros; sin meta, la campaña no tiene límite. */
   goal?: string;
   copPerUsd: string;
+  /** Tesorería donde caen las donaciones; sin ella, la de demostración. */
+  treasury?: string;
 }
 
 /**
@@ -31,7 +33,7 @@ export function buildCampaignCharge(input: CampaignChargeInput): Charge {
     memo: input.id,
     merchant: input.name.trim() || "Mi fundación",
     title: input.title,
-    treasury: TRUWAY.demoTreasury,
+    treasury: input.treasury ?? TRUWAY.demoTreasury,
     campaign: input.id,
     ...(input.goal ? { goal: input.goal } : {}),
   };

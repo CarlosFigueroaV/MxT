@@ -25,4 +25,11 @@ describe("el cobro de una campaña", () => {
     const charge = buildCampaignCharge({ to: FOUNDATION, name: "Luz", title: "Útiles", id: "MxT-AB23CD", goal: "1000000", copPerUsd: "3440" });
     expect(decodeCharge(encodeCharge(charge))).toEqual(charge);
   });
+
+  it("con tesorería propia, el enlace apunta a esa y no a la de demostración", () => {
+    const own = "CDMFCWRNCSLMR7O2WPDBDITI7CHI5255VUESJ2Y5OATZ2DE4NO7TNMTM";
+    const charge = buildCampaignCharge({ to: FOUNDATION, name: "Luz", title: "", id: "MxT-AB23CD", copPerUsd: "4000", treasury: own });
+    expect(charge.treasury).toBe(own);
+    expect(decodeCharge(encodeCharge(charge))?.treasury).toBe(own);
+  });
 });
