@@ -1,4 +1,4 @@
-import { Address, BASE_FEE, Contract, TransactionBuilder, hash, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, Contract, TransactionBuilder, hash, nativeToScVal, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { toStroops } from "./amounts";
 import { NETWORK } from "./network";
 import type { Wallet } from "../wallet/types";
@@ -131,17 +131,38 @@ export async function fundDonation(wallet: Wallet, treasury: string, campaign: s
 /** Cuenta cualquiera para simular lecturas: simular no firma ni cobra. */
 const READER = "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH";
 
-/** Total donado a la campaña por la pasarela, en stroops: `funds(project, source)` del contrato. */
-export async function campaignTotal(treasury: string, campaign: string): Promise<bigint> {
+/** Lectura del contrato sin firmar ni cobrar: se simula y se devuelve el valor ya convertido. */
+async function readTreasury(treasury: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
   const rpcServer = sorobanRpc();
-  const call = new Contract(treasury).call("funds", nativeToScVal(await projectId(campaign)), nativeToScVal(await sourceId()));
   const tx = new TransactionBuilder(await rpcServer.getAccount(READER), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
-    .addOperation(call)
+    .addOperation(new Contract(treasury).call(method, ...args))
     .setTimeout(30)
     .build();
   const sim = await rpcServer.simulateTransaction(tx);
   if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error("No pudimos leer el total de la campaña.");
-  return BigInt(scValToNative(sim.result.retval));
+  return scValToNative(sim.result.retval);
+}
+
+/** La "línea de presupuesto" con la que la fundación retira lo recaudado de una campaña. */
+export const WITHDRAW_LINE = "retiro";
+export const withdrawLineId = () => sha256(`mxt:${WITHDRAW_LINE}`);
+
+/** Lo que la campaña tiene ahora en la tesorería, en stroops: `funds(project, source)` del contrato. */
+export async function campaignBalance(treasury: string, campaign: string): Promise<bigint> {
+  return BigInt((await readTreasury(treasury, "funds", nativeToScVal(await projectId(campaign)), nativeToScVal(await sourceId()))) as bigint);
+}
+
+/** Lo que la fundación ya retiró de la campaña, en stroops: lo pagado de su línea de retiro. */
+export async function campaignWithdrawn(treasury: string, campaign: string): Promise<bigint> {
+  const line = await readTreasury(treasury, "line", nativeToScVal(await projectId(campaign)), nativeToScVal(await withdrawLineId()), nativeToScVal(await sourceId()));
+  const paid = typeof line === "object" && line !== null ? (line as { paid?: unknown }).paid : undefined;
+  return typeof paid === "bigint" ? paid : 0n;
+}
+
+/** Total donado a la campaña, en stroops. Lo que se retira sigue contando: la meta no baja al retirar. */
+export async function campaignTotal(treasury: string, campaign: string): Promise<bigint> {
+  const [balance, withdrawn] = await Promise.all([campaignBalance(treasury, campaign), campaignWithdrawn(treasury, campaign)]);
+  return balance + withdrawn;
 }
 
 export interface Donation {

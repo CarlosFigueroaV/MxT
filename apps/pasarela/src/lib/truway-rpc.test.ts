@@ -5,8 +5,10 @@ import {
   NOT_OFFICIAL_TREASURY,
   OFFICIAL_TREASURY_WASM,
   TRUWAY,
+  campaignBalance,
   campaignDonations,
   campaignTotal,
+  campaignWithdrawn,
   fundDonation,
   isOfficialTreasury,
   sorobanRpc,
@@ -122,9 +124,52 @@ describe("fundDonation", () => {
   });
 });
 
-describe("campaignTotal", () => {
+const line = (paid: bigint) =>
+  xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("budget"), val: i128(paid * 2n) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("paid"), val: i128(paid) }),
+  ]);
+/** Responde `funds` y `line` con lo que la prueba diga, según el método simulado. */
+const simulateTreasury = (funds: bigint, withdrawn: bigint | null) =>
+  vi.spyOn(server, "simulateTransaction").mockImplementation(async (tx) => {
+    const op = (tx as Transaction).operations[0] as unknown as { func: { invokeContract: { functionName: string | Uint8Array } } };
+    const name = String(op.func.invokeContract.functionName);
+    const retval = name === "funds" ? i128(funds) : withdrawn === null ? xdr.ScVal.scvVoid() : line(withdrawn);
+    return { transactionData: {}, result: { retval } } as never;
+  });
+
+describe("campaignBalance", () => {
   it("lee funds() simulando, sin firmar", async () => {
     vi.spyOn(server, "simulateTransaction").mockResolvedValue({ transactionData: {}, result: { retval: i128(42n) } } as never);
+    expect(await campaignBalance(TRUWAY.demoTreasury, "MxT-AB23CD")).toBe(42n);
+  });
+
+  it("si la simulación falla lo dice", async () => {
+    vi.spyOn(server, "simulateTransaction").mockResolvedValue({ error: "boom" } as never);
+    await expect(campaignBalance(TRUWAY.demoTreasury, "MxT-AB23CD")).rejects.toThrow("No pudimos leer el total");
+  });
+});
+
+describe("campaignWithdrawn", () => {
+  it("lo que ya se pagó de la línea de retiro de la campaña", async () => {
+    simulateTreasury(100n, 30n);
+    expect(await campaignWithdrawn(TRUWAY.demoTreasury, "MxT-AB23CD")).toBe(30n);
+  });
+
+  it("sin línea de retiro todavía no se ha retirado nada", async () => {
+    simulateTreasury(100n, null);
+    expect(await campaignWithdrawn(TRUWAY.demoTreasury, "MxT-AB23CD")).toBe(0n);
+  });
+});
+
+describe("campaignTotal", () => {
+  it("lo recaudado es lo que hay más lo que ya se retiró: retirar no baja la meta", async () => {
+    simulateTreasury(70n, 30n);
+    expect(await campaignTotal(TRUWAY.demoTreasury, "MxT-AB23CD")).toBe(100n);
+  });
+
+  it("sin retiros es lo que hay en la tesorería", async () => {
+    simulateTreasury(42n, null);
     expect(await campaignTotal(TRUWAY.demoTreasury, "MxT-AB23CD")).toBe(42n);
   });
 
