@@ -31,7 +31,9 @@ export interface Submitted {
   returnValue?: xdr.ScVal;
 }
 
-const POLL_TRIES = 40;
+/** La red confirma en pocos segundos: se mira cada medio segundo, hasta unos 40 s. */
+const POLL_MS = 500;
+const POLL_TRIES = 80;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -60,7 +62,7 @@ async function sendAndWait(signer: Signer, operation: xdr.Operation, messages: S
     const got = await server.getTransaction(sent.hash);
     if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, ...(got.returnValue ? { returnValue: got.returnValue } : {}) };
     if (got.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(messages.failed);
-    await sleep(1000);
+    await sleep(POLL_MS);
   }
   throw new Error(messages.slow);
 }
