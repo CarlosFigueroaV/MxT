@@ -103,4 +103,28 @@ describe("esperar a que llegue el COP", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ balances: [] }), { status: 200 })));
     await expect(waitForCop(wallet.publicKey, "0", { pollMs: 1, maxTries: 3 })).rejects.toThrow(/no llegó|no ha llegado/i);
   });
+
+  it("si Pollar dice 'completed', pregunta en seguida el saldo y no espera al siguiente intento", async () => {
+    // Dos consultas en paralelo por cada intento: saldo y SEP-24.
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes("horizon-testnet")) return new Response(JSON.stringify({ balances: [{ asset_type: "credit_alphanum4", asset_code: "COP", asset_issuer: COP.issuer, balance: "0" }] }), { status: 200 });
+      if (url.includes("transfer24/transaction?id=")) return new Response(JSON.stringify({ transaction: { status: "completed" } }), { status: 200 });
+      return new Response("not found", { status: 404 });
+    });
+    // El saldo sube en la segunda consulta tras "completed"; así validamos que el segundo loop lo encuentra.
+    let calls = 0;
+    const saldoSubido = "9600.0000000";
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("transfer24/transaction?id=")) return new Response(JSON.stringify({ transaction: { status: "completed" } }), { status: 200 });
+      if (url.includes("horizon-testnet")) {
+        calls++;
+        const bal = calls > 1 ? saldoSubido : "0";
+        return new Response(JSON.stringify({ balances: [{ asset_type: "credit_alphanum4", asset_code: "COP", asset_issuer: COP.issuer, balance: bal }] }), { status: 200 });
+      }
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const got = await waitForCop(wallet.publicKey, "0", { pollMs: 50, maxTries: 3, depositId: "abc", token: "jwt" });
+    expect(got).toBe(saldoSubido);
+  });
 });

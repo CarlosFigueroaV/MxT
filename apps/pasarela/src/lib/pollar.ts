@@ -94,6 +94,8 @@ export interface Deposit {
   url: string;
   /** Identificador de la transacción en el ancla. */
   id: string;
+  /** JWT para seguir consultando el estado del depósito en SEP-24. */
+  token: string;
 }
 
 /** Inicia un depósito interactivo de COP. Devuelve la URL que se le abre a la persona. */
@@ -109,7 +111,25 @@ export async function startDeposit(wallet: Wallet, amountCop: string): Promise<D
   });
   const body = (await res.json()) as { url?: string; id?: string };
   if (!body.url || !body.id) throw new Error(DOWN("deposit"));
-  return { url: body.url, id: body.id };
+  return { url: body.url, id: body.id, token: jwt };
+}
+
+/**
+ * Pregunta a Pollar si su transacción ya está completada. Se usa en paralelo al saldo de Horizon
+ * porque en el sandbox el ancla a veces avisa "completed" segundos antes de ver el pago en Horizon,
+ * y así la pasarela reacciona en el instante en que se simula la transferencia.
+ */
+export async function isDepositCompleted(depositId: string, token: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${POLLAR.anchor}/transfer24/transaction?id=${depositId}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { transaction?: { status?: string } };
+    return body.transaction?.status === "completed";
+  } catch {
+    return false;
+  }
 }
 
 export interface WaitOptions {
@@ -119,24 +139,44 @@ export interface WaitOptions {
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** Mira el saldo de COP cada tanto y devuelve el nuevo saldo cuando supera a `startingBalance`. */
-export async function waitForCop(publicKey: string, startingBalance: string, options: WaitOptions = {}): Promise<string> {
-  const { pollMs = 2000, maxTries = 90 } = options;
+/** Consulta el saldo de COP de la cuenta una vez. Devuelve `null` si la red falla. */
+async function readCop(publicKey: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${horizon().serverURL}accounts/${publicKey}`);
+    if (!res.ok) return null;
+    const body = (await res.json()) as { balances: Array<{ asset_code?: string; asset_issuer?: string; balance: string }> };
+    const line = body.balances.find((b) => b.asset_code === "COP" && b.asset_issuer === POLLAR.copIssuer);
+    return line?.balance ?? "0";
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mira el saldo de COP cada tanto y devuelve el nuevo saldo cuando supera a `startingBalance`. Si
+ * recibe el id y token del depósito, también consulta a Pollar para reaccionar a "completed" en el
+ * instante en que el sandbox confirma la transferencia, sin esperar al siguiente intento del saldo.
+ */
+export async function waitForCop(publicKey: string, startingBalance: string, options: WaitOptions & { depositId?: string; token?: string } = {}): Promise<string> {
+  const { pollMs = 2000, maxTries = 300, depositId, token } = options;
   const before = Number(startingBalance);
   for (let i = 0; i < maxTries; i++) {
-    // En el celular esta pestaña queda en segundo plano mientras se paga y el navegador puede
-    // cortar alguna consulta: un fallo de red aquí no es definitivo, se vuelve a mirar.
-    try {
-      const res = await fetch(`${horizon().serverURL}accounts/${publicKey}`);
-      if (res.ok) {
-        const body = (await res.json()) as { balances: Array<{ asset_code?: string; asset_issuer?: string; balance: string }> };
-        const line = body.balances.find((b) => b.asset_code === "COP" && b.asset_issuer === POLLAR.copIssuer);
-        if (line && Number(line.balance) > before) return line.balance;
+    const [balance, completed] = await Promise.all([
+      readCop(publicKey),
+      depositId && token ? isDepositCompleted(depositId, token) : Promise.resolve(false),
+    ]);
+    if (balance !== null && Number(balance) > before) return balance;
+    if (completed) {
+      // Pollar confirmó la transferencia; el saldo puede tardar uno o dos segundos más en Horizon.
+      for (let j = 0; j < 10; j++) {
+        await sleep(1000);
+        const b = await readCop(publicKey);
+        if (b !== null && Number(b) > before) return b;
       }
-    } catch {
-      // Se reintenta en la siguiente vuelta.
     }
-    await sleep(pollMs);
+    // Los primeros 30 segundos responde más rápido para el caso típico (sandbox ágil); después
+    // vuelve al ritmo normal para no martillar Horizon si Pollar se demora.
+    await sleep(i < 30 ? 1000 : pollMs);
   }
   throw new Error(NO_PAYMENT);
 }

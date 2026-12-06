@@ -9,8 +9,8 @@ import { h } from "./dom";
 export interface PollarStepOptions {
   amountCop: string;
   merchant: string;
-  startDeposit(wallet: Pick<Wallet, "publicKey" | "sign">, amount: string): Promise<{ url: string; id: string }>;
-  waitForCop(publicKey: string, starting: string): Promise<string>;
+  startDeposit(wallet: Pick<Wallet, "publicKey" | "sign">, amount: string): Promise<{ url: string; id: string; token?: string }>;
+  waitForCop(publicKey: string, starting: string, extras?: { depositId?: string; token?: string }): Promise<string>;
   /** Cuenta del donante: se recibe tarde porque se crea mientras se decide el monto. */
   wallet?: Pick<Wallet, "publicKey" | "sign">;
   onPaid(amountCop: string): void;
@@ -36,7 +36,7 @@ const PREPARING = "Preparando tu pago en Pollar…";
  */
 export function pollarStep(options: PollarStepOptions): PollarStepHandle {
   let wallet = options.wallet;
-  let deposit: { url: string; id: string } | null = null;
+  let deposit: { url: string; id: string; token?: string } | null = null;
   let preparing = false;
   let waiting = false;
   const status = h("p", { class: "muted pollar-status" }, "Creando tu cuenta de prueba…");
@@ -73,7 +73,7 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
     error.textContent = "";
     status.textContent = "Esperando tu pago en Pollar… Cuando termines, vuelve a esta pestaña.";
     try {
-      const arrived = await options.waitForCop(publicKey, "0");
+      const arrived = await options.waitForCop(publicKey, "0", deposit ? { depositId: deposit.id, token: deposit.token } : undefined);
       status.textContent = `Te llegaron ${formatPesos(arrived)} COP a tu cuenta. Convirtiendo a dólares digitales…`;
       open.disabled = true;
       options.onPaid(options.amountCop);
