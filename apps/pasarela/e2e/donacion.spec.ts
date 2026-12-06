@@ -60,6 +60,21 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     await expect(page.locator(".goal")).toContainText("de $1.000.000");
   });
 
+  await test.step("la fundación retira lo recaudado y la meta no baja", async () => {
+    await page.goto("./#/fundacion");
+    const card = page.locator(".fcampaign");
+    await expect(card).toContainText("Disponible para retirar");
+    await card.getByRole("button", { name: /^Retirar/ }).click();
+    // Son cuatro transacciones (presupuesto y pago, cada uno propuesto y aprobado) en la red real.
+    await expect(card).toContainText("Retiraste", { timeout: 150_000 });
+    await expect(card.getByRole("link", { name: /Ver el comprobante/ })).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\//);
+    await expect(card.getByRole("button", { name: "Retirar", exact: true })).toBeDisabled();
+    // Lo recaudado sigue contando: retirar no baja la meta.
+    await page.reload();
+    await expect(page.locator(".fcampaign .goal-raised")).toHaveText("$20.000", { timeout: 90_000 });
+    await expect(page.locator(".fcampaign")).toContainText("Todavía no hay nada para retirar", { timeout: 90_000 });
+  });
+
   await test.step("Mis donaciones la guarda y ← Volver regresa ahí desde la campaña", async () => {
     // Desde 10a269a la portada ya no tiene el botón "Mis donaciones": se abre por su dirección. Se
     // recarga la página para que "← Volver" solo conozca Mis donaciones y la campaña.
