@@ -23,7 +23,7 @@ export function withdrawBox(options: WithdrawBoxOptions): { el: HTMLElement; set
   const error = h("p", { class: "auth-error", role: "alert" }, "");
   const receipt = h("p", { class: "muted", hidden: true });
   const note = h("p", { class: "muted withdraw-note" },
-    "El dinero llega a tu cuenta como dólares digitales. Pasarlos a pesos reales lo hará Abroad Finance; en esta demostración esa parte todavía no está conectada.");
+    "Es una simulación en la red de pruebas: el dinero llega a tu cuenta como dólares digitales de prueba y no se convierte a pesos reales.");
   const go = h("button", { class: "btn btn-soft", type: "button", disabled: true }, "Retirar");
   const el = h("div", { class: "withdraw" }, line, error, receipt, go, note);
   let balance: bigint | null = null;

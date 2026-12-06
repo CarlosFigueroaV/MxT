@@ -98,9 +98,10 @@ describe("retirar de una campaña", () => {
     expect(box.el.textContent).toContain("demostración");
   });
 
-  it("deja claro que pasar a pesos reales no está hecho todavía", () => {
+  it("deja claro que es una simulación y que no nombra a ningún proveedor de pagos", () => {
     const { box } = make();
     box.setBalance(25n * USDC);
-    expect(box.el.textContent).toContain("Abroad");
+    expect(box.el.textContent).toContain("simulación");
+    expect(box.el.textContent).not.toContain("Abroad");
   });
 });
