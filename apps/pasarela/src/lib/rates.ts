@@ -3,7 +3,8 @@
 // si no responde, una tasa del mercado; y si tampoco, un valor de respaldo marcado como estimado.
 const TRM_SOURCE = "https://www.datos.gov.co/resource/32sa-8pi3.json?$order=vigenciadesde%20DESC&$limit=5";
 const MARKET_SOURCE = "https://open.er-api.com/v6/latest/USD";
-const FALLBACK = "3440";
+/** Tasa de respaldo si no responde ninguna fuente; la UI la muestra como estimada. */
+export const FALLBACK_RATE = "3440";
 const CACHE_KEY = "mxt.rate.cop";
 const TEN_MINUTES = 10 * 60 * 1000;
 
@@ -64,5 +65,5 @@ export async function copPerUsd(): Promise<Rate> {
       // sigue con la siguiente fuente
     }
   }
-  return { copPerUsd: FALLBACK, source: "valor de respaldo", estimated: true };
+  return { copPerUsd: FALLBACK_RATE, source: "valor de respaldo", estimated: true };
 }
