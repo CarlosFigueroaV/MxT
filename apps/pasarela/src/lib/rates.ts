@@ -1,5 +1,8 @@
-// Tasa de referencia COP por USD, solo para mostrar "≈ $35.000" junto a los dólares digitales.
-const SOURCE = "https://open.er-api.com/v6/latest/USD";
+// Tasa COP por USD para convertir los pesos que escribe la persona a dólares digitales (USDC).
+// Primero la TRM oficial que certifica la Superintendencia Financiera (datos abiertos del Gobierno);
+// si no responde, una tasa del mercado; y si tampoco, un valor de respaldo marcado como estimado.
+const TRM_SOURCE = "https://www.datos.gov.co/resource/32sa-8pi3.json?$order=vigenciadesde%20DESC&$limit=5";
+const MARKET_SOURCE = "https://open.er-api.com/v6/latest/USD";
 const FALLBACK = "3440";
 const CACHE_KEY = "mxt.rate.cop";
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -9,6 +12,41 @@ export interface Rate {
   source: string;
   /** true si no se pudo consultar y se usa el respaldo: la UI debe decir "estimada". */
   estimated: boolean;
+  /** true si es la TRM oficial vigente hoy. */
+  official?: boolean;
+}
+
+interface TrmRow {
+  valor?: string;
+  vigenciadesde?: string;
+  vigenciahasta?: string;
+}
+
+/** Fecha de hoy en Colombia (AAAA-MM-DD), que es la que usa la TRM. */
+const todayInColombia = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(now);
+
+/** La TRM vigente hoy: la fila cuyo periodo incluye la fecha de hoy en Colombia. */
+export function currentTrm(rows: TrmRow[], now = new Date()): string | null {
+  if (!Array.isArray(rows)) return null;
+  const today = todayInColombia(now);
+  const row = rows.find((r) => (r.vigenciadesde ?? "").slice(0, 10) <= today && today <= (r.vigenciahasta ?? "").slice(0, 10));
+  const value = Number(row?.valor);
+  return value > 0 ? value.toFixed(2) : null;
+}
+
+async function officialTrm(): Promise<Rate> {
+  const res = await fetch(TRM_SOURCE, { signal: AbortSignal.timeout(4000) });
+  const trm = currentTrm((await res.json()) as TrmRow[]);
+  if (!trm) throw new Error("sin TRM vigente");
+  return { copPerUsd: trm, source: "TRM oficial", estimated: false, official: true };
+}
+
+async function marketRate(): Promise<Rate> {
+  const res = await fetch(MARKET_SOURCE, { signal: AbortSignal.timeout(4000) });
+  const data = (await res.json()) as { rates?: Record<string, number> };
+  const cop = data.rates?.COP;
+  if (!cop || cop <= 0) throw new Error("sin COP");
+  return { copPerUsd: cop.toFixed(2), source: "open.er-api.com", estimated: false };
 }
 
 export async function copPerUsd(): Promise<Rate> {
@@ -17,15 +55,14 @@ export async function copPerUsd(): Promise<Rate> {
     const { at, rate } = JSON.parse(cached) as { at: number; rate: Rate };
     if (Date.now() - at < TEN_MINUTES) return rate;
   }
-  try {
-    const res = await fetch(SOURCE, { signal: AbortSignal.timeout(4000) });
-    const data = (await res.json()) as { rates?: Record<string, number> };
-    const cop = data.rates?.COP;
-    if (!cop || cop <= 0) throw new Error("sin COP");
-    const rate: Rate = { copPerUsd: cop.toFixed(2), source: "open.er-api.com", estimated: false };
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), rate }));
-    return rate;
-  } catch {
-    return { copPerUsd: FALLBACK, source: "valor de respaldo", estimated: true };
+  for (const source of [officialTrm, marketRate]) {
+    try {
+      const rate = await source();
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), rate }));
+      return rate;
+    } catch {
+      // sigue con la siguiente fuente
+    }
   }
+  return { copPerUsd: FALLBACK, source: "valor de respaldo", estimated: true };
 }

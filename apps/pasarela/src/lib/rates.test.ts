@@ -1,45 +1,93 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copPerUsd } from "./rates";
+import { copPerUsd, currentTrm } from "./rates";
 
-const answer = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body)));
+/** Respuestas de la TRM (datos.gov.co) y de la tasa del mercado; `null` simula que no hay red. */
+function sources(trm: unknown, market: unknown) {
+  return vi.fn(async (url: string) => {
+    const body = url.includes("datos.gov.co") ? trm : market;
+    if (body === null) throw new TypeError("Failed to fetch");
+    return new Response(JSON.stringify(body));
+  });
+}
 
-beforeEach(() => sessionStorage.clear());
+// La TRM del fin de semana: rige del sábado 5 al lunes 7. La del viernes 4 rige solo ese día.
+const TRM_ROWS = [
+  { valor: "3523.12", unidad: "COP", vigenciadesde: "2026-12-05T00:00:00.000", vigenciahasta: "2026-12-07T00:00:00.000" },
+  { valor: "3517.43", unidad: "COP", vigenciadesde: "2026-12-04T00:00:00.000", vigenciahasta: "2026-12-04T00:00:00.000" },
+];
+
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-06T15:00:00Z")); // domingo 6, 10:00 en Colombia
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
+describe("TRM vigente", () => {
+  it("elige la fila cuyo periodo incluye el día de hoy en Colombia", () => {
+    expect(currentTrm(TRM_ROWS)).toBe("3523.12");
+    expect(currentTrm(TRM_ROWS, new Date("2026-12-04T20:00:00Z"))).toBe("3517.43");
+  });
+
+  it("usa la fecha de Colombia, no la UTC: el viernes a las 9 p. m. sigue siendo viernes", () => {
+    expect(currentTrm(TRM_ROWS, new Date("2026-12-05T02:00:00Z"))).toBe("3517.43");
+  });
+
+  it("no usa una TRM que todavía no rige ni una vencida", () => {
+    const tomorrow = [{ valor: "3600", vigenciadesde: "2026-12-07T00:00:00.000", vigenciahasta: "2026-12-07T00:00:00.000" }];
+    expect(currentTrm(tomorrow)).toBeNull();
+    expect(currentTrm([TRM_ROWS[1]!])).toBeNull();
+  });
+
+  it("un valor vacío, cero o que no es número no cuenta", () => {
+    for (const valor of [undefined, "0", "-5", "abc"]) {
+      expect(currentTrm([{ ...TRM_ROWS[0], valor }])).toBeNull();
+    }
+  });
+});
+
 describe("tasa COP por dólar", () => {
-  it("consulta la tasa y la guarda 10 minutos", async () => {
-    const fetchMock = answer({ rates: { COP: 3912.456 } });
+  it("usa la TRM oficial de hoy y la guarda 10 minutos", async () => {
+    const fetchMock = sources(TRM_ROWS, { rates: { COP: 3912.456 } });
     vi.stubGlobal("fetch", fetchMock);
-    expect(await copPerUsd()).toEqual({ copPerUsd: "3912.46", source: "open.er-api.com", estimated: false });
-    expect(await copPerUsd()).toMatchObject({ copPerUsd: "3912.46" });
+    expect(await copPerUsd()).toEqual({ copPerUsd: "3523.12", source: "TRM oficial", estimated: false, official: true });
+    expect(await copPerUsd()).toMatchObject({ copPerUsd: "3523.12" });
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("si la TRM no responde, usa la tasa del mercado", async () => {
+    vi.stubGlobal("fetch", sources(null, { rates: { COP: 3912.456 } }));
+    expect(await copPerUsd()).toEqual({ copPerUsd: "3912.46", source: "open.er-api.com", estimated: false });
+  });
+
+  it("si no hay TRM vigente hoy, usa la tasa del mercado", async () => {
+    vi.stubGlobal("fetch", sources([TRM_ROWS[1]], { rates: { COP: 3900 } }));
+    expect(await copPerUsd()).toMatchObject({ copPerUsd: "3900.00", source: "open.er-api.com" });
+  });
+
   it("vuelve a consultar cuando la tasa guardada tiene más de 10 minutos", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
-    vi.stubGlobal("fetch", answer({ rates: { COP: 4000 } }));
+    vi.stubGlobal("fetch", sources(null, { rates: { COP: 4000 } }));
     await copPerUsd();
-    vi.setSystemTime(new Date("2026-12-05T10:11:00Z"));
-    const second = answer({ rates: { COP: 4100 } });
+    vi.setSystemTime(new Date("2026-12-06T15:11:00Z"));
+    const second = sources(TRM_ROWS, null);
     vi.stubGlobal("fetch", second);
-    expect((await copPerUsd()).copPerUsd).toBe("4100.00");
+    expect((await copPerUsd()).copPerUsd).toBe("3523.12");
     expect(second).toHaveBeenCalledOnce();
   });
 
   it("sin red usa el respaldo y lo marca como estimado", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    vi.stubGlobal("fetch", sources(null, null));
     expect(await copPerUsd()).toEqual({ copPerUsd: "3440", source: "valor de respaldo", estimated: true });
   });
 
-  it("una respuesta sin COP o con COP inválido también usa el respaldo", async () => {
-    vi.stubGlobal("fetch", answer({ rates: { USD: 1 } }));
+  it("respuestas sin tasa válida también usan el respaldo y no se guardan", async () => {
+    vi.stubGlobal("fetch", sources({ error: "x" }, { rates: { USD: 1 } }));
     expect((await copPerUsd()).estimated).toBe(true);
-    vi.stubGlobal("fetch", answer({ rates: { COP: -1 } }));
+    vi.stubGlobal("fetch", sources([], { rates: { COP: -1 } }));
     expect((await copPerUsd()).estimated).toBe(true);
     expect(sessionStorage.length).toBe(0);
   });
