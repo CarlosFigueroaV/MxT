@@ -1,6 +1,8 @@
 // Tasa COP por USD para convertir los pesos que escribe la persona a dólares digitales (USDC).
 // Primero la TRM oficial que certifica la Superintendencia Financiera (datos abiertos del Gobierno);
 // si no responde, una tasa del mercado; y si tampoco, un valor de respaldo marcado como estimado.
+import { formatStroops, toStroops } from "./amounts";
+
 const TRM_SOURCE = "https://www.datos.gov.co/resource/32sa-8pi3.json?$order=vigenciadesde%20DESC&$limit=5";
 const MARKET_SOURCE = "https://open.er-api.com/v6/latest/USD";
 /** Tasa de respaldo si no responde ninguna fuente; la UI la muestra como estimada. */
@@ -66,4 +68,12 @@ export async function copPerUsd(): Promise<Rate> {
     }
   }
   return { copPerUsd: FALLBACK_RATE, source: "valor de respaldo", estimated: true };
+}
+
+/** La tasa explicada en pantalla: de dónde sale y cuántos pesos vale un dólar. */
+export function describeRate(rate: Rate): string {
+  const value = `$${formatStroops(toStroops(rate.copPerUsd), 2)} por dólar`;
+  if (rate.official) return `Tasa: TRM oficial de hoy, ${value}`;
+  if (rate.estimated) return `Tasa estimada: ${value} (no pudimos consultar la de hoy)`;
+  return `Tasa del mercado de hoy: ${value}`;
 }

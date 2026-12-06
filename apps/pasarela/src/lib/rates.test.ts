@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copPerUsd, currentTrm } from "./rates";
+import { copPerUsd, currentTrm, describeRate } from "./rates";
 
 /** Respuestas de la TRM (datos.gov.co) y de la tasa del mercado; `null` simula que no hay red. */
 function sources(trm: unknown, market: unknown) {
@@ -90,5 +90,25 @@ describe("tasa COP por dólar", () => {
     vi.stubGlobal("fetch", sources([], { rates: { COP: -1 } }));
     expect((await copPerUsd()).estimated).toBe(true);
     expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe("la tasa explicada en pantalla", () => {
+  it("dice que es la TRM oficial de hoy y cuánto vale un dólar", () => {
+    expect(describeRate({ copPerUsd: "3523.12", source: "TRM oficial", estimated: false, official: true })).toBe(
+      "Tasa: TRM oficial de hoy, $3.523,12 por dólar",
+    );
+  });
+
+  it("si vino del mercado, no dice que sea la oficial", () => {
+    expect(describeRate({ copPerUsd: "3912.46", source: "open.er-api.com", estimated: false })).toBe(
+      "Tasa del mercado de hoy: $3.912,46 por dólar",
+    );
+  });
+
+  it("el respaldo se presenta como estimado", () => {
+    expect(describeRate({ copPerUsd: "3520", source: "valor de respaldo", estimated: true })).toBe(
+      "Tasa estimada: $3.520,00 por dólar (no pudimos consultar la de hoy)",
+    );
   });
 });
