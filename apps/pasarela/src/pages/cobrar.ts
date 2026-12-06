@@ -3,7 +3,7 @@ import { buildCampaignCharge } from "../lib/campaign-charge";
 import { encodeCharge, newMemo } from "../lib/charge";
 import { localFoundation, publishFoundation, rememberCampaign, type FoundationCampaign } from "../lib/foundation";
 import { isValidGoal } from "../lib/goal";
-import { copPerUsd } from "../lib/rates";
+import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
 import { backLink } from "../ui/back-link";
 import { STEP_LABELS } from "../ui/demo-steps";
 import { h, mount } from "../ui/dom";
@@ -55,7 +55,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   const hint = h("p", { class: "goal-note", "aria-live": "polite" },"¿Cuánto quieres recaudar en total? Escríbelo en pesos.");
   const name = h("input", { class: "field", placeholder: "Ej. Fundación Manos Unidas", maxlength: "40", autocomplete: "organization" });
   const title = h("input", { class: "field", placeholder: "Útiles escolares 2027", maxlength: "60" });
-  let rate = "3440";
+  let rate = FALLBACK_RATE;
   const goalPesos = () => {
     const cop = parseUserAmount(goal.value, 0);
     const pesos = cop ? String(cop / STROOPS_PER_UNIT) : "";
