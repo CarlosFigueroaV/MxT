@@ -151,11 +151,11 @@ describe("Donar a una campaña de Truway", () => {
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
   });
 
-  it("al pulsar Donar pide primero el pago con tarjeta de prueba y todavía no registra nada", async () => {
+  it("al pulsar Donar pide primero el pago con tarjeta y todavía no registra nada", async () => {
     const el = await open();
     donateButton(el).click();
     await flush();
-    expect(el.textContent).toContain("Pago de prueba");
+    expect(el.textContent).toContain("Número de tarjeta");
     expect(el.textContent).toContain("Pagar $50.000");
     expect(m.createDemo).not.toHaveBeenCalled();
     expect(m.fundDonation).not.toHaveBeenCalled();
@@ -165,18 +165,9 @@ describe("Donar a una campaña de Truway", () => {
     const el = await open();
     donateButton(el).click();
     button(el, "← Cambiar monto").click();
-    expect(el.textContent).not.toContain("Pago de prueba");
+    expect(el.textContent).not.toContain("Número de tarjeta");
     expect(donateButton(el).textContent).toContain("Donar $50.000");
     expect(donateButton(el).disabled).toBe(false);
-    expect(m.fundDonation).not.toHaveBeenCalled();
-  });
-
-  it("si la tarjeta está incompleta no empieza la donación", async () => {
-    const el = await open();
-    donateButton(el).click();
-    button(el, "Pagar").click();
-    await flush();
-    expect(el.querySelector('[role="alert"]')!.textContent).not.toBe("");
     expect(m.fundDonation).not.toHaveBeenCalled();
   });
 

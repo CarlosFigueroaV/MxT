@@ -11,7 +11,6 @@ const type = (input: HTMLInputElement, value: string) => {
   input.dispatchEvent(new Event("input"));
 };
 const button = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.startsWith(text))!;
-const alertText = (el: HTMLElement) => el.querySelector('[role="alert"]')!.textContent;
 
 const make = () => {
   const onPaid = vi.fn();
@@ -37,13 +36,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("pago con tarjeta de prueba", () => {
-  it("avisa que es una prueba y no cobra nada", () => {
+describe("pago con tarjeta", () => {
+  it("no muestra avisos de prueba: solo el comercio, la tarjeta y el formulario", () => {
     const { el } = make();
-    expect(el.textContent).toContain("Pago de prueba");
-    expect(el.textContent).toContain("no se cobra nada");
-    expect(el.textContent).toContain("4242 4242 4242 4242");
     expect(el.textContent).toContain("Fundación Luz");
+    expect(el.textContent).not.toContain("Pago de prueba");
+    expect(el.textContent).not.toContain("no se cobra");
+    expect(el.querySelector(".card-notice")).toBeNull();
   });
 
   it("el botón dice cuánto se paga", () => {
@@ -81,19 +80,21 @@ describe("pago con tarjeta de prueba", () => {
     expect(field(el, "CVV").value).toHaveLength(3);
   });
 
-  it.each([
-    ["Nombre del titular", "", /nombre del titular/i],
-    ["Número de tarjeta", "4242 4242", /16 dígitos/],
-    ["Vencimiento", "13/30", /MM\/AA/],
-    ["CVV", "12", /código de seguridad/i],
-  ])("si %s está mal, lo dice y no paga", async (label, value, message) => {
+  it.each(["Nombre del titular", "Número de tarjeta", "Vencimiento", "CVV"])("es libre: aunque %s esté vacío o incompleto, paga", async (label) => {
     const { el, onPaid } = make();
     fillValid(el);
-    type(field(el, label), value);
+    type(field(el, label), "1");
     button(el, "Pagar").click();
     await flush();
-    expect(alertText(el)).toMatch(message);
-    expect(onPaid).not.toHaveBeenCalled();
+    expect(onPaid).toHaveBeenCalledOnce();
+  });
+
+  it("es libre: con todos los campos vacíos también paga, sin mostrar errores", async () => {
+    const { el, onPaid } = make();
+    button(el, "Pagar").click();
+    await flush();
+    expect(onPaid).toHaveBeenCalledOnce();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("con todo bien paga: dice que procesa y al terminar avisa", async () => {
