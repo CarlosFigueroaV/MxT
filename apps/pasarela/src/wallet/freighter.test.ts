@@ -60,6 +60,12 @@ describe("Freighter", () => {
     await result;
   });
 
+  it("si la extensión falla al firmar, no muestra su error técnico", async () => {
+    api.signTransaction.mockRejectedValue(new Error("Extension context invalidated."));
+    const wallet = await connectFreighter();
+    await expect(wallet.sign("XDR")).rejects.toThrow("No se confirmó el pago en la billetera.");
+  });
+
   it("si la persona no da permiso o no firma, lo dice sin tecnicismos", async () => {
     api.requestAccess.mockResolvedValue({ error: "User declined" });
     await expect(connectFreighter()).rejects.toThrow("No se dio permiso");

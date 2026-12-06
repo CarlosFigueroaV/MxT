@@ -6,6 +6,7 @@ const NOT_INSTALLED = "No encontramos Freighter. Instálala o usa la cuenta de p
 const WRONG_NETWORK = "Tu billetera está en la red real. Cámbiala a la red de pruebas (Testnet) y vuelve a intentarlo.";
 const REJECTED = "No se dio permiso a la billetera. Puedes intentarlo otra vez o usar la cuenta de prueba.";
 const NO_ANSWER = "Tu billetera no respondió. Abre Freighter, revisa si te pide aprobar y vuelve a intentarlo.";
+const NOT_SIGNED = "No se confirmó el pago en la billetera.";
 /** Se distingue "no contestó a tiempo" de "no está": Freighter sí está, pero la persona no aprobó. */
 const TIMED_OUT = Symbol("sin respuesta");
 
@@ -43,8 +44,9 @@ export async function connectFreighter(): Promise<Wallet> {
     kind: "freighter",
     publicKey,
     async sign(xdr) {
-      const res = await signTransaction(xdr, { networkPassphrase: NETWORK.passphrase, address: publicKey });
-      if (res.error || !res.signedTxXdr) throw new Error("No se confirmó el pago en la billetera.");
+      // Si la extensión falla (por ejemplo, se cerró) se dice lo mismo que al rechazar, sin su error técnico.
+      const res = await signTransaction(xdr, { networkPassphrase: NETWORK.passphrase, address: publicKey }).catch(() => null);
+      if (!res || res.error || !res.signedTxXdr) throw new Error(NOT_SIGNED);
       return res.signedTxXdr;
     },
   };
