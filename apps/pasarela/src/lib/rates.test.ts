@@ -79,6 +79,14 @@ describe("tasa COP por dólar", () => {
     expect(second).toHaveBeenCalledOnce();
   });
 
+  it("dos partes de la pantalla que piden la tasa a la vez comparten una sola consulta", async () => {
+    const fetchMock = sources(TRM_ROWS, null);
+    vi.stubGlobal("fetch", fetchMock);
+    const [a, b] = await Promise.all([copPerUsd(), copPerUsd()]);
+    expect(a).toEqual(b);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("sin red usa el respaldo y lo marca como estimado", async () => {
     vi.stubGlobal("fetch", sources(null, null));
     expect(await copPerUsd()).toEqual({ copPerUsd: "3520", source: "valor de respaldo", estimated: true });

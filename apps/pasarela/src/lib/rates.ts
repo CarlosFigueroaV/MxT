@@ -52,12 +52,20 @@ async function marketRate(): Promise<Rate> {
   return { copPerUsd: cop.toFixed(2), source: "open.er-api.com", estimated: false };
 }
 
+/** Consulta en curso: varias partes de una pantalla piden la tasa a la vez y comparten una sola. */
+let inFlight: Promise<Rate> | null = null;
+
 export async function copPerUsd(): Promise<Rate> {
   const cached = sessionStorage.getItem(CACHE_KEY);
   if (cached) {
     const { at, rate } = JSON.parse(cached) as { at: number; rate: Rate };
     if (Date.now() - at < TEN_MINUTES) return rate;
   }
+  inFlight ??= fetchRate().finally(() => (inFlight = null));
+  return inFlight;
+}
+
+async function fetchRate(): Promise<Rate> {
   for (const source of [officialTrm, marketRate]) {
     try {
       const rate = await source();
