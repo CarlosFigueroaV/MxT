@@ -1,33 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { publicBase } from "./public-url";
+import { PUBLISHED_URL, publicBase } from "./public-url";
 
-const LAN = "192.168.1.9";
+const at = (href: string) => ({ hostname: new URL(href).hostname, href });
 
 describe("base pública de los enlaces", () => {
-  it("fuera de localhost usa la dirección actual sin la ruta interna", () => {
-    expect(
-      publicBase({ hostname: "carlosfigueroav.github.io", protocol: "https:", port: "", pathname: "/MxT/", href: "https://carlosfigueroav.github.io/MxT/#/cobrar" }, LAN),
-    ).toBe("https://carlosfigueroav.github.io/MxT/");
+  it("en la app publicada usa la dirección actual sin la ruta interna", () => {
+    expect(publicBase(at("https://carlosfigueroav.github.io/MxT/#/cobrar"), "")).toBe("https://carlosfigueroav.github.io/MxT/");
   });
 
-  it("en localhost usa la IP de la red local y el puerto en el que corre la app", () => {
-    const loc = { hostname: "localhost", protocol: "http:", port: "5174", pathname: "/", href: "http://localhost:5174/#/cobrar" };
-    expect(publicBase(loc, LAN)).toBe("http://192.168.1.9:5174/");
+  it("en otro dominio (Vercel, IPFS) usa ese dominio", () => {
+    expect(publicBase(at("https://truway-pay.vercel.app/#/cobrar"), "")).toBe("https://truway-pay.vercel.app/");
   });
 
-  it("no inventa el puerto 5173 cuando otra app ya lo ocupa", () => {
-    const loc = { hostname: "127.0.0.1", protocol: "http:", port: "5180", pathname: "/", href: "http://127.0.0.1:5180/#/cobrar" };
-    expect(publicBase(loc, LAN)).not.toContain("5173");
-    expect(publicBase(loc, LAN)).toContain(":5180");
+  it("en este computador usa la app publicada, que abre desde cualquier celular", () => {
+    expect(publicBase(at("http://localhost:5173/#/cobrar"), "")).toBe(PUBLISHED_URL);
+    expect(publicBase(at("http://127.0.0.1:4173/#/cobrar"), "")).toBe(PUBLISHED_URL);
+    expect(publicBase(at("http://[::1]:5173/#/cobrar"), "")).toBe(PUBLISHED_URL);
   });
 
-  it("sin puerto explícito no añade ':'", () => {
-    const loc = { hostname: "localhost", protocol: "http:", port: "", pathname: "/", href: "http://localhost/#/cobrar" };
-    expect(publicBase(loc, LAN)).toBe("http://192.168.1.9/");
+  it("abierta por la IP de la red local también usa la app publicada", () => {
+    for (const ip of ["192.168.1.9", "10.0.0.4", "172.16.5.2", "172.31.255.1"]) {
+      expect(publicBase(at(`http://${ip}:5173/#/cobrar`), ""), ip).toBe(PUBLISHED_URL);
+    }
   });
 
-  it("en localhost sin IP de red cae a la dirección actual", () => {
-    const loc = { hostname: "localhost", protocol: "http:", port: "5174", pathname: "/", href: "http://localhost:5174/#/cobrar" };
-    expect(publicBase(loc, "")).toBe("http://localhost:5174/");
+  it("una IP pública no se confunde con la red local", () => {
+    expect(publicBase(at("http://172.32.0.1/#/cobrar"), "")).toBe("http://172.32.0.1/");
+    expect(publicBase(at("http://11.0.0.1/#/cobrar"), "")).toBe("http://11.0.0.1/");
+  });
+
+  it("VITE_PUBLIC_URL manda sobre todo lo demás", () => {
+    expect(publicBase(at("http://localhost:5173/#/cobrar"), "https://pay.truway.xyz/")).toBe("https://pay.truway.xyz/");
   });
 });
