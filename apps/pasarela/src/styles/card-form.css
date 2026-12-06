@@ -14,3 +14,13 @@
 .card-form { display: grid; gap: 14px; }
 .card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .card-form .pay-button { margin-top: 4px; }
+
+/* Paso de pago con Pollar: pasarela real en modo sandbox. */
+.pollar-step { display: grid; gap: 14px; }
+.pollar-step .back-link { justify-self: start; background: none; border: 0; padding: 4px 0; font: 700 14px var(--font); color: var(--blue); cursor: pointer; }
+.pollar-step .muted { margin: 0; font-size: 14px; }
+.pollar-step .donar-title { font-size: 20px; font-weight: 800; color: var(--ink); }
+.pollar-card { display: grid; gap: 10px; padding: 18px; }
+.pollar-badge { justify-self: start; padding: 4px 10px; border-radius: 999px; background: #eef2ff; color: #3730a3; font: 700 12px var(--font); letter-spacing: 0.04em; text-transform: uppercase; }
+.pollar-status { min-height: 1.4em; }
+.pollar-step .auth-error:empty { display: none; }
