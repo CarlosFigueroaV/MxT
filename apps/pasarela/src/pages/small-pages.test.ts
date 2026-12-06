@@ -11,7 +11,7 @@ const live = vi.hoisted(() => vi.fn());
 vi.mock("../ui/campaign-live", () => ({ campaignLive: live }));
 const fetchReceipt = vi.hoisted(() => vi.fn());
 vi.mock("../lib/receipt", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/receipt")>()), fetchReceipt }));
-vi.mock("../lib/rates", () => ({ FALLBACK_RATE: "3440", copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
+vi.mock("../lib/rates", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/rates")>()), copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 
 const TREASURY = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
 const HASH = "cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04";

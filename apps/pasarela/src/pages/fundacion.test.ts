@@ -21,7 +21,7 @@ const m = vi.hoisted(() => ({
 vi.mock("../wallet/demo", () => ({ restoreDemo: () => m.wallet, demoSecret: m.secret, forgetDemo: m.forget }));
 vi.mock("../lib/foundation", () => ({ loadFoundation: m.load, localFoundation: m.local }));
 vi.mock("../lib/truway", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/truway")>()), campaignTotal: m.total, campaignDonations: m.donations }));
-vi.mock("../lib/rates", () => ({ FALLBACK_RATE: "3440", copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
+vi.mock("../lib/rates", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/rates")>()), copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 
 const usdc = (n: number) => BigInt(n) * 10_000_000n;
 const flush = async () => {

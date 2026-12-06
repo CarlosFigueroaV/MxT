@@ -31,7 +31,7 @@ vi.mock("../lib/network", async (importOriginal) => ({
   horizon: () => ({ loadAccount: async () => ({ balances: m.balances }) }),
 }));
 vi.mock("../lib/quotes", () => ({ quote: m.quote }));
-vi.mock("../lib/rates", () => ({ FALLBACK_RATE: "3440", copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
+vi.mock("../lib/rates", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/rates")>()), copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 vi.mock("../lib/truway", () => ({
   NOT_OFFICIAL_TREASURY: "Este enlace apunta a una tesorería que no es de Truway.",
   campaignTotal: m.campaignTotal,
