@@ -34,7 +34,7 @@ vi.mock("../wallet/demo", () => ({ restoreDemo: () => ({ kind: "demo", publicKey
 const live = vi.hoisted(() => vi.fn());
 vi.mock("../ui/campaign-live", () => ({ campaignLive: live }));
 vi.mock("qrcode", () => ({ toCanvas: vi.fn(async () => undefined) }));
-vi.mock("../lib/rates", () => ({ copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
+vi.mock("../lib/rates", () => ({ FALLBACK_RATE: "3440", copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 vi.mock("../lib/public-url", () => ({ publicBase: () => "https://truway.test/" }));
 
 const flush = () => new Promise((r) => setTimeout(r, 0));

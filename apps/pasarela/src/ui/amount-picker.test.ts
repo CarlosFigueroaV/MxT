@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { amountPicker } from "./amount-picker";
 
 const rate = vi.hoisted(() => ({ value: { copPerUsd: "4000", source: "prueba", estimated: false } }));
-vi.mock("../lib/rates", () => ({ copPerUsd: async () => rate.value }));
+vi.mock("../lib/rates", () => ({ FALLBACK_RATE: "3440", copPerUsd: async () => rate.value }));
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const field = (el: HTMLElement) => el.querySelector<HTMLInputElement>("input")!;

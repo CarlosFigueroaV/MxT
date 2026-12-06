@@ -4,7 +4,7 @@ import { campaignLive } from "./campaign-live";
 
 const truway = vi.hoisted(() => ({ campaignTotal: vi.fn(), campaignDonations: vi.fn() }));
 vi.mock("../lib/truway", () => truway);
-vi.mock("../lib/rates", () => ({ copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
+vi.mock("../lib/rates", () => ({ FALLBACK_RATE: "3440", copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 
 const TREASURY = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
 const DONOR = "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW";
