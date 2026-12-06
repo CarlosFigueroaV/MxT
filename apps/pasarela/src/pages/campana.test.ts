@@ -35,15 +35,21 @@ describe("Tu campaña: QR y opciones para compartir", () => {
     expect(qr).toHaveBeenCalledWith(el.querySelector("canvas"), expect.stringContaining("https://truway.test/#/pagar/"), expect.anything());
     expect(button(el, "Copiar enlace")).toBeDefined();
     expect(el.querySelector('a[href^="https://wa.me/"]')).not.toBeNull();
-    expect(el.querySelector<HTMLAnchorElement>('a[href^="#/panel/"]')!.getAttribute("href")).toBe(`#/panel/${TREASURY}/MxT-AB23CD/2000000`);
     expect(live).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD", "2000000");
   });
 
-  it("sin meta dice Sin límite y el panel no lleva meta", () => {
+  it("el botón del panel lleva al tablero de la fundación, no al panel público claro", () => {
+    const el = open();
+    const panel = [...el.querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent === "Abrir mi panel")!;
+    expect(panel.getAttribute("href")).toBe("#/fundacion");
+    expect(el.querySelector('a[href^="#/panel/"]')).toBeNull();
+    expect(el.textContent).not.toContain("Abrir el panel público");
+  });
+
+  it("sin meta dice Sin límite", () => {
     const { goal: _goal, ...unlimited } = base;
     const el = open(unlimited);
     expect(el.querySelector(".amount")!.textContent).toBe("Sin límite");
-    expect(el.querySelector<HTMLAnchorElement>('a[href^="#/panel/"]')!.getAttribute("href")).toBe(`#/panel/${TREASURY}/MxT-AB23CD`);
   });
 
   it("se puede volver a abrir con solo el enlace: es una pantalla con dirección propia", () => {

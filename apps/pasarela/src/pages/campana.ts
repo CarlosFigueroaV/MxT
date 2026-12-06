@@ -8,7 +8,7 @@ import { h, mount } from "../ui/dom";
 
 /**
  * Tu campaña (`#/campana/<datos>`): el QR arriba y tres opciones para compartir (copiar el enlace,
- * WhatsApp y el panel público), con las donaciones en vivo. Tiene dirección propia para que
+ * WhatsApp y el panel de la fundación, Mi fundación), con las donaciones en vivo. Tiene dirección propia para que
  * "← Volver" desde el panel regrese aquí en vez de perder el QR.
  */
 export function campana(encoded: string): HTMLElement {
@@ -38,7 +38,6 @@ export function campana(encoded: string): HTMLElement {
       window.prompt("Copia el enlace de donación:", link);
     }
   });
-  const panelHref = `#/panel/${charge.treasury}/${charge.campaign}${charge.goal ? `/${charge.goal}` : ""}`;
   mount(
     root,
     backLink("campaign-back"),
@@ -51,7 +50,7 @@ export function campana(encoded: string): HTMLElement {
     h("p", { class: "muted", style: "text-align:center" }, "Quien dona lo escanea con la cámara del celular"),
     copy,
     h("a", { class: "btn btn-ghost", href: `https://wa.me/?text=${encodeURIComponent(link)}`, target: "_blank", rel: "noopener", style: "display:grid;place-items:center;text-decoration:none" }, "Enviar por WhatsApp"),
-    h("a", { class: "btn btn-ghost", href: panelHref, style: "display:grid;place-items:center;text-decoration:none" }, "Abrir el panel público de la campaña"),
+    h("a", { class: "btn btn-ghost", href: "#/fundacion", style: "display:grid;place-items:center;text-decoration:none" }, "Abrir mi panel"),
     h("p", { class: "muted", style: "text-align:center" }, "Cada donación llega a la tesorería Truway de tu fundación y aparece aquí en segundos."),
     campaignLive(charge.treasury, charge.campaign, charge.goal),
   );
