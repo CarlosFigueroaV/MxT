@@ -1,0 +1,2 @@
+var e={crear:`Creando tu cuenta de prueba…`,fondear:`Recibiendo saldo de prueba (gratis)…`,activar:`Activando dólares digitales…`,listo:`Terminando…`};export{e as t};
+//# sourceMappingURL=demo-steps-C7cLjgXe.js.map
