@@ -46,6 +46,10 @@ function showSuccess(root: HTMLElement, ...children: Parameters<typeof h>[2][]):
   title?.focus();
 }
 
+/** Dirección del panel público de la campaña, con su meta si la tiene. */
+const panelHref = (charge: Charge, treasury: string): string =>
+  `#/panel/${treasury}/${charge.campaign ?? charge.memo}${charge.goal ? `/${charge.goal}` : ""}`;
+
 /** Revisa que la cuenta de quien recibe exista y acepte dólares digitales. */
 async function checkReceiver(charge: Charge): Promise<string | null> {
   try {
@@ -239,14 +243,13 @@ export function donar(encoded: string): HTMLElement {
       renderSteps(status, steps, steps.length);
       picker.stop();
       celebrate();
-      const campaignId = donation.campaign ?? donation.memo;
       saveDonation({
         hash: reg.hash,
         label,
         foundation: charge.merchant,
         cause: charge.title,
         at: new Date().toISOString(),
-        panel: `#/panel/${donation.treasury}/${campaignId}${charge.goal ? `/${charge.goal}` : ""}`,
+        panel: panelHref(donation, donation.treasury!),
       });
       // La barra arranca en lo que había y avanza con esta donación.
       const after = goalBar();
@@ -261,7 +264,7 @@ export function donar(encoded: string): HTMLElement {
         h("p", { class: "muted" }, `Confirmado por la red en ${seconds(reg.elapsedMs)} s`),
         h("div", { class: "success-actions" },
           action("btn-dark", `#/recibo/${reg.hash}`, "Ver mi comprobante"),
-          action("btn-ghost", `#/panel/${donation.treasury}/${campaignId}${charge.goal ? `/${charge.goal}` : ""}`, "Ver todas las donaciones de la campaña"),
+          action("btn-ghost", panelHref(donation, donation.treasury!), "Ver todas las donaciones de la campaña"),
           action("btn-soft", NETWORK.explorerTx(reg.hash), "Ver el registro público en Stellar", true)),
       );
     } catch (e) {
@@ -277,6 +280,7 @@ export function donar(encoded: string): HTMLElement {
       h("div", {}, h("strong", {}, charge.merchant), h("div", { class: "declared" }, "nombre declarado por la fundación"))),
     h("h1", { class: "donar-title" }, charge.title || "Donación"),
     progress ? h("div", { class: "card" }, progress.el) : null,
+    charge.treasury ? h("a", { class: "btn btn-soft", href: panelHref(charge, charge.treasury) }, "Ver cómo van las donaciones") : null,
     amountEl,
     picker.el,
     choice.el,

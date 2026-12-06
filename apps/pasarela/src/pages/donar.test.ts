@@ -108,6 +108,18 @@ describe("Donar a una campaña de Truway", () => {
     expect(donateButton(el).disabled).toBe(false);
   });
 
+  it("desde el principio ofrece ver cómo van las donaciones de la campaña", async () => {
+    const el = await open(campaign, "");
+    const link = [...el.querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent?.includes("Ver cómo van las donaciones"))!;
+    expect(link.getAttribute("href")).toBe(`#/panel/${TREASURY}/MxT-AB23CD/200000`);
+  });
+
+  it("sin meta, el enlace al panel no lleva meta", async () => {
+    const el = await open({ ...campaign, goal: undefined }, "");
+    const link = [...el.querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent?.includes("Ver cómo van las donaciones"))!;
+    expect(link.getAttribute("href")).toBe(`#/panel/${TREASURY}/MxT-AB23CD`);
+  });
+
   it("el monto se escribe libremente: arranca vacío, sin atajos ni etiquetas, y no deja donar hasta escribir", async () => {
     const el = await open(campaign, "");
     expect(el.querySelector<HTMLInputElement>("input.amount-input")!.value).toBe("");
