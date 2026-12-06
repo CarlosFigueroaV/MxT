@@ -51,6 +51,9 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
 
   await test.step("la donación aparece en el panel público con la meta", async () => {
     expect(panel).toMatch(/\/1000000$/);
+    // La fundación tiene su propia tesorería: el dinero no cae en la de demostración compartida.
+    expect(panel).toMatch(/#\/panel\/C[A-Z2-7]{55}\//);
+    expect(panel).not.toContain("CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN");
     await page.goto(`./${panel}`);
     await expect(page.getByText("1 donación", { exact: true })).toBeVisible({ timeout: 90_000 });
     await expect(page.locator(".feed-item")).toHaveCount(1);
