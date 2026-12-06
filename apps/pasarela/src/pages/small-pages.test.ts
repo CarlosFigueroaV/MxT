@@ -63,20 +63,13 @@ describe("portada", () => {
     expect(inicio().querySelector("header")!.textContent).not.toContain("Red de pruebas");
   });
 
-  it("sin donaciones guardadas no muestra el bloque Mis donaciones", () => {
-    localStorage.clear();
-    expect(inicio().textContent).not.toContain("Mis donaciones");
-    expect(inicio().querySelector(".mine-link")).toBeNull();
-  });
-
-  it("con donaciones guardadas, solo agrega un botón a la derecha de la cabecera que lleva a su pantalla", () => {
+  it("la cabecera solo lleva el botón Ingresar, también con donaciones guardadas", () => {
     localStorage.clear();
     const at = new Date().toISOString();
     saveDonation({ hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "Útiles 2027", at, panel: `#/panel/${TREASURY}/MxT-AB23CD` });
     const el = inicio();
-    const link = el.querySelector<HTMLAnchorElement>("header .mine-link")!;
-    expect(link.textContent).toBe("Mis donaciones");
-    expect(link.getAttribute("href")).toBe("#/mis-donaciones");
+    const actions = [...el.querySelectorAll<HTMLAnchorElement>("header .top-actions a")];
+    expect(actions.map((a) => a.textContent)).toEqual(["Ingresar"]);
     // La portada no muestra la lista: ni el bloque ni los datos de la donación.
     expect(el.querySelector(".saved-donations")).toBeNull();
     expect(el.textContent).not.toContain("Fundación Luz");
@@ -84,37 +77,24 @@ describe("portada", () => {
   });
 });
 
-describe("botón Recibir donaciones de la portada", () => {
+describe("botones de la portada hacia el login", () => {
   const cta = () => inicio().querySelector<HTMLAnchorElement>(".ctas .btn-dark")!;
+  const login = () => inicio().querySelector<HTMLAnchorElement>("header .foundation-link")!;
 
-  it("sin cuenta pasa primero por entrar o crear la fundación, y de ahí sigue a la campaña", () => {
+  it("sin cuenta, Ingresar abre el login y Recibir donaciones pasa por entrar o crear la fundación", () => {
     localStorage.clear();
+    expect(login().textContent).toBe("Ingresar");
+    expect(login().getAttribute("href")).toBe("#/ingresar");
     expect(cta().textContent).toContain("Recibir donaciones");
     expect(cta().getAttribute("href")).toBe("#/ingresar/cobrar");
   });
 
-  it("con la fundación ya dentro va directo a crear la campaña", () => {
+  it("con una sesión guardada en el navegador sigue mostrando Ingresar y Recibir donaciones sigue pidiendo el login", () => {
     localStorage.clear();
     localStorage.setItem("mxt.demo.cobrar", "S");
-    expect(cta().getAttribute("href")).toBe("#/cobrar");
-    localStorage.clear();
-  });
-});
-
-describe("botón de la fundación en la cabecera", () => {
-  it("sin cuenta guardada invita a ingresar", () => {
-    localStorage.clear();
-    const link = inicio().querySelector<HTMLAnchorElement>("header .foundation-link")!;
-    expect(link.textContent).toBe("Ingresar");
-    expect(link.getAttribute("href")).toBe("#/ingresar");
-  });
-
-  it("con la cuenta de una fundación lleva a Mi fundación", () => {
-    localStorage.clear();
-    localStorage.setItem("mxt.demo.cobrar", "S");
-    const link = inicio().querySelector<HTMLAnchorElement>("header .foundation-link")!;
-    expect(link.textContent).toBe("Mi fundación");
-    expect(link.getAttribute("href")).toBe("#/fundacion");
+    expect(login().textContent).toBe("Ingresar");
+    expect(login().getAttribute("href")).toBe("#/ingresar");
+    expect(cta().getAttribute("href")).toBe("#/ingresar/cobrar");
     localStorage.clear();
   });
 });
