@@ -97,6 +97,15 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
   const retry = h("button", { type: "button" }, "Reintentar");
   retry.addEventListener("click", () => account.retry());
   // La cuenta se prepara sola: aquí solo se muestra cómo va y se habilita el botón cuando está lista.
+  /** Con la cuenta lista se empieza a crear la tesorería sin esperar el clic: así ya está cuando se pide el enlace. */
+  const warmUpTreasury = (publicKey: string) => {
+    const wallet = restoreDemo("cobrar");
+    const secret = demoSecret("cobrar");
+    if (!wallet || !secret || wallet.publicKey !== publicKey) return;
+    ensureTreasury(wallet, secret).catch(() => {
+      // sin aviso: si falla, el botón lo vuelve a intentar y muestra el error
+    });
+  };
   const showAccount = (s: AccountStatus) => {
     accountLine.className = `account-status ${s.kind === "creating" ? "" : s.kind}`.trim();
     const text = s.kind === "creating" ? STEP_LABELS[s.step] : s.kind === "ready" ? "Tu cuenta de prueba está lista" : s.message;
@@ -104,6 +113,7 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
     if (s.kind === "ready" && !name.value) name.value = localFoundation(s.publicKey).name;
     accountLine.replaceChildren(h("span", { class: "account-dot", "aria-hidden": "true" }), text, ...(s.kind === "failed" ? [retry] : []));
     go.disabled = s.kind !== "ready";
+    if (s.kind === "ready") warmUpTreasury(s.publicKey);
   };
   /** La tesorería propia de la fundación: se crea la primera vez y después se reutiliza. */
   const prepareTreasury = async (publicKey: string): Promise<string | undefined> => {

@@ -195,7 +195,8 @@ describe("Recibir donaciones: tu campaña", () => {
   });
 
   it("si no se puede crear la tesorería lo dice, no avanza y deja volver a intentar", async () => {
-    treasury.ensure.mockRejectedValueOnce(new Error("No pudimos crear la tesorería de tu fundación. Tu campaña no se perdió: inténtalo de nuevo."));
+    const failure = new Error("No pudimos crear la tesorería de tu fundación. Tu campaña no se perdió: inténtalo de nuevo.");
+    treasury.ensure.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure); // la precarga y el clic
     const el = cobrar();
     set({ kind: "ready", publicKey: FOUNDATION });
     button(el, "Sin límite").click();
@@ -205,6 +206,28 @@ describe("Recibir donaciones: tu campaña", () => {
     expect(location.hash).toBe("");
     expect(localFoundation(FOUNDATION).campaigns).toHaveLength(0);
     expect(button(el, "Crear enlace").disabled).toBe(false);
+    button(el, "Crear enlace").click();
+    await flush();
+    expect(createdCharge().treasury).toBe(OWN_TREASURY);
+  });
+
+  it("en cuanto la cuenta está lista empieza a crear la tesorería, sin esperar el clic", async () => {
+    const el = cobrar();
+    expect(treasury.ensure).not.toHaveBeenCalled();
+    set({ kind: "ready", publicKey: FOUNDATION });
+    await flush();
+    expect(treasury.ensure).toHaveBeenCalledWith(expect.objectContaining({ publicKey: FOUNDATION }), "SDEMOSECRET");
+    expect(el.textContent).not.toContain("Creando la tesorería");
+    expect(button(el, "Crear enlace").disabled).toBe(false);
+  });
+
+  it("si la precarga falla no muestra error: el clic lo vuelve a intentar", async () => {
+    treasury.ensure.mockRejectedValueOnce(new Error("falló en segundo plano"));
+    const el = cobrar();
+    set({ kind: "ready", publicKey: FOUNDATION });
+    await flush();
+    expect(el.querySelector(".account-status.failed")).toBeNull();
+    button(el, "Sin límite").click();
     button(el, "Crear enlace").click();
     await flush();
     expect(createdCharge().treasury).toBe(OWN_TREASURY);
