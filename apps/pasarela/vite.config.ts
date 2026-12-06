@@ -1,18 +1,7 @@
-import { networkInterfaces } from "node:os";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 const PORT = 5173;
-
-/** Primera IPv4 de la red local (Wi-Fi o hotspot), para que el QR abra en el celular. */
-function lanHost(): string {
-  for (const nets of Object.values(networkInterfaces())) {
-    for (const net of nets ?? []) {
-      if (net.family === "IPv4" && !net.internal) return net.address;
-    }
-  }
-  return "";
-}
 
 /**
  * Política de seguridad de contenido (CSP). Solo scripts propios (nada de `eval` ni scripts en
@@ -40,7 +29,7 @@ const contentSecurityPolicy = (): Plugin => ({
 });
 
 // Rutas relativas: el build funciona en cualquier subcarpeta (GitHub Pages, Vercel, IPFS).
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   base: "./",
   plugins: [contentSecurityPolicy()],
   server: { port: PORT, host: true, open: true },
@@ -52,7 +41,6 @@ export default defineConfig(({ command }) => ({
     // el comprobante (ver main.ts). Si otro archivo pasa de 600 kB, Vite vuelve a avisar.
     chunkSizeWarningLimit: 600,
   },
-  define: { __LAN_HOST__: JSON.stringify(command === "serve" ? lanHost() : "") },
   test: {
     environment: "node",
     // Las pruebas de punta a punta (e2e/) las corre Playwright con `npm run test:e2e`.
@@ -67,4 +55,4 @@ export default defineConfig(({ command }) => ({
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
   },
-}));
+});
