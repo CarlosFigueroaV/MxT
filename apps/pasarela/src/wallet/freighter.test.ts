@@ -52,6 +52,14 @@ describe("Freighter", () => {
     await result;
   });
 
+  it("si la persona tarda en aprobar el permiso, no dice que Freighter no está instalada", async () => {
+    vi.useFakeTimers();
+    api.requestAccess.mockReturnValue(new Promise(() => undefined));
+    const result = expect(connectFreighter()).rejects.toThrow("Tu billetera no respondió");
+    await vi.advanceTimersByTimeAsync(90_000);
+    await result;
+  });
+
   it("si la persona no da permiso o no firma, lo dice sin tecnicismos", async () => {
     api.requestAccess.mockResolvedValue({ error: "User declined" });
     await expect(connectFreighter()).rejects.toThrow("No se dio permiso");

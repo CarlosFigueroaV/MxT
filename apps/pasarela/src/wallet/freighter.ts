@@ -5,6 +5,9 @@ import type { Wallet } from "./types";
 const NOT_INSTALLED = "No encontramos Freighter. Instálala o usa la cuenta de prueba, que no necesita nada.";
 const WRONG_NETWORK = "Tu billetera está en la red real. Cámbiala a la red de pruebas (Testnet) y vuelve a intentarlo.";
 const REJECTED = "No se dio permiso a la billetera. Puedes intentarlo otra vez o usar la cuenta de prueba.";
+const NO_ANSWER = "Tu billetera no respondió. Abre Freighter, revisa si te pide aprobar y vuelve a intentarlo.";
+/** Se distingue "no contestó a tiempo" de "no está": Freighter sí está, pero la persona no aprobó. */
+const TIMED_OUT = Symbol("sin respuesta");
 
 /** Sin la extensión instalada Freighter nunca contesta: se espera poco para avisar. */
 const PRESENCE_MS = 3_000;
@@ -12,9 +15,9 @@ const PRESENCE_MS = 3_000;
 const APPROVAL_MS = 90_000;
 
 /** Espera `promise`, pero entrega `fallback` si pasa `ms` sin respuesta. */
-async function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+async function within<T, F>(promise: Promise<T>, ms: number, fallback: F): Promise<T | F> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<T>((resolve) => (timer = setTimeout(() => resolve(fallback), ms)));
+  const late = new Promise<F>((resolve) => (timer = setTimeout(() => resolve(fallback), ms)));
   try {
     return await Promise.race([promise, late]);
   } finally {
@@ -26,7 +29,8 @@ async function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<
 export async function connectFreighter(): Promise<Wallet> {
   const present = await within(isConnected().catch(() => null), PRESENCE_MS, null);
   if (!present?.isConnected) throw new Error(NOT_INSTALLED);
-  const access = await within(requestAccess().catch(() => null), APPROVAL_MS, null);
+  const access = await within(requestAccess().catch(() => null), APPROVAL_MS, TIMED_OUT);
+  if (access === TIMED_OUT) throw new Error(NO_ANSWER);
   if (!access) throw new Error(NOT_INSTALLED);
   if (access.error || !access.address) throw new Error(REJECTED);
 
