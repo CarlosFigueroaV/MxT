@@ -15,10 +15,16 @@ export const POLLAR = {
   maxCop: 20_000,
 } as const;
 
-const DOWN = "El sandbox de Pollar no está disponible. Inténtalo en un minuto.";
+const DOWN = (paso: string) => `El sandbox de Pollar no está disponible (${paso}). Inténtalo en un minuto.`;
 const OUT_OF_RANGE = `En el sandbox, la donación debe ser entre 4.000 y 20.000 COP.`;
 const NO_PAYMENT = "El pago no llegó a tiempo. Vuelve a abrir la pasarela e inténtalo de nuevo.";
 const TRUST_FAILED = "No pudimos preparar tu cuenta para recibir COP. Vuelve a intentarlo.";
+
+/** Deja el error real en la consola del navegador para poder diagnosticar en el celular sin romper el mensaje amigable. */
+function logPollar(step: string, error: unknown): void {
+  // eslint-disable-next-line no-console -- diagnóstico para el equipo
+  console.error(`[pollar:${step}]`, error);
+}
 
 /**
  * Asegura que la cuenta acepte el COP de Pollar antes del depósito. Sin esta "trustline" (autorización
@@ -30,7 +36,8 @@ export async function ensureCopTrustline(wallet: Wallet): Promise<void> {
   let account;
   try {
     account = await server.loadAccount(wallet.publicKey);
-  } catch {
+  } catch (e) {
+    logPollar("trustline/load", e);
     throw new Error(TRUST_FAILED);
   }
   const already = account.balances.some((b) => "asset_code" in b && b.asset_code === "COP" && b.asset_issuer === POLLAR.copIssuer);
@@ -43,35 +50,42 @@ export async function ensureCopTrustline(wallet: Wallet): Promise<void> {
   const signed = await wallet.sign(tx.toXDR());
   try {
     await server.submitTransaction(new Transaction(signed, NETWORK.passphrase));
-  } catch {
+  } catch (e) {
+    logPollar("trustline/submit", e);
     throw new Error(TRUST_FAILED);
   }
 }
 
 /** Llama al ancla; un corte de red se explica en español en vez de mostrar "Failed to fetch". */
-async function anchorFetch(url: string, init?: RequestInit): Promise<Response> {
+async function anchorFetch(step: string, url: string, init?: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, init);
-  } catch {
-    throw new Error(DOWN);
+    const res = await fetch(url, init);
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      logPollar(step, { status: res.status, url, body: body.slice(0, 400) });
+      throw new Error(DOWN(step));
+    }
+    return res;
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("El sandbox")) throw e;
+    logPollar(step, e);
+    throw new Error(DOWN(step));
   }
 }
 
 /** Pide el reto SEP-10, lo firma la cuenta y devuelve el JWT. */
 async function authenticate(wallet: Wallet): Promise<string> {
-  const reto = await anchorFetch(`${POLLAR.anchor}/auth?account=${wallet.publicKey}`);
-  if (!reto.ok) throw new Error(DOWN);
+  const reto = await anchorFetch("auth/challenge", `${POLLAR.anchor}/auth?account=${wallet.publicKey}`);
   const { transaction, network_passphrase } = (await reto.json()) as { transaction: string; network_passphrase: string };
   const tx = new Transaction(transaction, network_passphrase);
   const signedXdr = await wallet.sign(tx.toXDR());
-  const token = await anchorFetch(`${POLLAR.anchor}/auth`, {
+  const token = await anchorFetch("auth/token", `${POLLAR.anchor}/auth`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ transaction: signedXdr }),
   });
-  if (!token.ok) throw new Error(DOWN);
   const body = (await token.json()) as { token?: string };
-  if (!body.token) throw new Error(DOWN);
+  if (!body.token) throw new Error(DOWN("auth/token"));
   return body.token;
 }
 
@@ -88,14 +102,13 @@ export async function startDeposit(wallet: Wallet, amountCop: string): Promise<D
   if (!Number.isFinite(amount) || amount < POLLAR.minCop || amount > POLLAR.maxCop) throw new Error(OUT_OF_RANGE);
   await ensureCopTrustline(wallet);
   const jwt = await authenticate(wallet);
-  const res = await anchorFetch(`${POLLAR.anchor}/transfer24/transactions/deposit/interactive`, {
+  const res = await anchorFetch("deposit", `${POLLAR.anchor}/transfer24/transactions/deposit/interactive`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${jwt}` },
     body: JSON.stringify({ asset_code: "COP", account: wallet.publicKey, amount: amountCop }),
   });
-  if (!res.ok) throw new Error(DOWN);
   const body = (await res.json()) as { url?: string; id?: string };
-  if (!body.url || !body.id) throw new Error(DOWN);
+  if (!body.url || !body.id) throw new Error(DOWN("deposit"));
   return { url: body.url, id: body.id };
 }
 
