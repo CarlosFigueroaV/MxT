@@ -22,6 +22,9 @@ const m = vi.hoisted(() => ({
   isOfficialTreasury: vi.fn(),
   pay: vi.fn(),
   convertToUsdc: vi.fn(),
+  convertCopToUsdc: vi.fn(),
+  startDeposit: vi.fn(),
+  waitForCop: vi.fn(),
   createDemo: vi.fn(),
   restoreDemo: vi.fn(),
   forgetDemo: vi.fn(),
@@ -40,6 +43,8 @@ vi.mock("../lib/truway", () => ({
   isOfficialTreasury: m.isOfficialTreasury,
 }));
 vi.mock("../lib/payments", () => ({ pay: m.pay, convertToUsdc: m.convertToUsdc }));
+vi.mock("../lib/cop-to-usdc", () => ({ convertCopToUsdc: m.convertCopToUsdc }));
+vi.mock("../lib/pollar", async (orig) => ({ ...(await orig<typeof import("../lib/pollar")>()), startDeposit: m.startDeposit, waitForCop: m.waitForCop }));
 vi.mock("../wallet/demo", () => ({ createDemo: m.createDemo, restoreDemo: m.restoreDemo, forgetDemo: m.forgetDemo }));
 vi.mock("../ui/celebrate", () => ({ celebrate: m.celebrate }));
 
@@ -48,9 +53,18 @@ const q = (send: "USDC" | "XLM", destAmount: string): Quote => ({ send, sendAmou
 const campaign: Charge = { v: 1, to: FOUNDATION, asset: "USDC", amount: "12.5", memo: "MxT-AB23CD", merchant: "Fundación Luz", title: "Útiles 2027", treasury: TREASURY, campaign: "MxT-AB23CD", goal: "200000" };
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const donateButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>(".btn-dark")!;
-/** Dona como una persona: pulsa Donar, paga con la tarjeta de prueba y espera a que la donación termine. */
+/** Dona a una campaña Truway: pulsa Donar, abre la pasarela Pollar y espera a que la donación termine. */
 async function donate(el: HTMLElement): Promise<void> {
   donateButton(el).click();
+  for (let i = 0; i < 4; i++) await flush();
+  button(el, "Abrir pasarela").click();
+  for (let i = 0; i < 6; i++) await flush();
+}
+
+/** Donación directa (sin tesorería): sigue usando la tarjeta de prueba. */
+async function donateDirect(el: HTMLElement): Promise<void> {
+  donateButton(el).click();
+  await flush();
   button(el, "Usar la tarjeta de prueba").click();
   button(el, "Pagar").click();
   for (let i = 0; i < 3; i++) await flush();
@@ -85,6 +99,9 @@ beforeEach(() => {
   m.fundDonation.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4100, total: 375_000_000n });
   m.pay.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4600 });
   m.convertToUsdc.mockReset().mockResolvedValue({ hash: "c", ledger: 8, elapsedMs: 1 });
+  m.convertCopToUsdc.mockReset().mockResolvedValue({ hash: "p", cop: "50000", usdc: "12.5" });
+  m.startDeposit.mockReset().mockResolvedValue({ url: "https://sandbox-anchor.pollar.xyz/interactive/t?t=x", id: "t" });
+  m.waitForCop.mockReset().mockResolvedValue("50000");
   m.createDemo.mockReset().mockResolvedValue(wallet);
   m.restoreDemo.mockReset().mockReturnValue(null);
   m.forgetDemo.mockReset();
@@ -140,32 +157,33 @@ describe("Donar a una campaña de Truway", () => {
     await flush();
     await flush();
     expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
-    expect(m.convertToUsdc).not.toHaveBeenCalled();
+    expect(m.startDeposit).toHaveBeenCalledOnce();
+    // El sandbox de Pollar sólo acepta hasta 20.000 COP por depósito; el monto se limita a eso.
+    expect(m.convertCopToUsdc).toHaveBeenCalledWith(wallet, "20000");
     expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "12.5");
     expect(m.celebrate).toHaveBeenCalledOnce();
     expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $50.000!");
-    // El botón Donar ya no existe: el foco pasa al agradecimiento para que el lector lo anuncie.
     expect(document.activeElement).toBe(el.querySelector("h1"));
-    expect(el.textContent).toContain("Confirmado por la red en 4,1 s");
+    expect(el.textContent).toContain("20.000 COP");
     expect(el.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
   });
 
-  it("al pulsar Donar pide primero el pago con tarjeta y todavía no registra nada", async () => {
+  it("al pulsar Donar abre la pasarela de Pollar y todavía no registra nada", async () => {
     const el = await open();
     donateButton(el).click();
-    await flush();
-    expect(el.textContent).toContain("Número de tarjeta");
-    expect(el.textContent).toContain("Pagar $50.000");
-    expect(m.createDemo).not.toHaveBeenCalled();
+    for (let i = 0; i < 4; i++) await flush();
+    expect(el.textContent).toContain("Pollar");
+    expect(el.textContent).toContain("20.000 COP");
     expect(m.fundDonation).not.toHaveBeenCalled();
   });
 
-  it("desde la tarjeta se puede volver y el monto sigue ahí", async () => {
+  it("desde la pasarela se puede volver y el monto sigue ahí", async () => {
     const el = await open();
     donateButton(el).click();
+    for (let i = 0; i < 4; i++) await flush();
     button(el, "← Cambiar monto").click();
-    expect(el.textContent).not.toContain("Número de tarjeta");
+    expect(el.textContent).not.toContain("Pollar · sandbox");
     expect(donateButton(el).textContent).toContain("Donar $50.000");
     expect(donateButton(el).disabled).toBe(false);
     expect(m.fundDonation).not.toHaveBeenCalled();
@@ -209,17 +227,17 @@ describe("Donar a una campaña de Truway", () => {
     expect(savedDonations()).toEqual([]);
   });
 
-  it("dona en lumens: primero los convierte a dólares digitales y luego registra", async () => {
+  it("en una campaña con tesorería el activo elegido no cambia el flujo: siempre pasa por Pollar", async () => {
     m.restoreDemo.mockReturnValue(wallet);
     const el = await open();
     button(el, "Lumens").click();
     await donate(el);
     await flush();
     await flush();
-    expect(m.createDemo).not.toHaveBeenCalled();
-    expect(m.convertToUsdc).toHaveBeenCalledWith(q("XLM", "12.5"), wallet, "12.5", "MxT-AB23CD");
+    expect(m.convertToUsdc).not.toHaveBeenCalled();
+    expect(m.convertCopToUsdc).toHaveBeenCalledOnce();
     expect(m.fundDonation).toHaveBeenCalledOnce();
-    expect(m.convertToUsdc.mock.invocationCallOrder[0]).toBeLessThan(m.fundDonation.mock.invocationCallOrder[0]);
+    expect(m.convertCopToUsdc.mock.invocationCallOrder[0]).toBeLessThan(m.fundDonation.mock.invocationCallOrder[0]);
   });
 
   it("si el registro falla lo explica y deja volver a intentar", async () => {
@@ -310,7 +328,7 @@ describe("Donar sin Truway (pago directo)", () => {
     expect(el.querySelector(".goal")).toBeNull();
     expect(el.querySelector<HTMLInputElement>("input.amount-input")!.value).toBe("$50.000");
     expect(el.textContent).not.toContain("sugerido");
-    await donate(el);
+    await donateDirect(el);
     await flush();
     await flush();
     expect(m.pay).toHaveBeenCalledWith({ ...direct, amount: "12.5" }, q("USDC", "12.5"), wallet);
@@ -321,7 +339,7 @@ describe("Donar sin Truway (pago directo)", () => {
   it("un error técnico del pago no se muestra tal cual", async () => {
     m.pay.mockRejectedValue(new TypeError("Cannot read properties of undefined (reading 'digest')"));
     const el = await open(direct);
-    await donate(el);
+    await donateDirect(el);
     await flush();
     await flush();
     expect(el.textContent).not.toContain("digest");

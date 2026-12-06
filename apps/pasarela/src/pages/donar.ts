@@ -4,6 +4,8 @@ import { userMessage } from "../lib/errors";
 import { saveDonation } from "../lib/my-donations";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import { convertToUsdc, pay } from "../lib/payments";
+import { convertCopToUsdc } from "../lib/cop-to-usdc";
+import { POLLAR, startDeposit, waitForCop } from "../lib/pollar";
 import { quote, type Quote } from "../lib/quotes";
 import { goalProgress } from "../lib/goal";
 import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
@@ -13,6 +15,7 @@ import { backLink } from "../ui/back-link";
 import { goalBar } from "../ui/goal-bar";
 import { assetPicker } from "../ui/asset-picker";
 import { cardForm } from "../ui/card-form";
+import { pollarStep } from "../ui/pollar-step";
 import { celebrate } from "../ui/celebrate";
 import { h, mount } from "../ui/dom";
 import { moneyRoute } from "../ui/money-route";
@@ -156,10 +159,36 @@ export function donar(encoded: string): HTMLElement {
     return demo;
   }
 
-  /** Primero se "paga" con la tarjeta de prueba; al terminar, sigue la donación de siempre. */
+  /**
+   * Primero se "paga" la pasarela: si la campaña tiene tesorería Truway, se usa el sandbox real de
+   * Pollar (recibe COP en la cuenta, se convertirá a USDC antes de registrar la donación). Para
+   * campañas sueltas sin tesorería se mantiene el formulario de tarjeta de prueba de antes.
+   */
   btn.addEventListener("click", () => {
     if (!destAmount || !current) return;
     const screen = [...root.childNodes];
+    if (charge.treasury) {
+      const amountCop = pesosFromUsdc(destAmount, rate);
+      let payer: Wallet | null = null;
+      const step = pollarStep({
+        amountCop,
+        merchant: charge.merchant,
+        startDeposit,
+        waitForCop,
+        onBack: () => root.replaceChildren(...screen),
+        onPaid: () => {
+          if (!payer) return;
+          root.replaceChildren(...screen);
+          void startDonationWithCop(payer, amountCop);
+        },
+      });
+      root.replaceChildren(step);
+      void readyPayer(() => undefined).then((from) => {
+        payer = from;
+        step.setWallet(from);
+      }).catch((e) => showFailure(e));
+      return;
+    }
     const card = cardForm({
       amount: label,
       merchant: charge.merchant,
@@ -172,6 +201,56 @@ export function donar(encoded: string): HTMLElement {
     root.replaceChildren(card);
     card.querySelector("input")?.focus();
   });
+
+  /** Convierte un monto en USDC a su equivalente en COP, dentro del rango que acepta Pollar. */
+  function pesosFromUsdc(usdc: string, copPerUsd: string): string {
+    const raw = Math.round(Number(usdc) * Number(copPerUsd));
+    const clamped = Math.max(POLLAR.minCop, Math.min(POLLAR.maxCop, raw));
+    return String(clamped);
+  }
+
+  /** Flujo real tras pagar en Pollar: convertir COP a USDC y registrar la donación en Truway. */
+  async function startDonationWithCop(from: Wallet, amountCop: string): Promise<void> {
+    if (!destAmount) return;
+    btn.disabled = true;
+    const donation: Charge = { ...charge, amount: destAmount };
+    const steps = ["Convirtiendo tus pesos digitales a dólares digitales", "Registrando tu donación en Truway", "Confirmado"];
+    const show = (step: string) => renderSteps(status, steps, steps.indexOf(step));
+    try {
+      show("Convirtiendo tus pesos digitales a dólares digitales");
+      const converted = await convertCopToUsdc(from, amountCop);
+      donation.amount = converted.usdc;
+      show("Registrando tu donación en Truway");
+      const reg = await fundDonation(from, donation.treasury!, donation.campaign ?? donation.memo, donation.amount);
+      renderSteps(status, steps, steps.length);
+      picker.stop();
+      celebrate();
+      saveDonation({
+        hash: reg.hash,
+        label,
+        foundation: charge.merchant,
+        cause: charge.title,
+        at: new Date().toISOString(),
+        panel: panelHref(donation, donation.treasury!),
+      });
+      const after = goalBar();
+      after.update(goalProgress(reg.total - toStroops(donation.amount), rate, charge.goal));
+      window.setTimeout(() => after.update(goalProgress(reg.total, rate, charge.goal)), 300);
+      showSuccess(
+        root,
+        successMark(),
+        h("h1", {}, `¡Gracias por donar ${label}!`),
+        h("p", {}, `Pagaste ${String(Math.round(Number(amountCop))).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} COP en la pasarela Pollar. Tu donación quedó registrada en Truway por ${formatStroops(toStroops(donation.amount))} dólares digitales.`),
+        h("div", { class: "card", style: "text-align:left" }, after.el),
+        h("div", { class: "success-actions" },
+          action("btn-dark", `#/recibo/${reg.hash}`, "Ver mi comprobante"),
+          action("btn-ghost", panelHref(donation, donation.treasury!), "Ver todas las donaciones de la campaña"),
+          action("btn-soft", NETWORK.explorerTx(reg.hash), "Ver el registro público en Stellar", true)),
+      );
+    } catch (e) {
+      showFailure(e);
+    }
+  }
 
   async function startDonation(): Promise<void> {
     if (!destAmount || !current) return;
