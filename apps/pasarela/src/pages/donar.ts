@@ -15,17 +15,13 @@ import { assetPicker } from "../ui/asset-picker";
 import { celebrate } from "../ui/celebrate";
 import { h, mount } from "../ui/dom";
 import { moneyRoute } from "../ui/money-route";
-import { payerChoice, type PayerKind } from "../ui/payer-choice";
 import { renderSteps } from "../ui/progress";
 import { successMark } from "../ui/success-mark";
 import { createDemo, forgetDemo, restoreDemo } from "../wallet/demo";
-import { connectFreighter } from "../wallet/freighter";
-import { prepareWallet } from "../wallet/prepare-wallet";
 import type { Wallet } from "../wallet/types";
 
 const back = backLink;
 const CREATING = "Creando tu cuenta de prueba (gratis)";
-const PREPARING = "Preparando tu billetera";
 const seconds = (ms: number) => (ms / 1000).toFixed(1).replace(".", ",");
 const arrow = (symbol: string) => h("span", { "aria-hidden": "true" }, symbol);
 /** Enlace con forma de botón; los externos se abren en otra pestaña y llevan ↗. */
@@ -64,8 +60,8 @@ async function checkReceiver(charge: Charge): Promise<string | null> {
 
 /**
  * Donar: tarjeta de la fundación, monto en pesos, con qué donar (con cotización en vivo), ruta
- * animada del dinero, cómo pagar (cuenta de prueba en un clic o tu billetera Freighter) y pasos
- * hasta "¡Gracias!".
+ * animada del dinero y pasos hasta "¡Gracias!". Quien dona no elige cómo pagar ni necesita billetera:
+ * la cuenta de prueba se crea sola con un clic.
  */
 export function donar(encoded: string): HTMLElement {
   const root = h("main", { class: "checkout" });
@@ -83,27 +79,16 @@ export function donar(encoded: string): HTMLElement {
   let label = `${formatStroops(toStroops(charge.amount))} ${ASSETS[charge.asset].code}`;
   let current: Quote | null = null;
   let blocked = false;
-  // Quien dona paga con la cuenta de prueba (se crea sola al donar) o con su billetera Freighter.
+  // Quien dona paga con la cuenta de prueba, que se crea sola al donar.
   let demo: Wallet | null = restoreDemo("pagar");
-  let freighterWallet: Wallet | null = null;
-  let method: PayerKind = "demo";
 
-  /**
-   * Muestra por qué falló. Si la cuenta de prueba guardada ya gastó su saldo, ofrece empezar con una
-   * nueva (con Freighter no: esa billetera es de la persona).
-   */
+  /** Muestra por qué falló. Si la cuenta de prueba guardada ya gastó su saldo, ofrece empezar con una nueva. */
   function showFailure(e: unknown): void {
     const message = h("p", { style: "color:var(--coral)" }, userMessage(e));
-    if (method !== "demo") {
-      status.replaceChildren(message);
-      refreshButton();
-      return;
-    }
     const fresh = h("button", { class: "btn btn-ghost", type: "button" }, "Probar con una cuenta de prueba nueva");
     fresh.addEventListener("click", () => {
       forgetDemo("pagar");
       demo = null;
-      choice.refresh();
       status.replaceChildren(h("p", { class: "muted" }, "Listo: tu próxima donación usa una cuenta de prueba nueva, con saldo."));
     });
     status.replaceChildren(message, fresh);
@@ -158,31 +143,14 @@ export function donar(encoded: string): HTMLElement {
     void isOfficialTreasury(charge.treasury).then((ok) => ok || block(NOT_OFFICIAL_TREASURY), () => undefined);
   }
 
-  const choice = payerChoice({
-    connect: connectFreighter,
-    demoKey: () => demo?.publicKey ?? null,
-    onChange(kind, connected) {
-      method = kind;
-      freighterWallet = connected ?? freighterWallet;
-      status.replaceChildren();
-    },
-    onError: (message) => status.replaceChildren(h("p", { style: "color:var(--coral)" }, message)),
-  });
+  /** Pasos previos al pago: crear la cuenta de prueba si todavía no hay una. */
+  const payerSteps = (): string[] => (demo ? [] : [CREATING]);
 
-  /** Pasos previos al pago: crear la cuenta de prueba, o dejar lista la billetera de la persona. */
-  const payerSteps = (): string[] => (method === "freighter" ? [PREPARING] : demo ? [] : [CREATING]);
-
-  /** Deja lista la cuenta que paga y la devuelve: la crea (prueba) o la prepara (billetera). */
-  async function readyPayer(show: (step: string) => void, chosen: Quote): Promise<Wallet> {
-    if (method === "freighter" && freighterWallet) {
-      show(PREPARING);
-      await prepareWallet(freighterWallet, chosen.send, chosen.sendAmount);
-      return freighterWallet;
-    }
+  /** Deja lista la cuenta que paga y la devuelve: la crea si hace falta. */
+  async function readyPayer(show: (step: string) => void): Promise<Wallet> {
     if (!demo) {
       show(CREATING);
       demo = await createDemo("pagar", () => undefined);
-      choice.refresh();
     }
     return demo;
   }
@@ -196,7 +164,7 @@ export function donar(encoded: string): HTMLElement {
     const steps = [...payerSteps(), "Preparando tu donación", "Enviando a la red Stellar", "Confirmado"];
     const show = (step: string) => renderSteps(status, steps, steps.indexOf(step));
     try {
-      const from = await readyPayer(show, chosen);
+      const from = await readyPayer(show);
       show("Preparando tu donación");
       const fresh = (await quote(chosen.send, donation.asset, donation.amount)) ?? chosen;
       show("Enviando a la red Stellar");
@@ -232,7 +200,7 @@ export function donar(encoded: string): HTMLElement {
     ];
     const show = (step: string) => renderSteps(status, steps, steps.indexOf(step));
     try {
-      const from = await readyPayer(show, chosen);
+      const from = await readyPayer(show);
       if (converts) {
         show("Convirtiendo tus lumens a dólares digitales");
         const fresh = (await quote(chosen.send, "USDC", donation.amount)) ?? chosen;
@@ -283,7 +251,6 @@ export function donar(encoded: string): HTMLElement {
     charge.treasury ? h("a", { class: "btn btn-soft", href: panelHref(charge, charge.treasury) }, "Ver cómo van las donaciones") : null,
     amountEl,
     picker.el,
-    choice.el,
     route.el,
     btn,
     status,
