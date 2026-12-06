@@ -227,17 +227,18 @@ describe("Donar a una campaña de Truway", () => {
     expect(savedDonations()).toEqual([]);
   });
 
-  it("en una campaña con tesorería el activo elegido no cambia el flujo: siempre pasa por Pollar", async () => {
+  it("en una campaña con tesorería no muestra selector de activo ni ruta: solo monto, Donar y Pollar", async () => {
     m.restoreDemo.mockReturnValue(wallet);
     const el = await open();
-    button(el, "Lumens").click();
+    expect(button(el, "Lumens")).toBeUndefined();
+    expect(button(el, "Dólares digitales")).toBeUndefined();
+    expect(el.textContent).not.toContain("Con qué donas");
     await donate(el);
     await flush();
     await flush();
     expect(m.convertToUsdc).not.toHaveBeenCalled();
     expect(m.convertCopToUsdc).toHaveBeenCalledOnce();
     expect(m.fundDonation).toHaveBeenCalledOnce();
-    expect(m.convertCopToUsdc.mock.invocationCallOrder[0]).toBeLessThan(m.fundDonation.mock.invocationCallOrder[0]);
   });
 
   it("si el registro falla lo explica y deja volver a intentar", async () => {

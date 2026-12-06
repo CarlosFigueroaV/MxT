@@ -100,7 +100,9 @@ export function donar(encoded: string): HTMLElement {
   }
 
   function refreshButton(): void {
-    btn.disabled = blocked || !destAmount || !current;
+    // En tesorería el pago siempre entra por Pollar, así que no esperamos un `Quote` del selector de activo.
+    const needsQuote = !charge.treasury;
+    btn.disabled = blocked || !destAmount || (needsQuote && !current);
     btn.replaceChildren(destAmount ? `Donar ${label}` : "Elige un monto", h("span", { "aria-hidden": "true" }, "→"));
   }
 
@@ -165,7 +167,8 @@ export function donar(encoded: string): HTMLElement {
    * campañas sueltas sin tesorería se mantiene el formulario de tarjeta de prueba de antes.
    */
   btn.addEventListener("click", () => {
-    if (!destAmount || !current) return;
+    if (!destAmount) return;
+    if (!charge.treasury && !current) return;
     const screen = [...root.childNodes];
     if (charge.treasury) {
       const amountCop = pesosFromUsdc(destAmount, rate);
@@ -347,8 +350,8 @@ export function donar(encoded: string): HTMLElement {
     progress ? h("div", { class: "card" }, progress.el) : null,
     charge.treasury ? h("a", { class: "btn btn-soft", href: panelHref(charge, charge.treasury) }, "Ver cómo van las donaciones") : null,
     amountEl,
-    picker.el,
-    route.el,
+    charge.treasury ? null : picker.el,
+    charge.treasury ? null : route.el,
     btn,
     status,
   );
