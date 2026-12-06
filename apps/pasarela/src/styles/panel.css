@@ -3,6 +3,7 @@
 .campaign-live h2 { margin: 8px 0 0; font-size: 20px; }
 .total-card { display: grid; gap: 4px; }
 .total-card p { margin: 0; }
+.total-card .rate-line { font-size: 13px; }
 .count-pill { justify-self: start; margin-top: 6px; padding: 4px 12px; border-radius: var(--pill); background: var(--surface-2); font-weight: 700; font-size: 14px; }
 .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .feed-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
