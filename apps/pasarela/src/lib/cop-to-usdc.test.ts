@@ -7,6 +7,9 @@ const horizonMock = vi.hoisted(() => ({
   paths: [] as unknown[],
   submitted: [] as unknown[],
   shouldFailPaths: false,
+  /** Saldo de USDC antes de convertir; sube a `usdcAfter` tras `submitTransaction`, como en la red real. */
+  usdcBalance: "0",
+  usdcAfter: "0",
 }));
 
 vi.mock("./network", async (orig) => ({
@@ -14,7 +17,8 @@ vi.mock("./network", async (orig) => ({
   horizon: () => ({
     loadAccount: async (pk: string) => {
       const acc = horizonMock.accounts.get(pk) ?? { id: pk, sequence: "100" };
-      return { ...acc, accountId: () => pk, sequenceNumber: () => "100", incrementSequenceNumber: () => undefined };
+      const balances = [{ asset_code: "USDC", asset_issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", balance: horizonMock.submitted.length ? horizonMock.usdcAfter : horizonMock.usdcBalance }];
+      return { ...acc, balances, accountId: () => pk, sequenceNumber: () => "100", incrementSequenceNumber: () => undefined };
     },
     strictSendPaths: () => ({
       call: async () => {
@@ -41,6 +45,8 @@ beforeEach(() => {
   horizonMock.paths = [];
   horizonMock.submitted = [];
   horizonMock.shouldFailPaths = false;
+  horizonMock.usdcBalance = "0";
+  horizonMock.usdcAfter = "0";
   wallet.sign.mockClear();
 });
 
@@ -60,14 +66,23 @@ describe("convertir COP de Pollar a USDC", () => {
       { destination_amount: "23.9987025", path: [{ asset_type: "native" }] },
       { destination_amount: "20.0000000", path: [] },
     ];
+    horizonMock.usdcAfter = "23.9987025";
     const got = await convertCopToUsdc(wallet, "10000");
     expect(got.usdc).toBe("23.9987025");
     expect(wallet.sign).toHaveBeenCalledOnce();
     expect(horizonMock.submitted).toHaveLength(1);
   });
 
+  it("registra el monto real recibido, no el cotizado, cuando varían por el precio del momento", async () => {
+    horizonMock.paths = [{ destination_amount: "24.0000000", path: [] }];
+    horizonMock.usdcAfter = "23.5000000";
+    const got = await convertCopToUsdc(wallet, "10000");
+    expect(got.usdc).toBe("23.5000000");
+  });
+
   it("devuelve el hash del comprobante y el COP gastado", async () => {
     horizonMock.paths = [{ destination_amount: "24.0000000", path: [] }];
+    horizonMock.usdcAfter = "24.0000000";
     const got = await convertCopToUsdc(wallet, "10000");
     expect(got.hash).toBe("h-ok");
     expect(got.cop).toBe("10000");
