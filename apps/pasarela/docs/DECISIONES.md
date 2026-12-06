@@ -68,6 +68,16 @@ campaña. El enlace lleva esa tesorería en vez de la de demostración.
    Freighter o con llaves de acceso (passkeys), y la comisión del despliegue la paga la fundación
    o un patrocinio de Truway.
 
+**Hecho en la demostración (Santiago).** Al crear su primera campaña, la fundación despliega su
+tesorería (`lib/treasury.ts`) y se guarda en su cuenta de la red (`mxt:treasury`, `mxt:tre-at`).
+Las campañas anteriores siguen leyéndose de la tesorería de demostración. El segundo
+administrador **no es una persona**: se deriva de la llave de la fundación y es solo para probar
+el recorrido; no sirve para producción, porque quien tenga la llave de la fundación controla
+ambas firmas. Desde "Mi fundación" se puede **retirar** lo recaudado a la cuenta de la fundación
+(`lib/withdraw.ts`: presupuesto y pago, cada uno propuesto y aprobado, 4 transacciones). Lo
+recaudado que se muestra suma lo retirado, así la meta no baja. Lo que sigue **sin hacerse** es
+pasar esos dólares digitales a pesos (T44).
+
 ## T44. Pago en pesos con Abroad Finance: propuesta, falta que Truway decida
 
 **Situación.** Hoy el peso solo se usa para mostrar montos. No hay retiro a una cuenta en COP. La
