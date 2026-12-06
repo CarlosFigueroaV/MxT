@@ -37,9 +37,10 @@ npm run build      # typecheck + build de producción en dist/
 npm run deploy:pages   # publica en https://carlosfigueroav.github.io/MxT/ (rama gh-pages)
 ```
 
-En desarrollo, `npm run dev` abre el servidor a la red local y los QR usan la IP del PC, nunca
-`localhost`. Para que abran en el celular, los dos deben estar en la misma red y el firewall de
-Windows debe permitir el puerto 5173; si no, usa la versión publicada.
+Los enlaces y QR siempre abren desde cualquier celular, con datos o en otro Wi-Fi. Si la app corre
+en este computador (`localhost` o una IP de la red local), apuntan a la versión publicada
+(`lib/public-url.ts`). Por eso, si cambias algo que lee quien dona, publícalo con
+`npm run deploy:pages` antes de escanear. Para usar otra dirección, define `VITE_PUBLIC_URL`.
 
 En Windows, corre las pruebas desde una ruta con la unidad en mayúscula (`C:\...`). Si la terminal
 está en `c:\...`, Vitest carga los módulos dos veces y todas las pruebas fallan con
