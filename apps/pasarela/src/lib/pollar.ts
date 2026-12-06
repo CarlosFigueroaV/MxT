@@ -1,4 +1,4 @@
-import { Transaction } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { NETWORK, horizon } from "./network";
 import type { Wallet } from "../wallet/types";
 
@@ -18,6 +18,35 @@ export const POLLAR = {
 const DOWN = "El sandbox de Pollar no está disponible. Inténtalo en un minuto.";
 const OUT_OF_RANGE = `En el sandbox, la donación debe ser entre 4.000 y 20.000 COP.`;
 const NO_PAYMENT = "El pago no llegó a tiempo. Vuelve a abrir la pasarela e inténtalo de nuevo.";
+const TRUST_FAILED = "No pudimos preparar tu cuenta para recibir COP. Vuelve a intentarlo.";
+
+/**
+ * Asegura que la cuenta acepte el COP de Pollar antes del depósito. Sin esta "trustline" (autorización
+ * en Stellar para recibir un token determinado), el ancla no puede entregar el COP y el depósito queda
+ * en error. Si la trustline ya existe, no hace nada.
+ */
+export async function ensureCopTrustline(wallet: Wallet): Promise<void> {
+  const server = horizon();
+  let account;
+  try {
+    account = await server.loadAccount(wallet.publicKey);
+  } catch {
+    throw new Error(TRUST_FAILED);
+  }
+  const already = account.balances.some((b) => "asset_code" in b && b.asset_code === "COP" && b.asset_issuer === POLLAR.copIssuer);
+  if (already) return;
+  const cop = new Asset("COP", POLLAR.copIssuer);
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
+    .addOperation(Operation.changeTrust({ asset: cop }))
+    .setTimeout(120)
+    .build();
+  const signed = await wallet.sign(tx.toXDR());
+  try {
+    await server.submitTransaction(new Transaction(signed, NETWORK.passphrase));
+  } catch {
+    throw new Error(TRUST_FAILED);
+  }
+}
 
 /** Pide el reto SEP-10, lo firma la cuenta y devuelve el JWT. */
 async function authenticate(wallet: Wallet): Promise<string> {
@@ -48,6 +77,7 @@ export interface Deposit {
 export async function startDeposit(wallet: Wallet, amountCop: string): Promise<Deposit> {
   const amount = Number(amountCop);
   if (!Number.isFinite(amount) || amount < POLLAR.minCop || amount > POLLAR.maxCop) throw new Error(OUT_OF_RANGE);
+  await ensureCopTrustline(wallet);
   const jwt = await authenticate(wallet);
   const res = await fetch(`${POLLAR.anchor}/transfer24/transactions/deposit/interactive`, {
     method: "POST",

@@ -1,9 +1,24 @@
 // @vitest-environment happy-dom
 import { Account, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { POLLAR, startDeposit, waitForCop } from "./pollar";
 
 const wallet = { kind: "demo" as const, publicKey: Keypair.random().publicKey(), sign: vi.fn(async (xdr: string) => xdr) };
+
+/**
+ * Mockeamos `horizon()` para que `ensureCopTrustline` encuentre la línea ya puesta y salga sin tocar
+ * la red. Así los tests siguen enfocados en SEP-10 y el flujo del depósito, no en abrir trustlines.
+ */
+vi.mock("./network", async (orig) => ({
+  ...(await orig<typeof import("./network")>()),
+  horizon: () => ({
+    serverURL: "https://horizon-testnet.stellar.org/",
+    loadAccount: async () => ({
+      balances: [{ asset_type: "credit_alphanum4", asset_code: "COP", asset_issuer: "GANBN4BRF5IAQOXVAPJ2GW6ZGWMZF6NMJR3DL2SJWE4ZHTUWILWTAUPD", balance: "0" }],
+    }),
+  }),
+}));
+
+import { POLLAR, startDeposit, waitForCop } from "./pollar";
 
 const NET = "Test SDF Network ; September 2015";
 /** Un XDR válido para que `new Transaction(xdr, passphrase)` lo acepte en las pruebas. */
