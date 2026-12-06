@@ -81,7 +81,7 @@ describe("tasa COP por dólar", () => {
 
   it("sin red usa el respaldo y lo marca como estimado", async () => {
     vi.stubGlobal("fetch", sources(null, null));
-    expect(await copPerUsd()).toEqual({ copPerUsd: "3440", source: "valor de respaldo", estimated: true });
+    expect(await copPerUsd()).toEqual({ copPerUsd: "3520", source: "valor de respaldo", estimated: true });
   });
 
   it("respuestas sin tasa válida también usan el respaldo y no se guardan", async () => {

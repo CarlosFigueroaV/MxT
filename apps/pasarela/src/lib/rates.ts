@@ -4,7 +4,7 @@
 const TRM_SOURCE = "https://www.datos.gov.co/resource/32sa-8pi3.json?$order=vigenciadesde%20DESC&$limit=5";
 const MARKET_SOURCE = "https://open.er-api.com/v6/latest/USD";
 /** Tasa de respaldo si no responde ninguna fuente; la UI la muestra como estimada. */
-export const FALLBACK_RATE = "3440";
+export const FALLBACK_RATE = "3520"; // cerca de la TRM de diciembre de 2026
 const CACHE_KEY = "mxt.rate.cop";
 const TEN_MINUTES = 10 * 60 * 1000;
 
