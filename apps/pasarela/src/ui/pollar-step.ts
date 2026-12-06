@@ -42,16 +42,21 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
     open.disabled = true;
     error.textContent = "";
     status.textContent = "Abriendo pasarela…";
+    // Se abre la pestaña ya, dentro del clic: si se espera al fetch primero, el navegador del
+    // celular deja de verlo como un gesto directo de la persona y bloquea la ventana.
+    const tab = window.open("", "pollar-pago");
     try {
       if (!wallet) throw new Error("Tu cuenta de prueba aún se está creando. Inténtalo en un momento.");
       const starting = "0";
       const deposit = await options.startDeposit(wallet, options.amountCop);
       status.textContent = "Esperando tu pago en Pollar…";
-      window.open(deposit.url, "pollar-pago", "popup=yes,width=520,height=720");
+      if (tab) tab.location.href = deposit.url;
+      else window.open(deposit.url, "pollar-pago");
       const arrived = await options.waitForCop(wallet.publicKey, starting);
       status.textContent = `Te llegaron ${formatPesos(arrived)} COP a tu cuenta. Convirtiendo a dólares digitales…`;
       options.onPaid(options.amountCop);
     } catch (e) {
+      tab?.close();
       error.textContent = e instanceof Error ? e.message : "No pudimos abrir la pasarela.";
       status.textContent = "";
       open.disabled = false;

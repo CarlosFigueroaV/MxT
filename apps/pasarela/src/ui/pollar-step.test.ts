@@ -4,10 +4,13 @@ import { pollarStep } from "./pollar-step";
 
 afterEach(() => document.body.replaceChildren());
 
+/** Simula la pestaña que abre `window.open`: solo necesitamos que reciba la URL final en `location.href`. */
+const fakeTab = () => ({ closed: false, close: vi.fn(), location: { href: "" } });
+
 function make(overrides: Partial<Parameters<typeof pollarStep>[0]> = {}): { el: HTMLElement; onPaid: ReturnType<typeof vi.fn>; onBack: ReturnType<typeof vi.fn> } {
   const onPaid = vi.fn();
   const onBack = vi.fn();
-  const openWindow = vi.fn(() => ({ closed: false, close: vi.fn() }));
+  const openWindow = vi.fn(() => fakeTab());
   vi.stubGlobal("open", openWindow);
   const el = pollarStep({
     amountCop: "10000",
@@ -37,15 +40,19 @@ describe("paso de pago con Pollar", () => {
     expect(el.textContent).toMatch(/pasarela.*real|sandbox/i);
   });
 
-  it("al pulsar «Abrir pasarela» pide el depósito y abre la URL", async () => {
+  it("al pulsar «Abrir pasarela» pide el depósito y navega la pestaña ya abierta a esa URL", async () => {
     const start = vi.fn(async () => ({ url: "https://sandbox-anchor.pollar.xyz/interactive/abc?t=x", id: "abc" }));
     const { el } = make({ startDeposit: start });
-    const openWindow = vi.fn(() => ({ closed: false, close: vi.fn() }));
+    const tab = fakeTab();
+    const openWindow = vi.fn(() => tab);
     vi.stubGlobal("open", openWindow);
     button(el, "Abrir pasarela").click();
+    // La pestaña se abre en el mismo clic (antes del await), para que el navegador del celular no
+    // lo bloquee por no verlo como un gesto directo de la persona.
+    expect(openWindow).toHaveBeenCalledOnce();
     await flush();
     expect(start).toHaveBeenCalledOnce();
-    expect(openWindow).toHaveBeenCalledWith("https://sandbox-anchor.pollar.xyz/interactive/abc?t=x", expect.anything(), expect.anything());
+    expect(tab.location.href).toBe("https://sandbox-anchor.pollar.xyz/interactive/abc?t=x");
   });
 
   it("cuando llega el COP, dice cuánto llegó y llama onPaid con el monto", async () => {
