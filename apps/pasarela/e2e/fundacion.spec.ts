@@ -12,14 +12,17 @@ const CAUSE = `Prueba en dos equipos ${stamp}`;
 
 const newDevice = async (browser: Browser): Promise<Page> => (await browser.newContext()).newPage();
 
-/** Mi fundación ya cargó su campaña y sus cifras (recaudado, campañas, donaciones, donantes). */
+/** Las cifras de Mi fundación como "Recaudado: $5.000 · Campañas: 1 · …", sin depender del diseño. */
+const figures = (page: Page) =>
+  page.locator(".kpi").evaluateAll((tiles) =>
+    tiles.map((t) => `${t.querySelector(".kpi-label")?.textContent}: ${t.querySelector(".kpi-value")?.textContent}`).join(" · "));
+
+/** Mi fundación ya cargó su nombre, su campaña y sus cifras (recaudado, campañas, donaciones, donantes). */
 async function foundationLoaded(page: Page): Promise<string> {
-  await expect(page.getByRole("heading", { name: FOUNDATION })).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator(".fcampaign")).toHaveCount(1, { timeout: 60_000 });
-  await expect(page.locator(".fcampaign")).toContainText(CAUSE);
-  const kpis = page.locator(".kpis-4");
-  await expect(kpis).toContainText(/Campañas\s*1\s*Donaciones\s*1\s*Donantes\s*1/, { timeout: 60_000 });
-  return (await kpis.innerText()).replace(/\s+/g, " ").trim();
+  await expect(page.getByText(FOUNDATION).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(CAUSE).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+  await expect.poll(() => figures(page), { timeout: 60_000 }).toMatch(/Campañas: 1 · Donaciones: 1 · Donantes: 1/);
+  return figures(page);
 }
 
 test("la misma fundación en tres navegadores: correo y contraseña, código de acceso y Salir", async ({ browser }) => {
@@ -37,11 +40,14 @@ test("la misma fundación en tres navegadores: correo y contraseña, código de 
     await one.getByLabel("Nombre de la organización").fill(FOUNDATION);
     await one.getByLabel("País").selectOption("CO");
     await one.getByRole("button", { name: "Entrar a mi panel" }).click();
-    await expect(one.getByRole("heading", { name: FOUNDATION })).toBeVisible();
+    await expect(one).toHaveURL(/#\/fundacion$/);
+    await expect(one.getByText(FOUNDATION).filter({ visible: true }).first()).toBeVisible();
   });
 
   await test.step("equipo 1: crea una campaña", async () => {
-    await one.getByRole("link", { name: /Nueva campaña/ }).click();
+    // El botón de la primera campaña se mueve sin parar para invitar a pulsarlo, y Playwright espera a
+    // que esté quieto antes de hacer clic: se le hace clic igual, como lo haría una persona.
+    await one.getByRole("link", { name: /Crear mi primera campaña|Nueva campaña/ }).first().click({ force: true });
     await expect(one.getByText("Tu cuenta de prueba está lista")).toBeVisible({ timeout: 60_000 });
     await expect(one.getByPlaceholder("Ej. Fundación Manos Unidas")).toHaveValue(FOUNDATION);
     await one.getByPlaceholder("Útiles escolares 2027").fill(CAUSE);
@@ -65,8 +71,9 @@ test("la misma fundación en tres navegadores: correo y contraseña, código de 
   await test.step("equipo 1: Mi fundación muestra la campaña, lo recaudado y el código de acceso", async () => {
     await one.goto("./#/fundacion");
     total = await foundationLoaded(one);
-    expect(total).not.toContain("Recaudado $0 ");
-    await expect(one.getByText(`Sesión iniciada como ${EMAIL}`)).toBeVisible();
+    expect(total).toMatch(/^Recaudado: \$[1-9]/);
+    // El correo va en la barra lateral; en celular el diseño lo oculta, por eso solo se pide que esté.
+    await expect(one.getByText(EMAIL).first()).toBeAttached();
     await one.getByRole("button", { name: "Mostrar mi código de acceso" }).click();
     code = (await one.locator(".access-code").textContent())!.trim();
     expect(StrKey.isValidEd25519SecretSeed(code)).toBe(true);
