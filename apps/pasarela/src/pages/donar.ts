@@ -6,7 +6,7 @@ import { ASSETS, NETWORK, horizon } from "../lib/network";
 import { convertToUsdc, pay } from "../lib/payments";
 import { quote, type Quote } from "../lib/quotes";
 import { goalProgress } from "../lib/goal";
-import { copPerUsd } from "../lib/rates";
+import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
 import { NOT_OFFICIAL_TREASURY, campaignTotal, fundDonation, isOfficialTreasury } from "../lib/truway";
 import { amountPicker } from "../ui/amount-picker";
 import { backLink } from "../ui/back-link";
@@ -120,7 +120,7 @@ export function donar(encoded: string): HTMLElement {
 
   // Cuánto lleva la campaña hacia su meta (o recaudado, si no tiene límite), leído de Truway.
   const progress = charge.treasury ? goalBar() : null;
-  let rate = "3440";
+  let rate = FALLBACK_RATE;
   if (progress && charge.treasury) {
     const treasury = charge.treasury;
     void Promise.all([campaignTotal(treasury, charge.campaign ?? charge.memo), copPerUsd()])
