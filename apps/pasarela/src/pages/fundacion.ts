@@ -4,7 +4,7 @@ import { countryName } from "../lib/countries";
 import { forgetEmail, readEmail } from "../lib/credentials";
 import { loadFoundation, localFoundation, type Foundation, type FoundationCampaign } from "../lib/foundation";
 import { goalProgress, overallProgress, type GoalProgress } from "../lib/goal";
-import { copPerUsd } from "../lib/rates";
+import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
 import { TRUWAY, campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { accessCode } from "../ui/access-code";
 import { backLink } from "../ui/back-link";
@@ -17,11 +17,10 @@ import { icon } from "../ui/icons";
 import { demoSecret, forgetDemo, restoreDemo } from "../wallet/demo";
 import type { Wallet } from "../wallet/types";
 
-const DEFAULT_RATE = "3440";
 const LEAVE_WITH_EMAIL = "Saldrás de tu fundación en este navegador. Para volver a entrar necesitarás tu correo y contraseña. ¿Salir?";
 const LEAVE_WITH_CODE = "Si sales sin guardar tu código de acceso, no podrás volver a entrar a esta fundación. ¿Salir de todos modos?";
 
-const rateOrDefault = () => copPerUsd().then((r) => r.copPerUsd, () => DEFAULT_RATE);
+const rateOrDefault = () => copPerUsd().then((r) => r.copPerUsd, () => FALLBACK_RATE);
 
 type OnCampaignData = (c: FoundationCampaign, total: bigint, donations: Donation[]) => void;
 type View = "loading" | "welcome" | "dashboard";
