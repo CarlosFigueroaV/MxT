@@ -48,14 +48,23 @@ export async function ensureCopTrustline(wallet: Wallet): Promise<void> {
   }
 }
 
+/** Llama al ancla; un corte de red se explica en español en vez de mostrar "Failed to fetch". */
+async function anchorFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(DOWN);
+  }
+}
+
 /** Pide el reto SEP-10, lo firma la cuenta y devuelve el JWT. */
 async function authenticate(wallet: Wallet): Promise<string> {
-  const reto = await fetch(`${POLLAR.anchor}/auth?account=${wallet.publicKey}`);
+  const reto = await anchorFetch(`${POLLAR.anchor}/auth?account=${wallet.publicKey}`);
   if (!reto.ok) throw new Error(DOWN);
   const { transaction, network_passphrase } = (await reto.json()) as { transaction: string; network_passphrase: string };
   const tx = new Transaction(transaction, network_passphrase);
   const signedXdr = await wallet.sign(tx.toXDR());
-  const token = await fetch(`${POLLAR.anchor}/auth`, {
+  const token = await anchorFetch(`${POLLAR.anchor}/auth`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ transaction: signedXdr }),
@@ -79,7 +88,7 @@ export async function startDeposit(wallet: Wallet, amountCop: string): Promise<D
   if (!Number.isFinite(amount) || amount < POLLAR.minCop || amount > POLLAR.maxCop) throw new Error(OUT_OF_RANGE);
   await ensureCopTrustline(wallet);
   const jwt = await authenticate(wallet);
-  const res = await fetch(`${POLLAR.anchor}/transfer24/transactions/deposit/interactive`, {
+  const res = await anchorFetch(`${POLLAR.anchor}/transfer24/transactions/deposit/interactive`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${jwt}` },
     body: JSON.stringify({ asset_code: "COP", account: wallet.publicKey, amount: amountCop }),
@@ -102,11 +111,17 @@ export async function waitForCop(publicKey: string, startingBalance: string, opt
   const { pollMs = 2000, maxTries = 90 } = options;
   const before = Number(startingBalance);
   for (let i = 0; i < maxTries; i++) {
-    const res = await fetch(`${horizon().serverURL}accounts/${publicKey}`);
-    if (res.ok) {
-      const body = (await res.json()) as { balances: Array<{ asset_code?: string; asset_issuer?: string; balance: string }> };
-      const line = body.balances.find((b) => b.asset_code === "COP" && b.asset_issuer === POLLAR.copIssuer);
-      if (line && Number(line.balance) > before) return line.balance;
+    // En el celular esta pestaña queda en segundo plano mientras se paga y el navegador puede
+    // cortar alguna consulta: un fallo de red aquí no es definitivo, se vuelve a mirar.
+    try {
+      const res = await fetch(`${horizon().serverURL}accounts/${publicKey}`);
+      if (res.ok) {
+        const body = (await res.json()) as { balances: Array<{ asset_code?: string; asset_issuer?: string; balance: string }> };
+        const line = body.balances.find((b) => b.asset_code === "COP" && b.asset_issuer === POLLAR.copIssuer);
+        if (line && Number(line.balance) > before) return line.balance;
+      }
+    } catch {
+      // Se reintenta en la siguiente vuelta.
     }
     await sleep(pollMs);
   }

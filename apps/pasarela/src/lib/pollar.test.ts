@@ -63,6 +63,11 @@ describe("iniciar depósito en Pollar", () => {
     await expect(startDeposit(wallet, "10000")).rejects.toThrow(/sandbox|disponible|intenta/i);
   });
 
+  it("si la conexión con el ancla se corta, no muestra «Failed to fetch» sino un mensaje claro", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await expect(startDeposit(wallet, "10000")).rejects.toThrow("El sandbox de Pollar no está disponible");
+  });
+
   it("rechaza montos fuera del rango del sandbox (4.000 a 20.000 COP)", async () => {
     vi.stubGlobal("fetch", vi.fn());
     await expect(startDeposit(wallet, "3000")).rejects.toThrow(/entre 4\.000 y 20\.000/);
@@ -82,6 +87,16 @@ describe("esperar a que llegue el COP", () => {
     vi.stubGlobal("fetch", fetchMock);
     const got = await waitForCop(wallet.publicKey, "0", { pollMs: 5, maxTries: 10 });
     expect(got).toBe("9600.0000000");
+  });
+
+  it("si la red se corta un momento (pestaña en segundo plano en el celular), sigue esperando", async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        balances: [{ asset_type: "credit_alphanum4", asset_code: "COP", asset_issuer: COP.issuer, balance: "19400.0000000" }],
+      }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(waitForCop(wallet.publicKey, "0", { pollMs: 1, maxTries: 5 })).resolves.toBe("19400.0000000");
   });
 
   it("si el tiempo se agota, avisa que el pago no llegó", async () => {

@@ -26,48 +26,74 @@ export interface PollarStepHandle extends HTMLElement {
   setWallet(wallet: Pick<Wallet, "publicKey" | "sign">): void;
 }
 
+const READY = "Pulsa «Abrir pasarela» y paga en la ventana que se abre.";
+const PREPARING = "Preparando tu pago en Pollar…";
+
+/**
+ * En el celular, al abrir Pollar la pasarela queda en segundo plano y el navegador corta sus
+ * peticiones. Por eso el depósito se prepara con la página visible (en cuanto hay cuenta), y el
+ * botón solo abre una URL ya lista: así además cuenta como gesto directo y no se bloquea.
+ */
 export function pollarStep(options: PollarStepOptions): PollarStepHandle {
   let wallet = options.wallet;
-  const waitingInitial = wallet ? "Pulsa «Abrir pasarela» y paga en la ventana que se abre." : "Creando tu cuenta de prueba…";
-  const status = h("p", { class: "muted pollar-status" }, waitingInitial);
+  let deposit: { url: string; id: string } | null = null;
+  let preparing = false;
+  let waiting = false;
+  const status = h("p", { class: "muted pollar-status" }, "Creando tu cuenta de prueba…");
   const error = h("p", { class: "auth-error", role: "alert" }, "");
-  const open = h("button", { class: "btn btn-dark pay-button", type: "button" }, `Abrir pasarela · ${formatPesos(options.amountCop)} COP`);
-  if (!wallet) open.disabled = true;
+  const open = h("button", { class: "btn btn-dark pay-button", type: "button", disabled: true }, `Abrir pasarela · ${formatPesos(options.amountCop)} COP`);
   const back = h("button", { class: "back-link", type: "button" }, "← Cambiar monto");
-  let busy = false;
 
-  const run = async (): Promise<void> => {
-    if (busy) return;
-    busy = true;
+  const fail = (e: unknown, fallback: string): void => {
+    error.textContent = e instanceof Error ? e.message : fallback;
+    status.textContent = "";
+    open.disabled = false;
+  };
+
+  const prepare = async (): Promise<void> => {
+    if (!wallet || preparing || deposit) return;
+    preparing = true;
     open.disabled = true;
     error.textContent = "";
-    status.textContent = "Abriendo pasarela…";
-    // Se abre la pestaña ya, dentro del clic: si se espera al fetch primero, el navegador del
-    // celular deja de verlo como un gesto directo de la persona y bloquea la ventana.
-    const tab = window.open("", "pollar-pago");
+    status.textContent = PREPARING;
     try {
-      if (!wallet) throw new Error("Tu cuenta de prueba aún se está creando. Inténtalo en un momento.");
-      const starting = "0";
-      const deposit = await options.startDeposit(wallet, options.amountCop);
-      status.textContent = "Esperando tu pago en Pollar…";
-      if (tab) tab.location.href = deposit.url;
-      else window.open(deposit.url, "pollar-pago");
-      const arrived = await options.waitForCop(wallet.publicKey, starting);
-      status.textContent = `Te llegaron ${formatPesos(arrived)} COP a tu cuenta. Convirtiendo a dólares digitales…`;
-      options.onPaid(options.amountCop);
-    } catch (e) {
-      tab?.close();
-      error.textContent = e instanceof Error ? e.message : "No pudimos abrir la pasarela.";
-      status.textContent = "";
+      deposit = await options.startDeposit(wallet, options.amountCop);
+      status.textContent = READY;
       open.disabled = false;
+    } catch (e) {
+      fail(e, "No pudimos preparar la pasarela.");
     } finally {
-      busy = false;
+      preparing = false;
     }
   };
 
-  open.addEventListener("click", () => void run());
+  const waitForPayment = async (publicKey: string): Promise<void> => {
+    if (waiting) return;
+    waiting = true;
+    error.textContent = "";
+    status.textContent = "Esperando tu pago en Pollar… Cuando termines, vuelve a esta pestaña.";
+    try {
+      const arrived = await options.waitForCop(publicKey, "0");
+      status.textContent = `Te llegaron ${formatPesos(arrived)} COP a tu cuenta. Convirtiendo a dólares digitales…`;
+      open.disabled = true;
+      options.onPaid(options.amountCop);
+    } catch (e) {
+      fail(e, "No pudimos confirmar tu pago.");
+    } finally {
+      waiting = false;
+    }
+  };
+
+  open.addEventListener("click", () => {
+    if (!deposit || !wallet) {
+      void prepare();
+      return;
+    }
+    window.open(deposit.url, "_blank", "noopener");
+    void waitForPayment(wallet.publicKey);
+  });
   back.addEventListener("click", () => {
-    if (!busy) options.onBack();
+    if (!waiting) options.onBack();
   });
 
   const el = h("div", { class: "pollar-step" },
@@ -83,12 +109,8 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
     open) as unknown as PollarStepHandle;
   el.setWallet = (w): void => {
     wallet = w;
-    if (!busy) {
-      open.disabled = false;
-      if (status.textContent === "Creando tu cuenta de prueba…") {
-        status.textContent = "Pulsa «Abrir pasarela» y paga en la ventana que se abre.";
-      }
-    }
+    void prepare();
   };
+  void prepare();
   return el;
 }

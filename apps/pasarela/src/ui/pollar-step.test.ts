@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pollarStep } from "./pollar-step";
+import { pollarStep, type PollarStepHandle } from "./pollar-step";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -40,24 +40,42 @@ describe("paso de pago con Pollar", () => {
     expect(el.textContent).toMatch(/pasarela.*real|sandbox/i);
   });
 
-  it("al pulsar «Abrir pasarela» pide el depósito y navega la pestaña ya abierta a esa URL", async () => {
+  it("prepara el depósito con la página visible, antes de que la persona abra Pollar", async () => {
     const start = vi.fn(async () => ({ url: "https://sandbox-anchor.pollar.xyz/interactive/abc?t=x", id: "abc" }));
     const { el } = make({ startDeposit: start });
-    const tab = fakeTab();
-    const openWindow = vi.fn(() => tab);
-    vi.stubGlobal("open", openWindow);
-    button(el, "Abrir pasarela").click();
-    // La pestaña se abre en el mismo clic (antes del await), para que el navegador del celular no
-    // lo bloquee por no verlo como un gesto directo de la persona.
-    expect(openWindow).toHaveBeenCalledOnce();
+    expect(button(el, "Abrir pasarela").disabled).toBe(true);
     await flush();
     expect(start).toHaveBeenCalledOnce();
-    expect(tab.location.href).toBe("https://sandbox-anchor.pollar.xyz/interactive/abc?t=x");
+    expect(button(el, "Abrir pasarela").disabled).toBe(false);
+  });
+
+  it("al pulsar «Abrir pasarela» abre la URL ya lista en el mismo clic, sin esperar a la red", async () => {
+    const start = vi.fn(async () => ({ url: "https://sandbox-anchor.pollar.xyz/interactive/abc?t=x", id: "abc" }));
+    const { el } = make({ startDeposit: start });
+    await flush();
+    const openWindow = vi.fn(() => fakeTab());
+    vi.stubGlobal("open", openWindow);
+    button(el, "Abrir pasarela").click();
+    expect(openWindow).toHaveBeenCalledWith("https://sandbox-anchor.pollar.xyz/interactive/abc?t=x", "_blank", "noopener");
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it("si la cuenta llega tarde, prepara el depósito en ese momento", async () => {
+    const start = vi.fn(async () => ({ url: "https://sandbox-anchor.pollar.xyz/interactive/x?t=t", id: "x" }));
+    const { el } = make({ startDeposit: start, wallet: undefined });
+    await flush();
+    expect(start).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("Creando tu cuenta de prueba");
+    (el as PollarStepHandle).setWallet({ publicKey: "GBBBB", sign: vi.fn(async (xdr: string) => xdr) });
+    await flush();
+    expect(start).toHaveBeenCalledOnce();
+    expect(button(el, "Abrir pasarela").disabled).toBe(false);
   });
 
   it("cuando llega el COP, dice cuánto llegó y llama onPaid con el monto", async () => {
     const wait = vi.fn(async () => "9600");
     const { el, onPaid } = make({ waitForCop: wait });
+    await flush();
     button(el, "Abrir pasarela").click();
     for (let i = 0; i < 10; i++) await flush();
     expect(onPaid).toHaveBeenCalledWith("10000");
@@ -65,13 +83,18 @@ describe("paso de pago con Pollar", () => {
   });
 
   it("si el ancla falla, lo dice sin jerga y deja volver a intentar", async () => {
-    const start = vi.fn(async () => { throw new Error("El sandbox de Pollar no está disponible. Inténtalo en un minuto."); });
+    const start = vi.fn()
+      .mockRejectedValueOnce(new Error("El sandbox de Pollar no está disponible. Inténtalo en un minuto."))
+      .mockResolvedValueOnce({ url: "https://sandbox-anchor.pollar.xyz/interactive/y?t=t", id: "y" });
     const { el, onPaid } = make({ startDeposit: start });
-    button(el, "Abrir pasarela").click();
     for (let i = 0; i < 5; i++) await flush();
     expect(el.querySelector('[role="alert"]')!.textContent).toContain("sandbox de Pollar");
     expect(onPaid).not.toHaveBeenCalled();
     expect(button(el, "Abrir pasarela").disabled).toBe(false);
+    button(el, "Abrir pasarela").click();
+    await flush();
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('[role="alert"]')!.textContent).toBe("");
   });
 
   it("deja volver al monto con «Cambiar monto»", () => {
