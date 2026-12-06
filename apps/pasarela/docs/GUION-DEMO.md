@@ -43,6 +43,7 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 - **¿Dónde se guarda el registro?** En el contrato `budget-treasury` de Truway: cada donación emite
   el evento público `project_funded` (estándar Proof of Spend de este repositorio).
 - **¿Por qué los pesos cambian un poco?** Las donaciones viajan en dólares digitales (USDC) y los
-  pesos se calculan con la tasa del día; por eso las cifras en pesos se muestran redondeadas.
+  pesos se calculan con la TRM oficial del día (Superintendencia Financiera, en datos.gov.co); por
+  eso las cifras en pesos se muestran redondeadas.
 - **¿Hay servidor o base de datos?** No. La campaña viaja dentro del enlace y todo lo demás se lee de
   la red Stellar.
