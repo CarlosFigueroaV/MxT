@@ -15,8 +15,7 @@ const charge = {
   campaign: "MxT-AB23CD",
   goal: "25000000",
 };
-// Una donación guardada en este navegador, con nombres largos: llena Mis donaciones y hace que la
-// cabecera de la portada muestre el botón "Mis donaciones".
+// Una donación guardada en este navegador, con nombres largos, para llenar Mis donaciones.
 const SAVED = [{
   hash: "cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04",
   label: "$1.000.000",
