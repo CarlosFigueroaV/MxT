@@ -58,9 +58,10 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
   });
 
   await test.step("Mis donaciones la guarda y ← Volver regresa ahí desde la campaña", async () => {
-    await page.goto("./");
-    await page.getByRole("link", { name: "Mis donaciones", exact: true }).click();
-    await expect(page).toHaveURL(/#\/mis-donaciones$/);
+    // Desde 10a269a la portada ya no tiene el botón "Mis donaciones": se abre por su dirección. Se
+    // recarga la página para que "← Volver" solo conozca Mis donaciones y la campaña.
+    await page.goto("./#/mis-donaciones");
+    await page.reload();
     const saved = page.locator(".saved-item");
     await expect(saved).toHaveCount(1);
     await expect(saved).toContainText("Fundación E2E");
