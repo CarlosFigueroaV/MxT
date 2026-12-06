@@ -1,0 +1,78 @@
+// @vitest-environment happy-dom
+import { Keypair, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const horizonMock = vi.hoisted(() => ({
+  accounts: new Map<string, { id: string; sequence: string }>(),
+  paths: [] as unknown[],
+  submitted: [] as unknown[],
+  shouldFailPaths: false,
+}));
+
+vi.mock("./network", async (orig) => ({
+  ...(await orig<typeof import("./network")>()),
+  horizon: () => ({
+    loadAccount: async (pk: string) => {
+      const acc = horizonMock.accounts.get(pk) ?? { id: pk, sequence: "100" };
+      return { ...acc, accountId: () => pk, sequenceNumber: () => "100", incrementSequenceNumber: () => undefined };
+    },
+    strictSendPaths: () => ({
+      call: async () => {
+        if (horizonMock.shouldFailPaths) throw new Error("red caída");
+        return { records: horizonMock.paths };
+      },
+    }),
+    submitTransaction: async (tx: unknown) => {
+      horizonMock.submitted.push(tx);
+      return { hash: "h-ok", successful: true };
+    },
+  }),
+}));
+
+import { POLLAR } from "./pollar";
+import { convertCopToUsdc } from "./cop-to-usdc";
+
+const kp = Keypair.random();
+const wallet = { kind: "demo" as const, publicKey: kp.publicKey(), sign: vi.fn(async (xdr: string) => xdr) };
+
+beforeEach(() => {
+  horizonMock.accounts.clear();
+  horizonMock.accounts.set(wallet.publicKey, { id: wallet.publicKey, sequence: "100" });
+  horizonMock.paths = [];
+  horizonMock.submitted = [];
+  horizonMock.shouldFailPaths = false;
+  wallet.sign.mockClear();
+});
+
+describe("convertir COP de Pollar a USDC", () => {
+  it("si no hay ruta en el mercado, lo dice sin jerga", async () => {
+    await expect(convertCopToUsdc(wallet, "10000")).rejects.toThrow(/no.*ruta|no.*mercado|no.*cambio/i);
+  });
+
+  it("si Horizon se cae, lo dice y no envía nada", async () => {
+    horizonMock.shouldFailPaths = true;
+    await expect(convertCopToUsdc(wallet, "10000")).rejects.toThrow(/red|conexi/i);
+    expect(horizonMock.submitted).toHaveLength(0);
+  });
+
+  it("usa la mejor ruta disponible y firma una sola transacción", async () => {
+    horizonMock.paths = [
+      { destination_amount: "23.9987025", path: [{ asset_type: "native" }] },
+      { destination_amount: "20.0000000", path: [] },
+    ];
+    const got = await convertCopToUsdc(wallet, "10000");
+    expect(got.usdc).toBe("23.9987025");
+    expect(wallet.sign).toHaveBeenCalledOnce();
+    expect(horizonMock.submitted).toHaveLength(1);
+  });
+
+  it("devuelve el hash del comprobante y el COP gastado", async () => {
+    horizonMock.paths = [{ destination_amount: "24.0000000", path: [] }];
+    const got = await convertCopToUsdc(wallet, "10000");
+    expect(got.hash).toBe("h-ok");
+    expect(got.cop).toBe("10000");
+  });
+});
+
+void POLLAR;
+void nativeToScVal; void scValToNative; void xdr;
