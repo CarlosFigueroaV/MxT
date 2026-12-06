@@ -37,7 +37,7 @@ function kpis(donations: readonly Donation[], rate: string): HTMLElement {
 }
 
 /** Recaudado en el tiempo: línea en escalón con relleno, un punto por donación y la meta del eje redondeada. */
-function totalChart(donations: readonly Donation[], rate: string, nowMs: number, animate: boolean): SVGElement {
+export function totalChart(donations: readonly Donation[], rate: string, nowMs: number, animate: boolean): SVGElement {
   // En el celular el SVG se escala a la mitad: se dibuja más angosto para que los textos sigan legibles.
   const narrow = innerWidth < 640;
   const W = narrow ? 360 : 640;
@@ -82,7 +82,7 @@ function totalChart(donations: readonly Donation[], rate: string, nowMs: number,
 }
 
 /** Donaciones por día de la última semana; hoy va resaltado. */
-function daysChart(days: readonly DayActivity[]): SVGElement {
+export function daysChart(days: readonly DayActivity[]): SVGElement {
   const W = 320;
   const H = 210;
   const m = { left: 12, right: 12, top: 28, bottom: 34 };

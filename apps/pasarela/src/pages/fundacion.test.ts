@@ -36,6 +36,7 @@ const foundation: Foundation = {
 };
 const button = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.startsWith(text))!;
 const tile = (el: HTMLElement, label: string) => [...el.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label")!.textContent === label)!.querySelector(".kpi-value")!.textContent;
+const boardCard = (el: HTMLElement, title: string) => [...el.querySelectorAll<HTMLElement>(".fdash .board-card")].find((c) => c.querySelector("h2")!.textContent === title)!;
 const open = async () => {
   const el = fundacion();
   document.body.append(el);
@@ -73,7 +74,7 @@ describe("Mi fundación: sin cuenta", () => {
 describe("Mi fundación: con cuenta", () => {
   it("muestra el nombre y cada campaña con su código y su causa", async () => {
     const el = await open();
-    expect(el.querySelector(".foundation-dashboard h1")!.textContent).toBe("Fundación Luz");
+    expect(el.querySelector(".fdash h1")!.textContent).toBe("Fundación Luz");
     expect(el.textContent).toContain("Útiles 2027");
     expect(el.textContent).toContain("MxT-AB23CD");
     expect(el.textContent).toContain("Sin meta");
@@ -134,13 +135,13 @@ describe("Mi fundación: con cuenta", () => {
   it("sin nombre guardado se llama Mi fundación", async () => {
     m.load.mockResolvedValue({ name: "", campaigns: foundation.campaigns });
     const el = await open();
-    expect(el.querySelector(".foundation-dashboard h1")!.textContent).toBe("Mi fundación");
+    expect(el.querySelector(".fdash h1")!.textContent).toBe("Mi fundación");
   });
 
   it("tiene ← Volver y Nueva campaña", async () => {
     const el = await open();
     expect(el.textContent).toContain("← Volver");
-    expect(el.querySelector('.foundation-dashboard a[href="#/cobrar"]')!.textContent).toContain("Nueva campaña");
+    expect(el.querySelector('.fdash a[href="#/cobrar"]')!.textContent).toContain("Nueva campaña");
   });
 });
 
@@ -151,7 +152,7 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     expect(el.querySelector<HTMLElement>("[role=status]")!.hidden).toBe(false);
     expect(el.textContent).toContain("Buscando tus campañas");
     expect(el.querySelector<HTMLElement>(".welcome")!.hidden).toBe(true);
-    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".fdash")!.hidden).toBe(true);
   });
 
   it("si ya conoce la fundación en este navegador y no tiene campañas, muestra la invitación al instante, sin esperar a la red", () => {
@@ -161,7 +162,7 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     expect(el.querySelector<HTMLElement>(".welcome")!.hidden).toBe(false);
     expect(el.querySelector(".welcome-hello")!.textContent).toBe("Hola, Fundación Luz");
     expect(el.querySelector(".welcome a.welcome-cta")!.textContent).toContain("Crear mi primera campaña");
-    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".fdash")!.hidden).toBe(true);
   });
 
   it("la invitación no muestra ni la sesión ni el país", async () => {
@@ -171,7 +172,7 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     const visible = [...el.querySelectorAll<HTMLElement>(".welcome, .foundation-actions")].map((n) => n.textContent).join(" ");
     expect(visible).not.toContain("Sesión iniciada");
     expect(visible).not.toContain("Colombia");
-    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".fdash")!.hidden).toBe(true);
   });
 
   it("la invitación deja arriba el código de acceso y Salir", async () => {
@@ -188,17 +189,47 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     const el = await open();
     expect(el.querySelectorAll(".fcampaign")).toHaveLength(2);
     expect(el.querySelector<HTMLElement>(".welcome")!.hidden).toBe(true);
-    expect(el.querySelector<HTMLElement>(".foundation-dashboard")!.hidden).toBe(false);
+    expect(el.querySelector<HTMLElement>(".fdash")!.hidden).toBe(false);
   });
 
-  it("con campañas, el panel muestra los indicadores, la actividad con gráficas vacías y la lista de recientes oculta hasta la primera donación", async () => {
+  it("con campañas, muestra el tablero completo: indicadores, gráficas vacías, dona de metas y actividad vacía", async () => {
     const el = await open();
-    expect(el.querySelectorAll(".kpi").length).toBeGreaterThanOrEqual(4);
-    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
-    expect(el.querySelector(".overview-activity svg.chart-total")).not.toBeNull();
+    const titles = [...el.querySelectorAll(".fdash .board-card h2")].map((n) => n.textContent);
+    expect(titles).toEqual(["Recaudado en el tiempo", "Avance de las metas", "Tus campañas", "Últimos 7 días", "Actividad reciente"]);
+    expect(el.querySelectorAll(".fdash .kpi")).toHaveLength(4);
+    expect(boardCard(el, "Recaudado en el tiempo").querySelector("svg.chart-total")).not.toBeNull();
+    expect(boardCard(el, "Actividad reciente").textContent).toContain("Sin actividad reciente");
     expect(el.textContent).not.toContain("Las gráficas aparecen");
-    expect(el.querySelector<HTMLElement>(".overview-recent")!.hidden).toBe(true);
-    expect(el.querySelector(".foundation-email")).toBeNull();
+  });
+
+  it("la lista de campañas queda dentro de su tarjeta del tablero", async () => {
+    const el = await open();
+    expect(boardCard(el, "Tus campañas").querySelectorAll(".fcampaign")).toHaveLength(2);
+  });
+
+  it("la dona junta el avance de las campañas que tienen meta", async () => {
+    // $100.000 recaudados de la única meta, $2.000.000 → 5 %
+    const el = await open();
+    expect(boardCard(el, "Avance de las metas").querySelector(".donut-value")!.textContent).toBe("5%");
+  });
+
+  it("con el tablero a la vista, oculta la fila de arriba y deja la barra lateral con quien entró, el código y Salir", async () => {
+    rememberEmail(KEY, "ana@fundacion.org");
+    const el = await open();
+    expect(el.classList.contains("fdash-mode")).toBe(true);
+    expect(el.querySelector<HTMLElement>(".foundation-top")!.hidden).toBe(true);
+    const side = el.querySelector(".dash-side")!;
+    expect(side.querySelector(".dash-user strong")!.textContent).toBe("Fundación Luz");
+    expect(side.textContent).toContain("ana@fundacion.org");
+    expect(side.textContent).toContain("Mostrar mi código de acceso");
+    expect([...side.querySelectorAll("button")].some((b) => b.textContent === "Salir")).toBe(true);
+  });
+
+  it("la invitación no es el tablero: no lleva el modo oscuro", async () => {
+    m.load.mockResolvedValue({ name: "Fundación Luz", campaigns: [] });
+    const el = await open();
+    expect(el.classList.contains("fdash-mode")).toBe(false);
+    expect(el.querySelector<HTMLElement>(".foundation-top")!.hidden).toBe(false);
   });
 
   it("cuenta las campañas", async () => {
@@ -214,9 +245,8 @@ describe("Mi fundación: el panel completo desde el inicio", () => {
     const el = await open();
     expect(tile(el, "Donaciones")).toBe("2");
     expect(tile(el, "Donantes")).toBe("2");
-    const recent = el.querySelector<HTMLElement>(".overview-recent")!;
-    expect(recent.hidden).toBe(false);
-    expect(el.querySelector<HTMLElement>(".overview-activity")!.hidden).toBe(false);
+    const recent = boardCard(el, "Actividad reciente");
+    expect(recent.textContent).not.toContain("Sin actividad reciente");
     expect(recent.textContent).toContain("Útiles 2027");
     expect(recent.textContent).toContain("Sin meta");
     expect(recent.querySelector('a[href="#/recibo/h1"]')).not.toBeNull();
@@ -276,7 +306,7 @@ describe("Mi fundación: código de acceso y salir", () => {
     const confirm = vi.fn(() => true);
     vi.stubGlobal("confirm", confirm);
     const el = await open();
-    expect(el.querySelector(".foundation-email")!.textContent).toContain("ana@fundacion.org");
+    expect(el.querySelector(".dash-user-email")!.textContent).toBe("ana@fundacion.org");
     button(el, "Salir").click();
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("correo y contraseña"));
     expect(readEmail(KEY)).toBeNull();
@@ -285,7 +315,7 @@ describe("Mi fundación: código de acceso y salir", () => {
 
   it("sin correo (cuenta creada sin login) no muestra sesión y avisa del código de acceso", async () => {
     const el = await open();
-    expect(el.querySelector(".foundation-email")).toBeNull();
+    expect(el.querySelector<HTMLElement>(".dash-user-email")!.hidden).toBe(true);
   });
 
   it("al confirmar, olvida la cuenta de este navegador y vuelve a la portada", async () => {

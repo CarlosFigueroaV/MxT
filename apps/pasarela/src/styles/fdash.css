@@ -1,0 +1,109 @@
+/* Mi fundación con campañas: tablero oscuro con barra lateral, a la manera del panel de Truway. */
+.checkout.foundation.fdash-mode { max-width: none; width: 100%; margin: 0; padding: 0; display: block; min-height: 100vh; background: #070c1f; }
+.checkout.foundation.fdash-mode > * { animation: none; }
+
+.fdash {
+  --ink: #eef1fb; --text: #eef1fb; --muted: #8f99b5;
+  --surface: #0d1430; --surface-2: #18214a; --line: #1d2850;
+  --blue: #5b7bff; --blue-strong: #7d96ff; --blue-soft: #18214a;
+  --green: #3ad08f; --coral: #ff7a6b; --amber: #f2b441; --amber-soft: #2a2210;
+  --shadow: none;
+  display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 20px; align-items: start;
+  min-height: 100vh; padding: 16px; color: var(--text);
+}
+.fdash a { color: var(--blue-strong); }
+.fdash .card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: none; backdrop-filter: none; }
+
+/* Barra lateral */
+.dash-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 18px; min-height: calc(100vh - 32px); padding: 18px 14px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); }
+.dash-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px; color: var(--text); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
+.fdash .dash-brand { color: var(--text); }
+.dash-brand .icon { color: var(--blue); }
+.dash-nav { display: grid; flex: 1; align-content: start; gap: 4px; }
+.dash-group { margin: 16px 10px 4px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.dash-link, .dash-side .access .btn {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: 14px; background: transparent; box-shadow: none; color: #c4cce3; font: 600 15px var(--font); text-decoration: none; cursor: pointer;
+}
+.fdash .dash-link { color: #c4cce3; }
+.dash-link:hover, .dash-side .access .btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.fdash .dash-link.active { background: #172454; color: var(--text); }
+.dash-side .access { display: grid; gap: 8px; }
+.dash-side .access .btn { padding-left: 44px; } /* alinea el texto con los ítems que llevan icono */
+.dash-side .access-panel { background: var(--surface-2); }
+.dash-side .access-code { background: #070c1f; color: var(--text); }
+.dash-side .access-warning { color: var(--amber); }
+.dash-side .access .btn-ghost { background: transparent; }
+.dash-user { display: flex; align-items: center; gap: 12px; padding: 12px 10px 4px; border-top: 1px solid var(--line); }
+.dash-avatar { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; font-weight: 800; }
+.dash-user > div { display: grid; min-width: 0; }
+.dash-user strong { line-height: 1.2; overflow-wrap: anywhere; }
+.dash-user-email { font-size: 13px; overflow-wrap: anywhere; }
+
+/* Contenido */
+.fdash-main { display: grid; gap: 18px; min-width: 0; }
+.fdash-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 4px 0; }
+.fdash-head h1 { font-size: clamp(26px, 4vw, 34px); }
+.fdash-head .foundation-country { margin: 4px 0 0; }
+.fdash-new { min-height: 46px; padding: 0 20px; font-size: 15px; }
+.fdash a.fdash-new { color: #fff; }
+
+.board { display: grid; gap: 18px; }
+.board-row { display: grid; gap: 18px; }
+.board-card { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 22px 24px; }
+.board-card header h2 { margin: 0; font-size: 18px; }
+.board-card header p { margin: 4px 0 0; font-size: 14px; }
+.board-chart { min-width: 0; }
+
+.fdash .kpis-4 { grid-template-columns: repeat(2, 1fr); }
+.fdash .kpi { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: none; }
+.kpi-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--surface-2); color: #b7c3ee; }
+.kpi-body { display: grid; gap: 2px; min-width: 0; }
+.fdash .kpi-label { color: #b4bdd6; }
+.fdash .kpi-value { font-size: clamp(22px, 3vw, 28px); }
+.kpi-sub { color: var(--muted); font-size: 13px; }
+
+/* Dona de metas */
+.donut-wrap { display: grid; justify-items: center; align-content: center; gap: 12px; padding: 8px 0; }
+.donut { width: min(100%, 200px); height: auto; }
+.donut-track { fill: none; stroke: #e8ecfa; stroke-width: 14; }
+.donut-arc { fill: none; stroke: var(--blue); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease); }
+.donut-value { fill: var(--text); font: 800 24px var(--font); }
+.donut-caption { margin: 0; font-size: 14px; text-align: center; }
+
+/* Vacíos: icono redondo y una línea, como en Truway */
+.board-empty { display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 200px; text-align: center; }
+.board-empty-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--surface-2); color: #b7c3ee; }
+.board-empty p { margin: 0; font-weight: 700; }
+
+/* Gráficas y listas sobre fondo oscuro */
+.fdash .chart-bar { fill: #2b3a7a; }
+.fdash .chart-bar.today { fill: var(--blue); }
+.fdash .chart-dot { fill: var(--surface); }
+.fdash .chart-dot.last { fill: var(--blue); stroke: var(--surface); }
+.fdash .feed-item { background: var(--surface-2); }
+.fdash .feed-dot { color: #06210f; }
+.fdash .fcampaign { background: var(--surface-2); border-color: var(--line); }
+.fdash .fcampaign .goal-track { background: #0d1430; }
+.fdash .saved-links a { color: var(--blue-strong); }
+.fdash .board-card .saved-list { gap: 12px; }
+
+@media (min-width: 900px) {
+  .fdash .kpis-4 { grid-template-columns: repeat(4, 1fr); }
+  .board-main { grid-template-columns: 2fr 1fr; }
+}
+@media (min-width: 1100px) {
+  .board-three { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 899px) {
+  .fdash { grid-template-columns: 1fr; padding: 12px; }
+  .dash-side { position: static; min-height: 0; border-radius: 24px; }
+  .dash-nav { grid-template-columns: 1fr 1fr; }
+  .dash-nav .dash-group { grid-column: 1 / -1; margin-top: 10px; }
+  .dash-user { display: none; }
+}
+@media (max-width: 520px) {
+  .dash-nav { grid-template-columns: 1fr; }
+  .board-card { padding: 18px; }
+  .fdash .kpi { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; }
+}

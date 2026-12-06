@@ -6,19 +6,12 @@
 
 .checkout.foundation { gap: 18px; max-width: 880px; }
 .checkout.foundation h1 { margin: 0; overflow-wrap: anywhere; }
-.checkout.foundation h2 { margin: 6px 0 0; font-size: 20px; }
-
-/* Panel de la fundación: indicadores, campañas, actividad y donaciones recientes, en cero desde el inicio. */
 .checkout.foundation [hidden] { display: none; }
-.overview-campaigns, .overview-activity, .overview-recent { display: grid; gap: 12px; align-content: start; }
-.overview-campaigns .saved-empty { justify-items: center; gap: 12px; border: 1.5px dashed var(--line); box-shadow: none; background: transparent; }
-.overview-recent .feed-empty { padding: 22px 20px; border-radius: var(--radius); border: 1.5px dashed var(--line); text-align: center; }
 .fcampaign { display: grid; gap: 12px; padding: 18px 20px; border-radius: var(--radius-sm); }
 .fcampaign-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
 .fcampaign-head strong { font-size: 18px; overflow-wrap: anywhere; }
 .fcampaign p { margin: 0; }
-.foundation-dashboard { display: grid; gap: 18px; }
-.foundation-dashboard > .btn-dark, .welcome-cta { justify-content: center; gap: 10px; min-height: 56px; }
+.welcome-cta { justify-content: center; gap: 10px; min-height: 56px; }
 
 /* Código de acceso: escondido hasta pedirlo, con el aviso de guardarlo. */
 .access { display: grid; gap: 12px; }

@@ -22,6 +22,18 @@ export function goalProgress(totalUsdc: bigint, copPerUsd: string, goalPesos?: s
   return { raisedCop, goalCop, percent: Math.min(100, percent), reached: raisedCop >= goalCop };
 }
 
+/**
+ * Avance de varias campañas a la vez: lo recaudado en las que tienen meta entre la suma de sus metas
+ * (0 a 100). Las campañas sin límite no cuentan; sin ninguna meta no hay avance que mostrar (null).
+ */
+export function overallProgress(parts: readonly GoalProgress[]): number | null {
+  const withGoal = parts.filter((p): p is GoalProgress & { goalCop: bigint } => p.goalCop !== null);
+  if (withGoal.length === 0) return null;
+  const raised = withGoal.reduce((sum, p) => sum + p.raisedCop, 0n);
+  const goal = withGoal.reduce((sum, p) => sum + p.goalCop, 0n);
+  return Math.min(100, Number(mulDiv(raised, 1000n, goal)) / 10);
+}
+
 /** Meta válida: pesos enteros positivos, hasta 12 dígitos. */
 export function isValidGoal(value: unknown): value is string {
   return typeof value === "string" && /^[1-9]\d{0,11}$/.test(value);
