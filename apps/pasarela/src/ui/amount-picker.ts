@@ -1,5 +1,5 @@
 import { STROOPS_PER_UNIT, formatStroops, fromStroops, mulDiv, parseUserAmount, pesosToUsdc, toStroops } from "../lib/amounts";
-import { copPerUsd } from "../lib/rates";
+import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
 import { h } from "./dom";
 
 /** Dólares digitales → pesos, redondeado al millar más cercano (mínimo $1.000). */
@@ -17,7 +17,7 @@ const pesos = (units: bigint) => `$${formatStroops(units * STROOPS_PER_UNIT, 0)}
  * Stellar). Solo si el enlace trae un monto fijo (`suggestedUsdc`) el campo arranca con él escrito.
  */
 export function amountPicker(suggestedUsdc: string | null, onChange: (usdc: string | null, label: string) => void): HTMLElement {
-  let rate = "3440";
+  let rate = FALLBACK_RATE;
   let touched = false; // si la persona ya escribió algo, no se le cambia el monto
   const input = h("input", {
     class: "field amount-input",
