@@ -6,7 +6,7 @@ import type { AccountStatus } from "../wallet/prepare-account";
 import { cobrar } from "./cobrar";
 
 const FOUNDATION = "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW";
-const TREASURY = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
+const OWN_TREASURY = "CDMFCWRNCSLMR7O2WPDBDITI7CHI5255VUESJ2Y5OATZ2DE4NO7TNMTM";
 
 // La cuenta de prueba se controla desde la prueba: así se ve cada estado sin ir a la red.
 const account = vi.hoisted(() => ({
@@ -30,7 +30,9 @@ const set = (s: AccountStatus) => {
 };
 const chain = vi.hoisted(() => ({ publish: vi.fn(async () => undefined) }));
 vi.mock("../lib/foundation", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/foundation")>()), publishFoundation: chain.publish }));
-vi.mock("../wallet/demo", () => ({ restoreDemo: () => ({ kind: "demo", publicKey: "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW", sign: async (x: string) => x }) }));
+const treasury = vi.hoisted(() => ({ ensure: vi.fn() }));
+vi.mock("../lib/treasury", () => ({ ensureTreasury: treasury.ensure }));
+vi.mock("../wallet/demo", () => ({ demoSecret: () => "SDEMOSECRET", restoreDemo: () => ({ kind: "demo", publicKey: "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW", sign: async (x: string) => x }) }));
 const live = vi.hoisted(() => vi.fn());
 vi.mock("../ui/campaign-live", () => ({ campaignLive: live }));
 vi.mock("qrcode", () => ({ toCanvas: vi.fn(async () => undefined) }));
@@ -54,6 +56,7 @@ beforeEach(() => {
   location.hash = "";
   localStorage.clear();
   chain.publish.mockClear();
+  treasury.ensure.mockReset().mockImplementation(async () => ({ treasury: OWN_TREASURY, treasuryAt: Date.now() }));
   account.status = { kind: "creating", step: "crear" };
   account.retry.mockReset();
   live.mockReset().mockImplementation(() => document.createElement("section"));
@@ -93,7 +96,7 @@ describe("Recibir donaciones: tu campaña", () => {
     expect(goal.value).toBe("$10.000.000");
   });
 
-  it("con meta: el enlace lleva la meta, la cuenta y la tesorería Truway", async () => {
+  it("con meta: el enlace lleva la meta, la cuenta y la tesorería propia de la fundación", async () => {
     const el = cobrar();
     set({ kind: "ready", publicKey: FOUNDATION });
     await flush();
@@ -101,30 +104,33 @@ describe("Recibir donaciones: tu campaña", () => {
     type(input(el, "Útiles escolares 2027"), "Útiles 2027");
     type(el.querySelector<HTMLInputElement>(".goal-amount")!, "2.000.000");
     button(el, "Crear enlace").click();
+    await flush();
     const charge = createdCharge();
-    expect(charge).toMatchObject({ to: FOUNDATION, asset: "USDC", amount: "12.5", merchant: "Fundación Luz", title: "Útiles 2027", treasury: TREASURY, goal: "2000000" });
+    expect(charge).toMatchObject({ to: FOUNDATION, asset: "USDC", amount: "12.5", merchant: "Fundación Luz", title: "Útiles 2027", treasury: OWN_TREASURY, goal: "2000000" });
     expect(charge.campaign).toBe(charge.memo);
   });
 
-  it("sin límite: el enlace no lleva meta y el nombre vacío queda como Mi fundación", () => {
+  it("sin límite: el enlace no lleva meta y el nombre vacío queda como Mi fundación", async () => {
     const el = cobrar();
     set({ kind: "ready", publicKey: FOUNDATION });
     button(el, "Sin límite").click();
     expect(el.querySelector<HTMLElement>(".goal-box")!.hidden).toBe(true);
     expect(el.textContent).toContain("Sin límite: la campaña recibe donaciones sin una cifra final.");
     button(el, "Crear enlace").click();
+    await flush();
     const charge = createdCharge();
     expect(charge.goal).toBeUndefined();
     expect(charge.merchant).toBe("Mi fundación");
   });
 
-  it("con meta pero sin escribirla no crea el enlace y lleva al campo", () => {
+  it("con meta pero sin escribirla no crea el enlace y lleva al campo", async () => {
     const el = cobrar();
     document.body.append(el);
     set({ kind: "ready", publicKey: FOUNDATION });
     button(el, "Sin límite").click();
     button(el, "Con meta").click();
     button(el, "Crear enlace").click();
+    await flush();
     expect(el.querySelector(".goal-amount")).not.toBeNull();
     expect(document.activeElement).toBe(el.querySelector(".goal-amount"));
   });
@@ -136,6 +142,7 @@ describe("Recibir donaciones: tu campaña", () => {
     type(input(el, "Útiles escolares 2027"), "Útiles 2027");
     type(el.querySelector<HTMLInputElement>(".goal-amount")!, "2.000.000");
     button(el, "Crear enlace").click();
+    await flush();
     const charge = createdCharge();
     const saved = localFoundation(FOUNDATION);
     expect(saved.name).toBe("Fundación Luz");
@@ -150,6 +157,7 @@ describe("Recibir donaciones: tu campaña", () => {
     set({ kind: "ready", publicKey: FOUNDATION });
     button(el, "Sin límite").click();
     button(el, "Crear enlace").click();
+    await flush();
     await flush();
     expect(createdCharge().merchant).toBe("Mi fundación");
     expect(localFoundation(FOUNDATION).campaigns).toHaveLength(1);
@@ -168,5 +176,37 @@ describe("Recibir donaciones: tu campaña", () => {
     type(input(el, "Ej. Fundación Manos Unidas"), "Otra");
     set({ kind: "ready", publicKey: FOUNDATION });
     expect(input(el, "Ej. Fundación Manos Unidas").value).toBe("Otra");
+  });
+
+  it("al crear la primera campaña prepara la tesorería de la fundación y avisa mientras tanto", async () => {
+    let finish: (v: { treasury: string; treasuryAt: number }) => void = () => undefined;
+    treasury.ensure.mockImplementation(() => new Promise((r) => (finish = r)));
+    const el = cobrar();
+    set({ kind: "ready", publicKey: FOUNDATION });
+    button(el, "Sin límite").click();
+    button(el, "Crear enlace").click();
+    await flush();
+    expect(el.textContent).toContain("Creando la tesorería de tu fundación");
+    expect(location.hash).toBe("");
+    expect(treasury.ensure).toHaveBeenCalledWith(expect.objectContaining({ publicKey: FOUNDATION }), "SDEMOSECRET");
+    finish({ treasury: OWN_TREASURY, treasuryAt: Date.now() });
+    await flush();
+    expect(createdCharge().treasury).toBe(OWN_TREASURY);
+  });
+
+  it("si no se puede crear la tesorería lo dice, no avanza y deja volver a intentar", async () => {
+    treasury.ensure.mockRejectedValueOnce(new Error("No pudimos crear la tesorería de tu fundación. Tu campaña no se perdió: inténtalo de nuevo."));
+    const el = cobrar();
+    set({ kind: "ready", publicKey: FOUNDATION });
+    button(el, "Sin límite").click();
+    button(el, "Crear enlace").click();
+    await flush();
+    expect(el.querySelector(".account-status.failed")!.textContent).toContain("No pudimos crear la tesorería");
+    expect(location.hash).toBe("");
+    expect(localFoundation(FOUNDATION).campaigns).toHaveLength(0);
+    expect(button(el, "Crear enlace").disabled).toBe(false);
+    button(el, "Crear enlace").click();
+    await flush();
+    expect(createdCharge().treasury).toBe(OWN_TREASURY);
   });
 });

@@ -4,10 +4,11 @@ import { encodeCharge, newMemo } from "../lib/charge";
 import { localFoundation, publishFoundation, rememberCampaign, type FoundationCampaign } from "../lib/foundation";
 import { isValidGoal } from "../lib/goal";
 import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
+import { ensureTreasury } from "../lib/treasury";
 import { backLink } from "../ui/back-link";
 import { STEP_LABELS } from "../ui/demo-steps";
 import { h, mount } from "../ui/dom";
-import { restoreDemo } from "../wallet/demo";
+import { demoSecret, restoreDemo } from "../wallet/demo";
 import { prepareAccount, type AccountStatus, type PreparedAccount } from "../wallet/prepare-account";
 
 /**
@@ -31,7 +32,10 @@ const fieldGroup = (label: string, input: HTMLElement, help?: string) =>
 function saveToFoundation(publicKey: string, name: string, campaign: FoundationCampaign): void {
   rememberCampaign(publicKey, name, campaign);
   const wallet = restoreDemo("cobrar");
-  if (wallet?.publicKey === publicKey) void publishFoundation(wallet, { name: name || localFoundation(publicKey).name, campaigns: [campaign] }).catch(() => undefined);
+  if (wallet?.publicKey !== publicKey) return;
+  const { treasury, treasuryAt } = localFoundation(publicKey);
+  const own = treasury && treasuryAt !== undefined ? { treasury, treasuryAt } : {};
+  void publishFoundation(wallet, { name: name || localFoundation(publicKey).name, ...own, campaigns: [campaign] }).catch(() => undefined);
 }
 
 /**
@@ -101,14 +105,37 @@ function campaignStep(root: HTMLElement, account: PreparedAccount): void {
     accountLine.replaceChildren(h("span", { class: "account-dot", "aria-hidden": "true" }), text, ...(s.kind === "failed" ? [retry] : []));
     go.disabled = s.kind !== "ready";
   };
-  go.addEventListener("click", () => {
+  /** La tesorería propia de la fundación: se crea la primera vez y después se reutiliza. */
+  const prepareTreasury = async (publicKey: string): Promise<string | undefined> => {
+    const wallet = restoreDemo("cobrar");
+    const secret = demoSecret("cobrar");
+    if (!wallet || !secret || wallet.publicKey !== publicKey) return undefined;
+    accountLine.className = "account-status";
+    accountLine.replaceChildren(h("span", { class: "account-dot", "aria-hidden": "true" }), "Creando la tesorería de tu fundación…");
+    go.disabled = true;
+    try {
+      return (await ensureTreasury(wallet, secret)).treasury;
+    } catch (e) {
+      accountLine.className = "account-status failed";
+      accountLine.replaceChildren(h("span", { class: "account-dot", "aria-hidden": "true" }), e instanceof Error ? e.message : "No pudimos crear la tesorería de tu fundación.");
+      go.disabled = false;
+      throw e;
+    }
+  };
+  go.addEventListener("click", async () => {
     const ready = account.status();
     if (ready.kind !== "ready") return;
     const g = goalPesos();
     if (!unlimited && !g) return goal.focus();
     const memo = newMemo();
     const goalValue = unlimited || !g ? undefined : g;
-    const charge = buildCampaignCharge({ to: ready.publicKey, name: name.value, title: title.value, id: memo, goal: goalValue, copPerUsd: rate });
+    let treasury: string | undefined;
+    try {
+      treasury = await prepareTreasury(ready.publicKey);
+    } catch {
+      return; // el mensaje ya está en pantalla y el botón queda listo para reintentar
+    }
+    const charge = buildCampaignCharge({ to: ready.publicKey, name: name.value, title: title.value, id: memo, goal: goalValue, copPerUsd: rate, ...(treasury ? { treasury } : {}) });
     saveToFoundation(ready.publicKey, name.value.trim(), { id: memo, ...(goalValue ? { goal: goalValue } : {}), title: title.value.trim(), at: Date.now() });
     // La pantalla de la campaña tiene su propia dirección: así "← Volver" desde el panel regresa al QR.
     location.hash = `#/campana/${encodeCharge(charge)}`;
