@@ -15,13 +15,16 @@ const m = vi.hoisted(() => ({
   load: vi.fn(),
   local: vi.fn(),
   total: vi.fn(),
+  balance: vi.fn(),
+  withdraw: vi.fn(),
   donations: vi.fn(),
   secret: vi.fn(),
   forget: vi.fn(),
 }));
 vi.mock("../wallet/demo", () => ({ restoreDemo: () => m.wallet, demoSecret: m.secret, forgetDemo: m.forget }));
 vi.mock("../lib/foundation", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/foundation")>()), loadFoundation: m.load, localFoundation: m.local }));
-vi.mock("../lib/truway", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/truway")>()), campaignTotal: m.total, campaignDonations: m.donations }));
+vi.mock("../lib/truway", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/truway")>()), campaignTotal: m.total, campaignBalance: m.balance, campaignDonations: m.donations }));
+vi.mock("../lib/withdraw", () => ({ withdraw: m.withdraw }));
 vi.mock("../lib/rates", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/rates")>()), copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 
 const usdc = (n: number) => BigInt(n) * 10_000_000n;
@@ -50,6 +53,8 @@ beforeEach(() => {
   m.load.mockReset().mockResolvedValue(foundation);
   m.local.mockReset().mockReturnValue({ name: "", campaigns: [] });
   m.total.mockReset().mockResolvedValue(usdc(25));
+  m.balance.mockReset().mockResolvedValue(usdc(25));
+  m.withdraw.mockReset().mockResolvedValue({ hash: "h1", amount: usdc(25) });
   m.donations.mockReset().mockResolvedValue({ donations: [], latestLedger: 1 });
   m.secret.mockReset().mockReturnValue(SECRET);
   m.forget.mockReset();
@@ -369,5 +374,57 @@ describe("Mi fundación: tesorería propia", () => {
   it("sin tesorería propia, todo sigue en la de demostración", async () => {
     await open();
     expect(m.total).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD");
+  });
+});
+
+describe("Mi fundación: retirar", () => {
+  const withOwnTreasury: Foundation = { ...foundation, treasury: OWN, treasuryAt: 1_700_000_001_500 };
+  const withdrawButton = (card: Element) => [...card.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.startsWith("Retirar"))!;
+
+  it("una campaña con tesorería propia muestra lo disponible y deja retirar", async () => {
+    m.load.mockResolvedValue(withOwnTreasury);
+    const el = await open();
+    const card = el.querySelector(".fcampaign")!;
+    expect(m.balance).toHaveBeenCalledWith(OWN, "MxT-AB23CD");
+    expect(card.textContent).toContain("Disponible para retirar: $100.000");
+    expect(withdrawButton(card).disabled).toBe(false);
+  });
+
+  it("una campaña de la tesorería de demostración no se puede retirar", async () => {
+    m.load.mockResolvedValue(withOwnTreasury);
+    const el = await open();
+    const old = el.querySelectorAll(".fcampaign")[1];
+    expect(old.textContent).toContain("tesorería de demostración");
+    expect(withdrawButton(old)).toBeUndefined();
+    expect(m.balance).not.toHaveBeenCalledWith(TREASURY, expect.anything());
+  });
+
+  it("al retirar usa la cuenta de la fundación, su llave y todo lo disponible", async () => {
+    m.load.mockResolvedValue(withOwnTreasury);
+    const el = await open();
+    withdrawButton(el.querySelector(".fcampaign")!).click();
+    await flush();
+    expect(m.withdraw).toHaveBeenCalledWith(expect.objectContaining({ publicKey: KEY }), SECRET, OWN, "MxT-AB23CD", usdc(25), expect.any(Function));
+    expect(el.querySelector(".fcampaign")!.textContent).toContain("Retiraste $100.000");
+  });
+
+  it("al terminar vuelve a leer lo recaudado, que no baja", async () => {
+    m.load.mockResolvedValue(withOwnTreasury);
+    const el = await open();
+    const before = m.total.mock.calls.length;
+    withdrawButton(el.querySelector(".fcampaign")!).click();
+    await flush();
+    expect(m.total.mock.calls.length).toBeGreaterThan(before);
+    expect(el.querySelector(".fcampaign")!.textContent).toContain("de $2.000.000");
+  });
+
+  it("si no está la llave de la cuenta, lo dice sin intentar el retiro", async () => {
+    m.load.mockResolvedValue(withOwnTreasury);
+    m.secret.mockReturnValue(null);
+    const el = await open();
+    withdrawButton(el.querySelector(".fcampaign")!).click();
+    await flush();
+    expect(m.withdraw).not.toHaveBeenCalled();
+    expect(el.querySelector(".fcampaign [role='alert']")!.textContent).toMatch(/llave|acceso/i);
   });
 });

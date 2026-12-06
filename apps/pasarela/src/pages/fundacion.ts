@@ -5,7 +5,8 @@ import { forgetEmail, readEmail } from "../lib/credentials";
 import { loadFoundation, localFoundation, treasuryFor, type Foundation, type FoundationCampaign } from "../lib/foundation";
 import { goalProgress, overallProgress, type GoalProgress } from "../lib/goal";
 import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
-import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
+import { TRUWAY, campaignBalance, campaignDonations, campaignTotal, type Donation } from "../lib/truway";
+import { withdraw } from "../lib/withdraw";
 import { accessCode } from "../ui/access-code";
 import { backLink } from "../ui/back-link";
 import { dashSidebar } from "../ui/dash-sidebar";
@@ -14,6 +15,7 @@ import { firstCampaignInvite } from "../ui/first-campaign";
 import { foundationOverview, type OverviewDonation } from "../ui/foundation-overview";
 import { goalBar } from "../ui/goal-bar";
 import { icon } from "../ui/icons";
+import { withdrawBox } from "../ui/withdraw-box";
 import { demoSecret, forgetDemo, restoreDemo } from "../wallet/demo";
 import type { Wallet } from "../wallet/types";
 
@@ -33,21 +35,43 @@ function campaignCard(wallet: Wallet, foundation: Foundation, c: FoundationCampa
   // Cada campaña lee de la tesorería donde cayeron sus donaciones: la propia de la fundación o la de demostración.
   const treasury = treasuryFor(foundation, c);
   const charge = buildCampaignCharge({ to: wallet.publicKey, name: foundation.name, title: c.title, id: c.id, goal: c.goal, copPerUsd: rate, treasury });
-  // Si no se pueden leer las donaciones, el total igual se muestra: una falla no esconde la otra.
-  const donations = campaignDonations(treasury, c.id).then((page) => page.donations, () => [] as Donation[]);
-  Promise.all([campaignTotal(treasury, c.id), donations]).then(
-    ([total, list]) => {
-      status.hidden = true;
-      bar.el.hidden = false;
-      bar.update(goalProgress(total, rate, c.goal));
-      onData(c, total, list);
+  // Solo se retira de la tesorería propia: la de demostración es compartida por todas las fundaciones.
+  const own = treasury !== TRUWAY.demoTreasury;
+  let balance = 0n;
+  const box = withdrawBox({
+    rate,
+    withdrawable: own,
+    run: (onStep) => {
+      const secret = demoSecret("cobrar");
+      if (!secret) return Promise.reject(new Error("No encontramos la llave de tu cuenta en este navegador. Entra de nuevo con tu correo o tu código de acceso."));
+      return withdraw(wallet, secret, treasury, c.id, balance, onStep);
     },
-    () => (status.textContent = "No pudimos leer lo recaudado ahora. Inténtalo de nuevo en un momento."),
-  );
+    onDone: () => load(),
+  });
+  const load = () => {
+    // Si no se pueden leer las donaciones, el total igual se muestra: una falla no esconde la otra.
+    const donations = campaignDonations(treasury, c.id).then((page) => page.donations, () => [] as Donation[]);
+    const available = own ? campaignBalance(treasury, c.id).catch(() => null) : Promise.resolve(null);
+    return Promise.all([campaignTotal(treasury, c.id), donations, available]).then(
+      ([total, list, left]) => {
+        status.hidden = true;
+        bar.el.hidden = false;
+        bar.update(goalProgress(total, rate, c.goal));
+        if (left !== null) {
+          balance = left;
+          box.setBalance(left);
+        }
+        onData(c, total, list);
+      },
+      () => (status.textContent = "No pudimos leer lo recaudado ahora. Inténtalo de nuevo en un momento."),
+    );
+  };
+  void load();
   return h("li", { class: "card fcampaign" },
     h("div", { class: "fcampaign-head" }, h("strong", {}, c.title || "Campaña sin causa"), h("span", { class: "muted" }, `código ${c.id}`)),
     bar.el,
     status,
+    box.el,
     h("div", { class: "saved-links" },
       h("a", { href: `#/campana/${encodeCharge(charge)}` }, "Compartir enlace y QR"),
       h("a", { href: `#/panel/${treasury}/${c.id}${c.goal ? `/${c.goal}` : ""}` }, "Panel público")));

@@ -28,6 +28,8 @@ export function withdrawBox(options: WithdrawBoxOptions): { el: HTMLElement; set
   const el = h("div", { class: "withdraw" }, line, error, receipt, go, note);
   let balance: bigint | null = null;
   let busy = false;
+  /** Lo último que se retiró, para que no desaparezca cuando la pantalla vuelve a leer el saldo. */
+  let withdrawnText = "";
 
   if (!options.withdrawable) {
     el.replaceChildren(h("p", { class: "muted" }, "Esta campaña recibió donaciones en la tesorería de demostración, que es compartida: de ahí no se puede retirar. Las campañas nuevas usan la tesorería propia de tu fundación."));
@@ -36,7 +38,8 @@ export function withdrawBox(options: WithdrawBoxOptions): { el: HTMLElement; set
   const refresh = () => {
     if (!options.withdrawable || balance === null) return;
     const hasFunds = balance > 0n;
-    line.textContent = hasFunds ? `Disponible para retirar: ${pesos(balance)} (${formatStroops(balance, 2)} dólares digitales)` : "Todavía no hay nada para retirar.";
+    const available = hasFunds ? `Disponible para retirar: ${pesos(balance)} (${formatStroops(balance, 2)} dólares digitales)` : "Todavía no hay nada para retirar.";
+    line.textContent = withdrawnText ? (hasFunds ? `${withdrawnText} ${available}` : withdrawnText) : available;
     go.textContent = hasFunds ? `Retirar ${pesos(balance)}` : "Retirar";
     go.disabled = busy || !hasFunds;
   };
@@ -49,7 +52,8 @@ export function withdrawBox(options: WithdrawBoxOptions): { el: HTMLElement; set
     receipt.hidden = true;
     try {
       const done = await options.run((label) => (line.textContent = label));
-      line.textContent = `Retiraste ${pesos(done.amount)} a tu cuenta.`;
+      withdrawnText = `Retiraste ${pesos(done.amount)} a tu cuenta.`;
+      line.textContent = withdrawnText;
       receipt.replaceChildren(h("a", { href: NETWORK.explorerTx(done.hash), target: "_blank", rel: "noopener noreferrer" }, "Ver el comprobante en Stellar Expert"));
       receipt.hidden = false;
       balance = 0n;
