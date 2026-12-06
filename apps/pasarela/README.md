@@ -55,7 +55,7 @@ se consulta directo a Horizon testnet (`https://horizon-testnet.stellar.org`).
 Comercio                          Red Stellar (testnet)                    Cliente
 ────────                          ─────────────────────                    ───────
 1. Escribe $35.000 COP
-   → 10,17 USDC (tasa de ref.)
+   → 10,17 USDC (TRM oficial)
 2. Comparte QR / enlace  ──────────────────────────────────────────────►  3. Abre el enlace
                                                                           4. Elige con qué paga
                                                                              (XLM o USDC)
@@ -108,7 +108,7 @@ apps/pasarela/
 │   │   ├── network.ts        testnet, Horizon, activos XLM y USDC
 │   │   ├── charge.ts         el cobro: tipo, memo, codificar/decodificar el enlace
 │   │   ├── sep7.ts           URI web+stellar:pay para billeteras
-│   │   ├── rates.ts          tasa de referencia COP/USD con respaldo
+│   │   ├── rates.ts          TRM oficial de hoy (datos.gov.co), tasa del mercado de respaldo
 │   │   ├── quotes.ts         cotización con strictReceivePaths de Horizon
 │   │   ├── payments.ts       construir y enviar el pago; errores en lenguaje claro
 │   │   └── listener.ts       escuchar pagos del comercio por memo
