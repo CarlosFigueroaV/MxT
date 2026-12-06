@@ -7,6 +7,7 @@ import { fundacion } from "./fundacion";
 
 const KEY = "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW";
 const TREASURY = "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN";
+const OWN = "CDMFCWRNCSLMR7O2WPDBDITI7CHI5255VUESJ2Y5OATZ2DE4NO7TNMTM";
 const SECRET = "SBNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MHGBGS46GSNU";
 
 const m = vi.hoisted(() => ({
@@ -19,7 +20,7 @@ const m = vi.hoisted(() => ({
   forget: vi.fn(),
 }));
 vi.mock("../wallet/demo", () => ({ restoreDemo: () => m.wallet, demoSecret: m.secret, forgetDemo: m.forget }));
-vi.mock("../lib/foundation", () => ({ loadFoundation: m.load, localFoundation: m.local }));
+vi.mock("../lib/foundation", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/foundation")>()), loadFoundation: m.load, localFoundation: m.local }));
 vi.mock("../lib/truway", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/truway")>()), campaignTotal: m.total, campaignDonations: m.donations }));
 vi.mock("../lib/rates", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/rates")>()), copPerUsd: async () => ({ copPerUsd: "4000", source: "prueba", estimated: false }) }));
 
@@ -340,5 +341,33 @@ describe("Mi fundación: código de acceso y salir", () => {
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("código de acceso"));
     expect(m.forget).toHaveBeenCalledWith("cobrar");
     expect(location.hash).toBe("#/");
+  });
+});
+
+describe("Mi fundación: tesorería propia", () => {
+  const withOwnTreasury: Foundation = { ...foundation, treasury: OWN, treasuryAt: 1_700_000_001_500 };
+
+  it("lee las donaciones de cada campaña en la tesorería que le corresponde", async () => {
+    m.load.mockResolvedValue(withOwnTreasury);
+    await open();
+    // MxT-AB23CD se creó después de la tesorería propia; MxT-ZZ99YY, antes.
+    expect(m.total).toHaveBeenCalledWith(OWN, "MxT-AB23CD");
+    expect(m.total).toHaveBeenCalledWith(TREASURY, "MxT-ZZ99YY");
+  });
+
+  it("el panel público y el enlace de cada campaña apuntan a su tesorería", async () => {
+    m.load.mockResolvedValue(withOwnTreasury);
+    const el = await open();
+    const panels = [...el.querySelectorAll<HTMLAnchorElement>('a[href^="#/panel/"]')].map((a) => a.getAttribute("href"));
+    expect(panels).toContain(`#/panel/${OWN}/MxT-AB23CD/2000000`);
+    expect(panels).toContain(`#/panel/${TREASURY}/MxT-ZZ99YY`);
+    const share = [...el.querySelectorAll<HTMLAnchorElement>('a[href^="#/campana/"]')].map((a) => decodeCharge(a.getAttribute("href")!.slice("#/campana/".length)));
+    expect(share.find((c) => c.campaign === "MxT-AB23CD")?.treasury).toBe(OWN);
+    expect(share.find((c) => c.campaign === "MxT-ZZ99YY")?.treasury).toBe(TREASURY);
+  });
+
+  it("sin tesorería propia, todo sigue en la de demostración", async () => {
+    await open();
+    expect(m.total).toHaveBeenCalledWith(TREASURY, "MxT-AB23CD");
   });
 });

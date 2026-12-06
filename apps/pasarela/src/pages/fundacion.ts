@@ -2,10 +2,10 @@ import { buildCampaignCharge } from "../lib/campaign-charge";
 import { encodeCharge } from "../lib/charge";
 import { countryName } from "../lib/countries";
 import { forgetEmail, readEmail } from "../lib/credentials";
-import { loadFoundation, localFoundation, type Foundation, type FoundationCampaign } from "../lib/foundation";
+import { loadFoundation, localFoundation, treasuryFor, type Foundation, type FoundationCampaign } from "../lib/foundation";
 import { goalProgress, overallProgress, type GoalProgress } from "../lib/goal";
 import { FALLBACK_RATE, copPerUsd } from "../lib/rates";
-import { TRUWAY, campaignDonations, campaignTotal, type Donation } from "../lib/truway";
+import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { accessCode } from "../ui/access-code";
 import { backLink } from "../ui/back-link";
 import { dashSidebar } from "../ui/dash-sidebar";
@@ -26,14 +26,16 @@ type OnCampaignData = (c: FoundationCampaign, total: bigint, donations: Donation
 type View = "loading" | "welcome" | "dashboard";
 
 /** Una campaña de la fundación: su causa, lo recaudado frente a su meta y a dónde ir desde ahí. */
-function campaignCard(wallet: Wallet, name: string, c: FoundationCampaign, rate: string, onData: OnCampaignData): HTMLElement {
+function campaignCard(wallet: Wallet, foundation: Foundation, c: FoundationCampaign, rate: string, onData: OnCampaignData): HTMLElement {
   const bar = goalBar();
   const status = h("p", { class: "muted", role: "status" }, "Leyendo lo recaudado en Truway…");
   bar.el.hidden = true;
-  const charge = buildCampaignCharge({ to: wallet.publicKey, name, title: c.title, id: c.id, goal: c.goal, copPerUsd: rate });
+  // Cada campaña lee de la tesorería donde cayeron sus donaciones: la propia de la fundación o la de demostración.
+  const treasury = treasuryFor(foundation, c);
+  const charge = buildCampaignCharge({ to: wallet.publicKey, name: foundation.name, title: c.title, id: c.id, goal: c.goal, copPerUsd: rate, treasury });
   // Si no se pueden leer las donaciones, el total igual se muestra: una falla no esconde la otra.
-  const donations = campaignDonations(TRUWAY.demoTreasury, c.id).then((page) => page.donations, () => [] as Donation[]);
-  Promise.all([campaignTotal(TRUWAY.demoTreasury, c.id), donations]).then(
+  const donations = campaignDonations(treasury, c.id).then((page) => page.donations, () => [] as Donation[]);
+  Promise.all([campaignTotal(treasury, c.id), donations]).then(
     ([total, list]) => {
       status.hidden = true;
       bar.el.hidden = false;
@@ -48,7 +50,7 @@ function campaignCard(wallet: Wallet, name: string, c: FoundationCampaign, rate:
     status,
     h("div", { class: "saved-links" },
       h("a", { href: `#/campana/${encodeCharge(charge)}` }, "Compartir enlace y QR"),
-      h("a", { href: `#/panel/${TRUWAY.demoTreasury}/${c.id}${c.goal ? `/${c.goal}` : ""}` }, "Panel público")));
+      h("a", { href: `#/panel/${treasury}/${c.id}${c.goal ? `/${c.goal}` : ""}` }, "Panel público")));
 }
 
 function emptyAccount(): HTMLElement {
@@ -134,7 +136,7 @@ export function fundacion(): HTMLElement {
       results.set(c.id, { total, goal: goalProgress(total, rate, c.goal), donations: donations.map((d) => ({ ...d, campaign: c.title })) });
       draw(rate);
     };
-    list.replaceChildren(...f.campaigns.map((c) => campaignCard(wallet, f.name, c, rate, onData)));
+    list.replaceChildren(...f.campaigns.map((c) => campaignCard(wallet, f, c, rate, onData)));
     setView("dashboard");
   };
 
