@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:medir": "playwright test --config playwright.medir.config.ts",
     "deploy:pages": "node scripts/deploy-pages.mjs"
   },
   "dependencies": {
