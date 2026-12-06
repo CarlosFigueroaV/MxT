@@ -71,6 +71,18 @@ describe("el segundo administrador de la demostración", () => {
   });
 });
 
+describe("en el navegador no existe Buffer", () => {
+  it("derivar al segundo administrador y crear la tesorería no lo necesitan", async () => {
+    vi.stubGlobal("Buffer", undefined);
+    try {
+      const coAdmin = coAdminKeypair(founder.secret());
+      await expect(createTreasury(wallet, coAdmin)).resolves.toBe(OWN);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("crear la tesorería de la fundación", () => {
   it("crea el contrato oficial con dos administradores distintos y los dólares digitales", async () => {
     const coAdmin = coAdminKeypair(founder.secret());

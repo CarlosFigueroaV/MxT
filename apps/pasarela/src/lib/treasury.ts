@@ -20,9 +20,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FAILED = "No pudimos crear la tesorería de tu fundación. Tu campaña no se perdió: inténtalo de nuevo.";
 const POLL_TRIES = 40;
 
+/** Texto hexadecimal a bytes. El navegador no tiene `Buffer`, así que no se usa. */
+const fromHex = (hex: string): Uint8Array => Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
+
 /** Segundo administrador de la demostración: sale siempre igual de la llave de la fundación. */
 export function coAdminKeypair(secret: string): Keypair {
-  return Keypair.fromRawEd25519Seed(Buffer.from(hash(new TextEncoder().encode(`mxt:coadmin:${secret}`))));
+  return Keypair.fromRawEd25519Seed(hash(new TextEncoder().encode(`mxt:coadmin:${secret}`)));
 }
 
 /** Fondos de prueba para que el segundo administrador pueda firmar. Si la cuenta ya existe, está bien. */
@@ -45,8 +48,8 @@ export async function createTreasury(wallet: Wallet, coAdmin: Keypair): Promise<
   const admins = xdr.ScVal.scvVec([new Address(wallet.publicKey).toScVal(), new Address(coAdmin.publicKey()).toScVal()]);
   const create = Operation.createCustomContract({
     address: new Address(wallet.publicKey),
-    wasmHash: Buffer.from(CURRENT_TREASURY_WASM, "hex"),
-    salt: Buffer.from(Keypair.random().rawPublicKey()),
+    wasmHash: fromHex(CURRENT_TREASURY_WASM),
+    salt: Keypair.random().rawPublicKey(),
     constructorArgs: [admins, new Address(ASSETS.USDC.asset().contractId(NETWORK.passphrase)).toScVal(), xdr.ScVal.scvSymbol("USDC")],
   });
   const built = new TransactionBuilder(await server.getAccount(wallet.publicKey), { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
