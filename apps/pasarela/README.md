@@ -55,7 +55,7 @@ se consulta directo a Horizon testnet (`https://horizon-testnet.stellar.org`).
 Comercio                          Red Stellar (testnet)                    Cliente
 ────────                          ─────────────────────                    ───────
 1. Escribe $35.000 COP
-   → 10,17 USDC (TRM oficial)
+   → 9,93 USDC (TRM oficial)
 2. Comparte QR / enlace  ──────────────────────────────────────────────►  3. Abre el enlace
                                                                           4. Elige con qué paga
                                                                              (XLM o USDC)
