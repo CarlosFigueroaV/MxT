@@ -1,0 +1,75 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pollarStep } from "./pollar-step";
+
+afterEach(() => document.body.replaceChildren());
+
+function make(overrides: Partial<Parameters<typeof pollarStep>[0]> = {}): { el: HTMLElement; onPaid: ReturnType<typeof vi.fn>; onBack: ReturnType<typeof vi.fn> } {
+  const onPaid = vi.fn();
+  const onBack = vi.fn();
+  const openWindow = vi.fn(() => ({ closed: false, close: vi.fn() }));
+  vi.stubGlobal("open", openWindow);
+  const el = pollarStep({
+    amountCop: "10000",
+    merchant: "Fundación Luz",
+    startDeposit: vi.fn(async () => ({ url: "https://sandbox-anchor.pollar.xyz/interactive/x?token=t", id: "x" })),
+    waitForCop: vi.fn(async () => "9600"),
+    wallet: { publicKey: "GAAAA", sign: vi.fn(async (xdr: string) => xdr) },
+    onPaid,
+    onBack,
+    ...overrides,
+  });
+  document.body.append(el);
+  return { el, onPaid, onBack };
+}
+
+const button = (el: HTMLElement, text: string) => [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(text))!;
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+beforeEach(() => vi.restoreAllMocks());
+
+describe("paso de pago con Pollar", () => {
+  it("muestra el monto, el ancla y explica que es una pasarela real", () => {
+    const { el } = make();
+    expect(el.textContent).toContain("Pollar");
+    expect(el.textContent).toContain("10.000 COP");
+    expect(el.textContent).toContain("Fundación Luz");
+    expect(el.textContent).toMatch(/pasarela.*real|sandbox/i);
+  });
+
+  it("al pulsar «Abrir pasarela» pide el depósito y abre la URL", async () => {
+    const start = vi.fn(async () => ({ url: "https://sandbox-anchor.pollar.xyz/interactive/abc?t=x", id: "abc" }));
+    const { el } = make({ startDeposit: start });
+    const openWindow = vi.fn(() => ({ closed: false, close: vi.fn() }));
+    vi.stubGlobal("open", openWindow);
+    button(el, "Abrir pasarela").click();
+    await flush();
+    expect(start).toHaveBeenCalledOnce();
+    expect(openWindow).toHaveBeenCalledWith("https://sandbox-anchor.pollar.xyz/interactive/abc?t=x", expect.anything(), expect.anything());
+  });
+
+  it("cuando llega el COP, dice cuánto llegó y llama onPaid con el monto", async () => {
+    const wait = vi.fn(async () => "9600");
+    const { el, onPaid } = make({ waitForCop: wait });
+    button(el, "Abrir pasarela").click();
+    for (let i = 0; i < 10; i++) await flush();
+    expect(onPaid).toHaveBeenCalledWith("10000");
+    expect(el.textContent).toContain("9.600");
+  });
+
+  it("si el ancla falla, lo dice sin jerga y deja volver a intentar", async () => {
+    const start = vi.fn(async () => { throw new Error("El sandbox de Pollar no está disponible. Inténtalo en un minuto."); });
+    const { el, onPaid } = make({ startDeposit: start });
+    button(el, "Abrir pasarela").click();
+    for (let i = 0; i < 5; i++) await flush();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain("sandbox de Pollar");
+    expect(onPaid).not.toHaveBeenCalled();
+    expect(button(el, "Abrir pasarela").disabled).toBe(false);
+  });
+
+  it("deja volver al monto con «Cambiar monto»", () => {
+    const { el, onBack } = make();
+    button(el, "Cambiar monto").click();
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+});
