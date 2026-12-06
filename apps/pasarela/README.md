@@ -31,7 +31,7 @@ npm run dev        # http://localhost:5173
 npm test           # pruebas de lógica, componentes y pantallas (vitest + happy-dom)
 npm run test:coverage  # lo mismo con cobertura; falla si baja del 80 % (informe en coverage/)
 npm run test:e2e   # E2E en testnet con Playwright y el Chrome instalado: donar, pantallas de 320 a
-                   # 1920 px, teclado, reducir movimiento y la fundación en tres navegadores (~5 min)
+                   # 1920 px, teclado, reducir movimiento, la TRM oficial y la fundación en tres navegadores (~5 min)
 npm run test:e2e:medir # fotogramas, CLS e INP con la CPU 4 veces más lenta, de a un navegador (~40 s)
 npm run build      # typecheck + build de producción en dist/
 npm run deploy:pages   # publica en https://carlosfigueroav.github.io/MxT/ (rama gh-pages)
