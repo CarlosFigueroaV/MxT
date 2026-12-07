@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // T50: lo que axe no revisa. Se recorre Donar solo con el teclado, como lo haría quien no usa ratón.
+// Sin tesorería: en las campañas con tesorería se paga en pesos por Pollar y no se elige con qué donar.
 const charge = {
   v: 1,
   to: "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW",
@@ -9,8 +10,6 @@ const charge = {
   memo: "MxT-AB23CD",
   merchant: "Fundación Teclado",
   title: "Prueba con teclado",
-  treasury: "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN",
-  campaign: "MxT-AB23CD",
 };
 
 test.use({ isMobile: false, hasTouch: false });
