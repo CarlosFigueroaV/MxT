@@ -21,6 +21,11 @@ describe("comparación de costos frente a una pasarela tradicional", () => {
     expect(cells.map((td) => td.getAttribute("data-label"))).toEqual(["Donación", "Esta pasarela", "Nequi o Bancolombia", "Tarjeta", "PSE de otros bancos"]);
   });
 
+  it("dice con honestidad desde qué monto sale más barata que Nequi o Bancolombia", () => {
+    // 400 / (1,5 % × 1,19 − 1 %) = 50.955 → $51.000.
+    expect(costComparison().textContent).toContain("Por debajo de unos $51.000, una pasarela por porcentaje cobra menos");
+  });
+
   it("explica que la comisión de esta pasarela es fija (1 % + 400 COP)", () => {
     const el = costComparison();
     expect(el.textContent).toMatch(/1 ?%.*400|400.*1 ?%/);

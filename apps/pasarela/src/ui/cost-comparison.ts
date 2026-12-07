@@ -1,4 +1,4 @@
-import { GATEWAY_REFERENCE, POLLAR_FEE, costTable } from "../lib/costs";
+import { GATEWAY_REFERENCE, POLLAR_FEE, breakEvenCop, costTable } from "../lib/costs";
 import { h } from "./dom";
 
 const SAMPLE_AMOUNTS = ["20000", "100000", "500000"];
@@ -31,5 +31,7 @@ export function costComparison(): HTMLElement {
       `Esta pasarela cobra una comisión fija (${POLLAR_FEE.pct} % + $${POLLAR_FEE.fixedCop} COP por depósito), así que entre más grande la donación, menor es el porcentaje. `,
       h("a", { href: GATEWAY_REFERENCE.source, target: "_blank", rel: "noopener" }, `${GATEWAY_REFERENCE.name} cobra por porcentaje`),
       ", con IVA incluido."),
+    h("p", { class: "muted" },
+      `Por debajo de unos ${pesos(breakEvenCop())}, una pasarela por porcentaje cobra menos. Desde ahí, esta sale más barata, y cada donación queda además en un registro público.`),
     table);
 }

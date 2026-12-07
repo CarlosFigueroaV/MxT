@@ -49,3 +49,13 @@ export function costTable(amounts: string[]): CostRow[] {
     return { cop: copStr, ours, oursPct: Number(((ours / cop) * 100).toFixed(2)), gateway: gatewayCosts(cop) };
   });
 }
+
+/**
+ * Desde qué donación esta pasarela cobra menos que el medio más barato de Wompi/Nequi, redondeado
+ * hacia arriba a miles: por debajo, la comisión fija pesa más que el porcentaje.
+ */
+export function breakEvenCop(): number {
+  const cheapest = Math.min(...GATEWAY_REFERENCE.rates.map((r) => r.pct)) * (1 + GATEWAY_REFERENCE.iva);
+  const cop = POLLAR_FEE.fixedCop / ((cheapest - POLLAR_FEE.pct) / 100);
+  return Math.ceil(cop / 1000) * 1000;
+}

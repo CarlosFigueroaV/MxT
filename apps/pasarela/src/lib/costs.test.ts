@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GATEWAY_REFERENCE, POLLAR_FEE, costTable } from "./costs";
+import { GATEWAY_REFERENCE, POLLAR_FEE, breakEvenCop, costTable } from "./costs";
 
 describe("tabla de costos: esta pasarela frente a una tradicional", () => {
   it("cobra una comisión fija (1 % + 400 COP) sin importar el monto", () => {
@@ -27,5 +27,12 @@ describe("tabla de costos: esta pasarela frente a una tradicional", () => {
   it("documenta de dónde sale la comisión de Pollar", () => {
     expect(POLLAR_FEE.pct).toBe(1);
     expect(POLLAR_FEE.fixedCop).toBe(400);
+  });
+
+  it("sale más barata que Nequi o Bancolombia desde unos $51.000, y no antes", () => {
+    expect(breakEvenCop()).toBe(51_000);
+    const [below, above] = costTable(["50000", "52000"]);
+    expect(below!.ours).toBeGreaterThan(below!.gateway[0]!.cop);
+    expect(above!.ours).toBeLessThan(above!.gateway[0]!.cop);
   });
 });
