@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { StrKey } from "@stellar/stellar-sdk";
+import { payWithPollar } from "./pollar";
 
 // T49: la misma fundación desde equipos distintos. Cada navegador es un contexto nuevo de Playwright,
 // sin nada guardado: como abrir la página en otro celular o computador. Todo corre en testnet.
@@ -59,14 +60,14 @@ test("la misma fundación en tres navegadores: correo y contraseña, código de 
     link = `./#/pagar/${decodeURIComponent(whatsapp!.split("text=")[1]!).split("#/pagar/")[1]}`;
   });
 
-  await test.step("alguien dona $5.000 a la campaña", async () => {
+  await test.step("alguien dona $5.000 a la campaña, pagando en pesos por Pollar", async () => {
     const donor = await newDevice(browser);
     await donor.goto(link);
     await donor.getByLabel("Monto a donar en pesos").fill("5000");
     await donor.getByRole("button", { name: "Donar $5.000" }).click();
-    await donor.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
-    await donor.getByRole("button", { name: "Pagar $5.000" }).click();
-    await expect(donor.getByRole("heading", { name: "¡Gracias por donar $5.000!" })).toBeVisible({ timeout: 150_000 });
+    await payWithPollar(donor);
+    // Pollar cobra 1 % + $400: llegan $4.550.
+    await expect(donor.getByRole("heading", { name: "¡Gracias por donar $4.550!" })).toBeVisible({ timeout: 150_000 });
     await donor.context().close();
   });
 
