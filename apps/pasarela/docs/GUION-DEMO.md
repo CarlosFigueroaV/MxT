@@ -62,5 +62,5 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 - **¿Por qué los pesos cambian un poco?** Las donaciones viajan en dólares digitales (USDC) y los
   pesos se calculan con la TRM oficial del día (Superintendencia Financiera, en datos.gov.co); por
   eso las cifras en pesos se muestran redondeadas.
-- **¿Hay servidor o base de datos?** No. La campaña viaja dentro del enlace y todo lo demás se lee de
-  la red Stellar.
+- **¿Hay servidor o base de datos?** No propios. La campaña viaja dentro del enlace, el pago en pesos
+  pasa por Pollar y todo lo demás se lee de la red Stellar.
