@@ -64,19 +64,20 @@ for (const [name, screen] of Object.entries(SCREENS)) {
   });
 }
 
-// El pago con tarjeta de prueba se abre al pulsar Donar y no cobra nada: se revisa a cada ancho.
-test("la pantalla de pago con tarjeta no se desborda de 320 a 1920 px", async ({ page }, info) => {
+// El paso de Pollar se abre al pulsar Donar y no cobra nada hasta pagar en su ventana: se revisa a
+// cada ancho. Con $50.000, más que el tope de Pollar, sale también el aviso del tope (el texto más largo).
+test("la pantalla de pago en Pollar no se desborda de 320 a 1920 px", async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`);
-  await page.getByLabel("Monto a donar en pesos").fill("5000");
-  const donate = page.getByRole("button", { name: "Donar $5.000" });
+  await page.getByLabel("Monto a donar en pesos").fill("50000");
+  const donate = page.getByRole("button", { name: "Donar $50.000" });
   await expect(donate).toBeEnabled({ timeout: 60_000 });
   await donate.click();
-  await page.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
-  await expect(page.getByRole("button", { name: "Pagar $5.000" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Abrir pasarela/ })).toBeEnabled({ timeout: 120_000 });
+  await expect(page.locator(".pollar-aviso").first()).toContainText("Pediste donar 50.000");
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    await checkWidth(page, info, "tarjeta", width);
+    await checkWidth(page, info, "pollar", width);
   }
 });
 
