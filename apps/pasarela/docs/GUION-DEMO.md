@@ -9,8 +9,14 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 
 - [ ] Abre la demo en el computador y ten **otra pestaña** lista para hacer de "persona que dona".
 - [ ] El QR abre en cualquier celular, con datos o en otro Wi-Fi: siempre apunta a la demo publicada.
-- [ ] Haz una donación de prueba completa **una vez** para confirmar que la red de pruebas responde
-      (tarda unos 15 segundos). Deja abierto su comprobante por si algo falla en vivo.
+- [ ] Haz una donación de prueba completa **una vez**, pagando en Pollar, para confirmar que Pollar
+      y la red de pruebas responden (tarda unos 30 segundos). Deja abierto su comprobante por si
+      algo falla en vivo.
+- [ ] Pollar se abre en una pestaña o ventana nueva: si el navegador la bloquea, permite las
+      ventanas emergentes de la demo. Al terminar en Pollar, vuelve a la pestaña de la donación.
+- [ ] Cada cuenta de prueba puede pagar hasta $80.000 al día en Pollar (unas 4 donaciones de
+      $20.000). Si ensayas varias veces en el mismo navegador, cuando Pollar avise el tope la demo
+      ofrece una cuenta de prueba nueva.
 - [ ] Si algo se ve desactualizado, publica la última versión con `npm run deploy:pages`.
 
 ## Paso a paso
