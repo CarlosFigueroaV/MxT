@@ -43,7 +43,7 @@ vi.mock("../lib/truway", () => ({
   isOfficialTreasury: m.isOfficialTreasury,
 }));
 vi.mock("../lib/payments", () => ({ pay: m.pay, convertToUsdc: m.convertToUsdc }));
-vi.mock("../lib/cop-to-usdc", () => ({ convertCopToUsdc: m.convertCopToUsdc }));
+vi.mock("../lib/cop-to-usdc", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/cop-to-usdc")>()), convertCopToUsdc: m.convertCopToUsdc }));
 vi.mock("../lib/pollar", async (orig) => ({ ...(await orig<typeof import("../lib/pollar")>()), startDeposit: m.startDeposit, waitForCop: m.waitForCop }));
 vi.mock("../wallet/demo", () => ({ createDemo: m.createDemo, restoreDemo: m.restoreDemo, forgetDemo: m.forgetDemo }));
 vi.mock("../ui/celebrate", () => ({ celebrate: m.celebrate }));
@@ -161,7 +161,8 @@ describe("Donar a una campaña de Truway", () => {
     expect(m.startDeposit).toHaveBeenCalledOnce();
     // El sandbox de Pollar sólo acepta hasta 20.000 COP por depósito; el monto se limita a eso.
     expect(m.convertCopToUsdc).toHaveBeenCalledWith(wallet, "20000");
-    expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "12.5");
+    // $20.000 a la tasa de prueba ($4.000 por dólar) son 5 dólares, aunque el mercado entregó 12,5.
+    expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "5");
     expect(m.celebrate).toHaveBeenCalledOnce();
     // El pedido era $50.000 pero el sandbox topa en 20.000 COP: el saludo refleja lo real convertido.
     expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $20.000!");
@@ -314,7 +315,8 @@ describe("Donar: cuenta de quien recibe y billeteras", () => {
     await flush();
     await flush();
     expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
-    expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "12.5");
+    // $20.000 a la tasa de prueba ($4.000 por dólar) son 5 dólares, aunque el mercado entregó 12,5.
+    expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "5");
   });
 });
 

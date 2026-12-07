@@ -4,7 +4,7 @@ import { userMessage } from "../lib/errors";
 import { saveDonation } from "../lib/my-donations";
 import { ASSETS, NETWORK, horizon } from "../lib/network";
 import { convertToUsdc, pay } from "../lib/payments";
-import { convertCopToUsdc } from "../lib/cop-to-usdc";
+import { convertCopToUsdc, usdcToRegister } from "../lib/cop-to-usdc";
 import { POLLAR, startDeposit, waitForCop } from "../lib/pollar";
 import { quote, type Quote } from "../lib/quotes";
 import { goalProgress } from "../lib/goal";
@@ -233,7 +233,8 @@ export function donar(encoded: string): HTMLElement {
     try {
       show("Convirtiendo tus pesos digitales a dólares digitales");
       const converted = await convertCopToUsdc(from, amountCop);
-      donation.amount = converted.usdc;
+      // Se registran los dólares que valen esos pesos con la TRM, no lo que dio el mercado de prueba.
+      donation.amount = usdcToRegister(converted.cop, converted.usdc, rate);
       show("Registrando tu donación en Truway");
       const reg = await fundDonation(from, donation.treasury!, donation.campaign ?? donation.memo, donation.amount);
       renderSteps(status, steps, steps.length);
