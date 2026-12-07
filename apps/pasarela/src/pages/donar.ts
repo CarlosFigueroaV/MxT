@@ -178,6 +178,7 @@ export function donar(encoded: string): HTMLElement {
         amountCop,
         requestedCop,
         merchant: charge.merchant,
+        copPerUsd: rate,
         startDeposit,
         waitForCop,
         onBack: () => root.replaceChildren(...screen),
