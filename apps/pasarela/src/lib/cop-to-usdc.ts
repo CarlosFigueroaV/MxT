@@ -38,8 +38,9 @@ export async function convertCopToUsdc(wallet: Wallet, amountCop: string): Promi
   const best = paths.reduce((a, b) => (Number(b.destination_amount) > Number(a.destination_amount) ? b : a));
   const hop = best.path.map((p) => (p.asset_type === "native" ? Asset.native() : new Asset(p.asset_code!, p.asset_issuer!)));
   // Entre cotizar y enviar pasan unos segundos; en testnet el precio se mueve fácil por la poca
-  // liquidez. Sin margen, Horizon rechaza la operación si el precio cambió aunque sea un poco.
-  const SLIPPAGE = 0.95;
+  // liquidez. Un margen del 20% evita que Horizon rechace la operación cuando el libro de
+  // órdenes del DEX cambió de forma notable (habitual en sandbox con poco volumen real).
+  const SLIPPAGE = 0.80;
   const destMin = (Number(best.destination_amount) * SLIPPAGE).toFixed(7);
 
   const account = await server.loadAccount(wallet.publicKey);
@@ -56,18 +57,20 @@ export async function convertCopToUsdc(wallet: Wallet, amountCop: string): Promi
     .setTimeout(120)
     .build();
   const signedXdr = await wallet.sign(tx.toXDR());
-  let hash: string;
+  let hash: string | null = null;
   try {
     const res = await server.submitTransaction(TransactionBuilder.fromXDR(signedXdr, NETWORK.passphrase));
     hash = (res as { hash: string }).hash;
-  } catch {
-    throw new Error(FAILED);
+  } catch (e) {
+    // eslint-disable-next-line no-console -- diagnóstico: Horizon a veces responde 504 pero la tx sí entra, así que miramos el saldo antes de rendirnos
+    console.error("[cop-to-usdc] submit falló, verificando saldo real:", (e as { response?: { data?: unknown } })?.response?.data ?? e);
   }
   // El monto real recibido puede variar un poco del cotizado (slippage); se lee el balance después
   // de confirmar para registrar en Truway exactamente lo que llegó, no la estimación.
   const after = await server.loadAccount(wallet.publicKey);
-  const received = (usdcBalance(after.balances, usdc) - before).toFixed(7);
-  return { hash, cop: amountCop, usdc: received };
+  const receivedAmt = usdcBalance(after.balances, usdc) - before;
+  if (receivedAmt <= 0) throw new Error(FAILED);
+  return { hash: hash ?? "", cop: amountCop, usdc: receivedAmt.toFixed(7) };
 }
 
 /** Saldo de un activo en una lista de balances de Horizon, o 0 si la cuenta no lo tiene. */

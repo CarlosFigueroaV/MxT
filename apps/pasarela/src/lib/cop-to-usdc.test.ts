@@ -7,6 +7,8 @@ const horizonMock = vi.hoisted(() => ({
   paths: [] as unknown[],
   submitted: [] as unknown[],
   shouldFailPaths: false,
+  /** Si es verdadero, `submitTransaction` lanza. Simula HTTP 504, timeout, etc. */
+  submitThrows: false,
   /** Saldo de USDC antes de convertir; sube a `usdcAfter` tras `submitTransaction`, como en la red real. */
   usdcBalance: "0",
   usdcAfter: "0",
@@ -28,6 +30,7 @@ vi.mock("./network", async (orig) => ({
     }),
     submitTransaction: async (tx: unknown) => {
       horizonMock.submitted.push(tx);
+      if (horizonMock.submitThrows) throw new Error("504 Gateway Timeout");
       return { hash: "h-ok", successful: true };
     },
   }),
@@ -45,6 +48,7 @@ beforeEach(() => {
   horizonMock.paths = [];
   horizonMock.submitted = [];
   horizonMock.shouldFailPaths = false;
+  horizonMock.submitThrows = false;
   horizonMock.usdcBalance = "0";
   horizonMock.usdcAfter = "0";
   wallet.sign.mockClear();
@@ -86,6 +90,21 @@ describe("convertir COP de Pollar a USDC", () => {
     const got = await convertCopToUsdc(wallet, "10000");
     expect(got.hash).toBe("h-ok");
     expect(got.cop).toBe("10000");
+  });
+
+  it("si Horizon lanza pero el saldo sí subió (504/timeout con la tx ya en la red), no se rinde", async () => {
+    horizonMock.paths = [{ destination_amount: "24.0000000", path: [] }];
+    horizonMock.submitThrows = true;
+    horizonMock.usdcAfter = "23.5000000";
+    const got = await convertCopToUsdc(wallet, "10000");
+    expect(got.usdc).toBe("23.5000000");
+  });
+
+  it("si Horizon lanza y el saldo no subió, lo dice y no finge éxito", async () => {
+    horizonMock.paths = [{ destination_amount: "24.0000000", path: [] }];
+    horizonMock.submitThrows = true;
+    horizonMock.usdcAfter = "0";
+    await expect(convertCopToUsdc(wallet, "10000")).rejects.toThrow(/no aceptó|dinero sigue/i);
   });
 });
 
