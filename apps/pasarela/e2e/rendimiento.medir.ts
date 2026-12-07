@@ -18,7 +18,7 @@ const charge = {
 };
 const SCREENS: Record<string, { path: string; ready: string }> = {
   portada: { path: "./", ready: "text=Recibir donaciones" },
-  donar: { path: `./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`, ready: "text=¿Con qué donas?" },
+  donar: { path: `./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`, ready: "text=¿Cuánto quieres donar?" },
   panel: { path: `./#/panel/${charge.treasury}/MxT-AB23CD/25000000`, ready: "text=Donaciones de la campaña" },
 };
 
