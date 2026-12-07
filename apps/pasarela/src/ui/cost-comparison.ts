@@ -26,7 +26,7 @@ export function costComparison(): HTMLElement {
           ...row.gateway.map((g) => h("td", { "data-label": g.method }, `${pesos(g.cop)} (${g.pct.toFixed(2).replace(".", ",")} %)`))))));
 
   return h("div", { class: "cost-comparison" },
-    h("h3", {}, "Comisiones bajas"),
+    h("h3", {}, "Cuánto cuesta donar"),
     h("p", { class: "muted" },
       `Esta pasarela cobra una comisión fija (${POLLAR_FEE.pct} % + $${POLLAR_FEE.fixedCop} COP por depósito), así que entre más grande la donación, menor es el porcentaje. `,
       h("a", { href: GATEWAY_REFERENCE.source, target: "_blank", rel: "noopener" }, `${GATEWAY_REFERENCE.name} cobra por porcentaje`),
