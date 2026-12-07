@@ -27,7 +27,7 @@ const SAVED = [{
 const SCREENS: Record<string, { path: string; ready: string }> = {
   portada: { path: "./", ready: "text=Recibir donaciones" },
   "recibir donaciones": { path: "./#/cobrar", ready: ".goal-amount" },
-  donar: { path: `./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`, ready: "text=¿Con qué donas?" },
+  donar: { path: `./#/pagar/${Buffer.from(JSON.stringify(charge)).toString("base64url")}`, ready: "text=¿Cuánto quieres donar?" },
   panel: { path: `./#/panel/${TREASURY}/MxT-AB23CD/25000000`, ready: "text=Donaciones de la campaña" },
   "mis donaciones": { path: "./#/mis-donaciones", ready: ".saved-item" },
   comprobante: { path: "./#/recibo/cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04", ready: "main h1" },
