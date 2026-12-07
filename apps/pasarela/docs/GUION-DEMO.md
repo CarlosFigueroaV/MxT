@@ -1,4 +1,4 @@
-# Guion de demo: 1 minuto
+# Guion de demo: minuto y medio
 
 **Mensaje central:** alguien que nunca ha usado una billetera dona en segundos, la fundación recibe
 en su propia cuenta y cualquiera puede verificar que la donación quedó registrada en Truway.
@@ -13,7 +13,7 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
       (tarda unos 15 segundos). Deja abierto su comprobante por si algo falla en vivo.
 - [ ] Si algo se ve desactualizado, publica la última versión con `npm run deploy:pages`.
 
-## El minuto, paso a paso
+## Paso a paso
 
 | Tiempo | Qué haces en pantalla | Qué dices |
 |---|---|---|
