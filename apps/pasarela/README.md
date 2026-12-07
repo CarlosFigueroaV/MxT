@@ -53,19 +53,19 @@ se consulta directo a Horizon testnet (`https://horizon-testnet.stellar.org`).
 ## Cómo funciona
 
 ```
-Comercio                          Red Stellar (testnet)                    Cliente
-────────                          ─────────────────────                    ───────
-1. Escribe $35.000 COP
-   → 9,93 USDC (TRM oficial)
-2. Comparte QR / enlace  ──────────────────────────────────────────────►  3. Abre el enlace
-                                                                          4. Elige con qué paga
-                                                                             (XLM o USDC)
-                                  5. path payment strict receive  ◄──────     y confirma
-                                     XLM ─► (DEX/pools) ─► USDC
-6. Ve "¡Pago recibido!"  ◄──────  memo "MxT-XXXXXX" identifica el cobro
-   en vivo (stream de Horizon)
-                                                                          7. Comprobante público
-                                                                             verificable
+Fundación                         Red Stellar (testnet)                   Persona que dona
+─────────                         ─────────────────────                   ────────────────
+1. Crea la campaña (meta en
+   pesos) y su tesorería Truway
+2. Comparte QR / enlace  ──────────────────────────────────────────────►  3. Abre el enlace y
+                                                                             escribe $20.000
+                                  5. Pollar (ancla SEP-24) entrega ◄───   4. Paga en pesos en
+                                     $19.400 en pesos digitales (COP)        Pollar (1 % + $400)
+                                  6. path payment COP ─► USDC
+                                  7. fund() en la tesorería Truway
+                                     → evento project_funded
+8. Ve la donación en vivo ◄────── (eventos de Soroban)                    9. Comprobante público
+   en su panel                                                               verificable
 ```
 
 - **Cuenta de prueba en un clic:** se crea un par de llaves en el navegador, se fondea con
