@@ -20,11 +20,12 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 | 0:00 | Portada. Señala el titular y las tres tarjetas. | "Donar hoy exige saber qué es una billetera. Aquí no: la persona dona en pesos, como siempre." |
 | 0:10 | Clic en **Recibir donaciones**. Aparece el formulario de la campaña. | "Lo primero es la campaña. La cuenta de la fundación se crea sola mientras escribe, sin instalar nada." |
 | 0:20 | Escribe la causa, pon una meta (por ejemplo `5000000`) y pulsa **Crear enlace de donación** cuando diga "Tu cuenta de prueba está lista". | "Pone una meta en pesos, o elige 'Sin límite'. Obtiene un enlace y un QR para compartir." |
-| 0:30 | En la otra pestaña (o con el celular) abre el enlace. Escribe **50000** (se ve como $50.000) y pulsa **Donar**. | "Quien dona elige cuánto, en pesos, y ve la conversión con la TRM oficial de hoy. Su cuenta se crea sola. Si dona en lumens, Stellar los convierte en el mismo pago." |
-| 0:40 | Aparece **¡Gracias por donar!** con la barra de la meta avanzando. | "En unos 15 segundos la donación llegó a la fundación y quedó registrada en Truway." |
-| 0:45 | Pulsa **Ver mi comprobante**. Señala el monto, la fecha y el código. | "Este comprobante se lee directamente de la red Stellar. Nadie lo puede editar ni borrar." |
-| 0:52 | Pulsa **Verificar en Stellar Expert**. | "Y cualquiera puede comprobarlo por su cuenta, sin confiar en nosotros." |
-| 0:58 | Abre el panel de la campaña y señala las gráficas (recaudado en el tiempo, tamaño de las donaciones, últimos 7 días). | "Donar sin saber de cripto, y con trazabilidad total: la fundación ve su campaña crecer en vivo." |
+| 0:30 | En la otra pestaña (o con el celular) abre el enlace. Escribe **20000** (se ve como $20.000; es lo máximo por pago en la pasarela de prueba) y pulsa **Donar**. | "Quien dona elige cuánto, en pesos, y ve la conversión con la TRM oficial de hoy. Su cuenta se crea sola, sin instalar nada." |
+| 0:35 | Pulsa **Abrir pasarela · 20.000 COP**. En la ventana de Pollar pulsa, en orden: **Aprobar verificación**, **Transferencia Bancaria**, **Continuar**, **Confirmar** y **Simular transferencia recibida**. Cuando diga "Depósito acreditado en tu wallet", cierra esa ventana. | "Paga en pesos en Pollar, una pasarela real conectada a Stellar, como una transferencia bancaria. En la red de pruebas la transferencia se simula." |
+| 0:50 | De vuelta en la pestaña de la donación aparece **¡Gracias por donar $19.400!** con la barra de la meta avanzando. | "Los pesos llegaron a su cuenta, se cambiaron a dólares digitales y la donación quedó registrada en Truway. Pollar cobra 1 % más $400: por eso llegan $19.400." |
+| 1:00 | Pulsa **Ver mi comprobante**. Señala el monto, la fecha y el código. | "Este comprobante se lee directamente de la red Stellar. Nadie lo puede editar ni borrar." |
+| 1:07 | Pulsa **Verificar en Stellar Expert**. | "Y cualquiera puede comprobarlo por su cuenta, sin confiar en nosotros." |
+| 1:13 | Abre el panel de la campaña y señala las gráficas (recaudado en el tiempo, tamaño de las donaciones, últimos 7 días). | "Donar sin saber de cripto, y con trazabilidad total: la fundación ve su campaña crecer en vivo." |
 
 ## Si algo falla
 
