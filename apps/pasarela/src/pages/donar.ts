@@ -172,9 +172,11 @@ export function donar(encoded: string): HTMLElement {
     const screen = [...root.childNodes];
     if (charge.treasury) {
       const amountCop = pesosFromUsdc(destAmount, rate);
+      const requestedCop = String(Math.round(Number(destAmount) * Number(rate)));
       let payer: Wallet | null = null;
       const step = pollarStep({
         amountCop,
+        requestedCop,
         merchant: charge.merchant,
         startDeposit,
         waitForCop,
@@ -182,7 +184,7 @@ export function donar(encoded: string): HTMLElement {
         onPaid: () => {
           if (!payer) return;
           root.replaceChildren(...screen);
-          void startDonationWithCop(payer, amountCop);
+          void startDonationWithCop(payer);
         },
       });
       root.replaceChildren(step);
@@ -213,7 +215,7 @@ export function donar(encoded: string): HTMLElement {
   }
 
   /** Flujo real tras pagar en Pollar: convertir COP a USDC y registrar la donación en Truway. */
-  async function startDonationWithCop(from: Wallet, amountCop: string): Promise<void> {
+  async function startDonationWithCop(from: Wallet): Promise<void> {
     if (!destAmount) return;
     btn.disabled = true;
     const donation: Charge = { ...charge, amount: destAmount };
@@ -228,9 +230,12 @@ export function donar(encoded: string): HTMLElement {
       renderSteps(status, steps, steps.length);
       picker.stop();
       celebrate();
+      // El monto que la persona donó de verdad es el COP realmente recibido de Pollar (ya con la
+      // comisión descontada), no el pedido original: ese es el que mostramos y guardamos.
+      const copReal = `$${String(Math.round(Number(converted.cop))).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
       saveDonation({
         hash: reg.hash,
-        label,
+        label: copReal,
         foundation: charge.merchant,
         cause: charge.title,
         at: new Date().toISOString(),
@@ -242,8 +247,8 @@ export function donar(encoded: string): HTMLElement {
       showSuccess(
         root,
         successMark(),
-        h("h1", {}, `¡Gracias por donar ${label}!`),
-        h("p", {}, `Pagaste ${String(Math.round(Number(amountCop))).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} COP en la pasarela Pollar. Tu donación quedó registrada en Truway por ${formatStroops(toStroops(donation.amount))} dólares digitales.`),
+        h("h1", {}, `¡Gracias por donar ${copReal}!`),
+        h("p", {}, `Pagaste ${copReal} en la pasarela Pollar. Tu donación quedó registrada en Truway por ${formatStroops(toStroops(donation.amount))} dólares digitales.`),
         h("div", { class: "card", style: "text-align:left" }, after.el),
         h("div", { class: "success-actions" },
           action("btn-dark", `#/recibo/${reg.hash}`, "Ver mi comprobante"),

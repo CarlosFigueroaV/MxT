@@ -99,9 +99,10 @@ beforeEach(() => {
   m.fundDonation.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4100, total: 375_000_000n });
   m.pay.mockReset().mockResolvedValue({ hash: HASH, ledger: 9, elapsedMs: 4600 });
   m.convertToUsdc.mockReset().mockResolvedValue({ hash: "c", ledger: 8, elapsedMs: 1 });
-  m.convertCopToUsdc.mockReset().mockResolvedValue({ hash: "p", cop: "50000", usdc: "12.5" });
+  // El sandbox clampa a 20.000 COP: el pago real es 20.000, no el pedido original.
+  m.convertCopToUsdc.mockReset().mockResolvedValue({ hash: "p", cop: "20000", usdc: "12.5" });
   m.startDeposit.mockReset().mockResolvedValue({ url: "https://sandbox-anchor.pollar.xyz/interactive/t?t=x", id: "t" });
-  m.waitForCop.mockReset().mockResolvedValue("50000");
+  m.waitForCop.mockReset().mockResolvedValue("20000");
   m.createDemo.mockReset().mockResolvedValue(wallet);
   m.restoreDemo.mockReset().mockReturnValue(null);
   m.forgetDemo.mockReset();
@@ -162,9 +163,10 @@ describe("Donar a una campaña de Truway", () => {
     expect(m.convertCopToUsdc).toHaveBeenCalledWith(wallet);
     expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "12.5");
     expect(m.celebrate).toHaveBeenCalledOnce();
-    expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $50.000!");
+    // El pedido era $50.000 pero el sandbox topa en 20.000 COP: el saludo refleja lo real convertido.
+    expect(el.querySelector("h1")!.textContent).toBe("¡Gracias por donar $20.000!");
     expect(document.activeElement).toBe(el.querySelector("h1"));
-    expect(el.textContent).toContain("20.000 COP");
+    expect(el.textContent).toContain("$20.000 en la pasarela Pollar");
     expect(el.querySelector(`a[href="#/recibo/${HASH}"]`)).not.toBeNull();
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
   });
@@ -214,7 +216,7 @@ describe("Donar a una campaña de Truway", () => {
     await flush();
     await flush();
     expect(savedDonations()).toEqual([
-      { hash: HASH, label: "$50.000", foundation: "Fundación Luz", cause: "Útiles 2027", at: expect.any(String), panel: `#/panel/${TREASURY}/MxT-AB23CD/200000` },
+      { hash: HASH, label: "$20.000", foundation: "Fundación Luz", cause: "Útiles 2027", at: expect.any(String), panel: `#/panel/${TREASURY}/MxT-AB23CD/200000` },
     ]);
   });
 

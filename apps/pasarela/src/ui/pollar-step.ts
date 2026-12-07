@@ -8,6 +8,8 @@ import { h } from "./dom";
  */
 export interface PollarStepOptions {
   amountCop: string;
+  /** Lo que pidió la persona; si es mayor a `amountCop`, se muestra un aviso explicando el tope. */
+  requestedCop?: string;
   merchant: string;
   startDeposit(wallet: Pick<Wallet, "publicKey" | "sign">, amount: string): Promise<{ url: string; id: string; token?: string }>;
   waitForCop(publicKey: string, starting: string, extras?: { depositId?: string; token?: string }): Promise<string>;
@@ -96,6 +98,12 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
     if (!waiting) options.onBack();
   });
 
+  // Si lo pedido supera el tope del sandbox, se lo decimos en claro para que no espere donar más.
+  const requestedN = Number(options.requestedCop ?? options.amountCop);
+  const amountN = Number(options.amountCop);
+  const topeAviso = requestedN > amountN
+    ? h("p", { class: "muted pollar-aviso" }, `Pediste donar ${formatPesos(String(requestedN))} COP, pero el sandbox de Pollar solo procesa hasta ${formatPesos(String(amountN))} COP por pago. Vas a donar ${formatPesos(String(amountN))} COP.`)
+    : null;
   const el = h("div", { class: "pollar-step" },
     back,
     h("p", { class: "muted" }, "Donas a"),
@@ -103,6 +111,7 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
     h("div", { class: "card pollar-card" },
       h("div", { class: "pollar-badge" }, "Pollar · sandbox"),
       h("p", {}, h("strong", {}, `${formatPesos(options.amountCop)} COP`), " — pasarela real en modo sandbox. Solo testnet, no se mueve dinero real."),
+      topeAviso,
       h("p", { class: "muted" }, "Confirma el pago en la ventana que se abre. En unos segundos verás el COP en tu cuenta.")),
     status,
     error,
