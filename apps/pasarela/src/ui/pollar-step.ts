@@ -17,6 +17,11 @@ export interface PollarStepOptions {
   wallet?: Pick<Wallet, "publicKey" | "sign">;
   onPaid(amountCop: string): void;
   onBack(): void;
+  /**
+   * Si Pollar rechazó el depósito (p. ej. tope diario del sandbox superado), ofrece una cuenta de
+   * prueba nueva en vez de dejar a la persona atascada con una cuenta que ya agotó su límite.
+   */
+  onNeedFreshWallet?(): Promise<Pick<Wallet, "publicKey" | "sign">>;
 }
 
 const formatPesos = (amount: string): string => {
@@ -45,11 +50,13 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
   const error = h("p", { class: "auth-error", role: "alert" }, "");
   const open = h("button", { class: "btn btn-dark pay-button", type: "button", disabled: true }, `Abrir pasarela · ${formatPesos(options.amountCop)} COP`);
   const back = h("button", { class: "back-link", type: "button" }, "← Cambiar monto");
+  const retryFresh = h("button", { class: "btn btn-ghost", type: "button", hidden: true }, "Probar con una cuenta de prueba nueva");
 
-  const fail = (e: unknown, fallback: string): void => {
+  const fail = (e: unknown, fallback: string, offerFresh = false): void => {
     error.textContent = e instanceof Error ? e.message : fallback;
     status.textContent = "";
     open.disabled = false;
+    retryFresh.hidden = !offerFresh || !options.onNeedFreshWallet;
   };
 
   const prepare = async (): Promise<void> => {
@@ -80,7 +87,8 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
       open.disabled = true;
       options.onPaid(options.amountCop);
     } catch (e) {
-      fail(e, "No pudimos confirmar tu pago.");
+      // El rechazo del ancla (tope diario, etc.) no se arregla reintentando con la misma cuenta.
+      fail(e, "No pudimos confirmar tu pago.", true);
     } finally {
       waiting = false;
     }
@@ -97,6 +105,17 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
   back.addEventListener("click", () => {
     if (!waiting) options.onBack();
   });
+  retryFresh.addEventListener("click", () => {
+    if (!options.onNeedFreshWallet) return;
+    retryFresh.hidden = true;
+    error.textContent = "";
+    status.textContent = "Creando tu cuenta de prueba…";
+    deposit = null;
+    void options.onNeedFreshWallet().then((w) => {
+      wallet = w;
+      void prepare();
+    }).catch((e) => fail(e, "No pudimos crear una cuenta de prueba nueva."));
+  });
 
   // Si lo pedido supera el tope del sandbox, se lo decimos en claro para que no espere donar más.
   const requestedN = Number(options.requestedCop ?? options.amountCop);
@@ -112,10 +131,12 @@ export function pollarStep(options: PollarStepOptions): PollarStepHandle {
       h("div", { class: "pollar-badge" }, "Pollar · sandbox"),
       h("p", {}, h("strong", {}, `${formatPesos(options.amountCop)} COP`), " — pasarela real en modo sandbox. Solo testnet, no se mueve dinero real."),
       topeAviso,
-      h("p", { class: "muted" }, "Confirma el pago en la ventana que se abre. En unos segundos verás el COP en tu cuenta.")),
+      h("p", { class: "muted" }, "Confirma el pago en la ventana que se abre. En unos segundos verás el COP en tu cuenta."),
+      h("p", { class: "muted pollar-aviso" }, "El sandbox de Pollar permite hasta $80.000 COP por día en cada cuenta de prueba (unas 4 donaciones). Si Pollar te avisa que superaste ese tope, cierra su ventana y vuelve aquí: te ofreceremos una cuenta de prueba nueva.")),
     status,
     error,
-    open) as unknown as PollarStepHandle;
+    open,
+    retryFresh) as unknown as PollarStepHandle;
   el.setWallet = (w): void => {
     wallet = w;
     void prepare();

@@ -127,4 +127,18 @@ describe("esperar a que llegue el COP", () => {
     const got = await waitForCop(wallet.publicKey, "0", { pollMs: 50, maxTries: 3, depositId: "abc", token: "jwt" });
     expect(got).toBe(saldoSubido);
   });
+
+  it("si Pollar marca el depósito como fallido (p. ej. tope diario superado), avisa de inmediato sin esperar al tiempo límite", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes("transfer24/transaction?id=")) {
+        return new Response(JSON.stringify({ transaction: { status: "error", message: "Superaste el tope diario de COP 80000.00 para esta cuenta" } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ balances: [] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const start = Date.now();
+    await expect(waitForCop(wallet.publicKey, "0", { pollMs: 5000, maxTries: 300, depositId: "abc", token: "jwt" }))
+      .rejects.toThrow("Superaste el tope diario de COP 80000.00 para esta cuenta");
+    expect(Date.now() - start).toBeLessThan(500);
+  });
 });

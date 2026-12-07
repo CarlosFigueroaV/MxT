@@ -114,21 +114,36 @@ export async function startDeposit(wallet: Wallet, amountCop: string): Promise<D
   return { url: body.url, id: body.id, token: jwt };
 }
 
+/** Estados de SEP-24 que significan que el depósito ya no va a llegar (tope diario, rechazo, etc.). */
+const FAILED_STATUSES = new Set(["error", "refunded", "expired"]);
+
+export interface DepositStatus {
+  completed: boolean;
+  /** Mensaje de Pollar si el depósito falló (tope diario superado, etc.), o null si sigue en curso. */
+  failedMessage: string | null;
+}
+
 /**
- * Pregunta a Pollar si su transacción ya está completada. Se usa en paralelo al saldo de Horizon
- * porque en el sandbox el ancla a veces avisa "completed" segundos antes de ver el pago en Horizon,
- * y así la pasarela reacciona en el instante en que se simula la transferencia.
+ * Pregunta a Pollar el estado de la transacción. Se usa en paralelo al saldo de Horizon porque en
+ * el sandbox el ancla a veces avisa "completed" segundos antes de ver el pago en Horizon, y así la
+ * pasarela reacciona al instante. También detecta cuando Pollar marcó el depósito como fallido (por
+ * ejemplo, al superar el tope diario de su sandbox) para avisar en vez de esperar en vano 10 minutos.
  */
-export async function isDepositCompleted(depositId: string, token: string): Promise<boolean> {
+export async function depositStatus(depositId: string, token: string): Promise<DepositStatus> {
   try {
     const res = await fetch(`${POLLAR.anchor}/transfer24/transaction?id=${depositId}`, {
       headers: { authorization: `Bearer ${token}` },
     });
-    if (!res.ok) return false;
-    const body = (await res.json()) as { transaction?: { status?: string } };
-    return body.transaction?.status === "completed";
+    if (!res.ok) return { completed: false, failedMessage: null };
+    const body = (await res.json()) as { transaction?: { status?: string; message?: string } };
+    const status = body.transaction?.status;
+    if (status === "completed") return { completed: true, failedMessage: null };
+    if (status && FAILED_STATUSES.has(status)) {
+      return { completed: false, failedMessage: body.transaction?.message ?? "El sandbox de Pollar rechazó el depósito." };
+    }
+    return { completed: false, failedMessage: null };
   } catch {
-    return false;
+    return { completed: false, failedMessage: null };
   }
 }
 
@@ -161,12 +176,13 @@ export async function waitForCop(publicKey: string, startingBalance: string, opt
   const { pollMs = 2000, maxTries = 300, depositId, token } = options;
   const before = Number(startingBalance);
   for (let i = 0; i < maxTries; i++) {
-    const [balance, completed] = await Promise.all([
+    const [balance, status] = await Promise.all([
       readCop(publicKey),
-      depositId && token ? isDepositCompleted(depositId, token) : Promise.resolve(false),
+      depositId && token ? depositStatus(depositId, token) : Promise.resolve<DepositStatus>({ completed: false, failedMessage: null }),
     ]);
     if (balance !== null && Number(balance) > before) return balance;
-    if (completed) {
+    if (status.failedMessage) throw new Error(status.failedMessage);
+    if (status.completed) {
       // Pollar confirmó la transferencia; el saldo puede tardar uno o dos segundos más en Horizon.
       for (let j = 0; j < 10; j++) {
         await sleep(1000);

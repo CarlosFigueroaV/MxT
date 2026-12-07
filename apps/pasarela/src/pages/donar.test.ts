@@ -171,6 +171,23 @@ describe("Donar a una campaña de Truway", () => {
     expect(el.querySelector(`a[href="#/panel/${TREASURY}/MxT-AB23CD/200000"]`)).not.toBeNull();
   });
 
+  it("si Pollar rechaza el pago por el tope diario, ofrece cuenta nueva y reintenta sin perder el monto", async () => {
+    const freshWallet = { kind: "demo" as const, publicKey: "GFRESH", sign: vi.fn(async (xdr: string) => xdr) };
+    m.waitForCop.mockRejectedValueOnce(new Error("Superaste el tope diario de COP 80000.00"));
+    m.createDemo.mockResolvedValueOnce(wallet).mockResolvedValueOnce(freshWallet);
+    const el = await open();
+    donateButton(el).click();
+    for (let i = 0; i < 4; i++) await flush();
+    button(el, "Abrir pasarela").click();
+    for (let i = 0; i < 6; i++) await flush();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain("tope diario");
+    button(el, "cuenta de prueba nueva").click();
+    for (let i = 0; i < 4; i++) await flush();
+    expect(m.forgetDemo).toHaveBeenCalledWith("pagar");
+    expect(m.createDemo).toHaveBeenCalledTimes(2);
+    expect(m.startDeposit).toHaveBeenLastCalledWith(freshWallet, "20000");
+  });
+
   it("al pulsar Donar abre la pasarela de Pollar y todavía no registra nada", async () => {
     const el = await open();
     donateButton(el).click();

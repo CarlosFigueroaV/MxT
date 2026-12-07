@@ -102,4 +102,28 @@ describe("paso de pago con Pollar", () => {
     button(el, "Cambiar monto").click();
     expect(onBack).toHaveBeenCalledOnce();
   });
+
+  it("si Pollar rechaza el pago (p. ej. tope diario), ofrece una cuenta de prueba nueva", async () => {
+    const wait = vi.fn(async () => { throw new Error("Superaste el tope diario de COP 80000.00 para esta cuenta"); });
+    const onNeedFreshWallet = vi.fn(async () => ({ publicKey: "GNEW1", sign: vi.fn(async (xdr: string) => xdr) }));
+    const { el } = make({ waitForCop: wait, onNeedFreshWallet });
+    await flush();
+    button(el, "Abrir pasarela").click();
+    for (let i = 0; i < 5; i++) await flush();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain("tope diario");
+    expect(button(el, "cuenta de prueba nueva").hidden).toBe(false);
+    button(el, "cuenta de prueba nueva").click();
+    await flush();
+    expect(onNeedFreshWallet).toHaveBeenCalledOnce();
+  });
+
+  it("sin manejador de cuenta nueva, no muestra el botón aunque Pollar rechace el pago", async () => {
+    const wait = vi.fn(async () => { throw new Error("Superaste el tope diario"); });
+    const { el } = make({ waitForCop: wait });
+    await flush();
+    button(el, "Abrir pasarela").click();
+    for (let i = 0; i < 5; i++) await flush();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain("tope diario");
+    expect(button(el, "cuenta de prueba nueva").hidden).toBe(true);
+  });
 });

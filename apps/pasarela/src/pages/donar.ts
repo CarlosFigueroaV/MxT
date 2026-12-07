@@ -186,6 +186,15 @@ export function donar(encoded: string): HTMLElement {
           root.replaceChildren(...screen);
           void startDonationWithCop(payer, amountCop);
         },
+        // Si Pollar rechazó el depósito (p. ej. tope diario de su sandbox), la cuenta actual ya no
+        // sirve: se descarta y se crea una nueva desde cero, sin el límite ya gastado.
+        onNeedFreshWallet: async () => {
+          forgetDemo("pagar");
+          demo = null;
+          const fresh = await createDemo("pagar", () => undefined);
+          payer = fresh;
+          return fresh;
+        },
       });
       root.replaceChildren(step);
       void readyPayer(() => undefined).then((from) => {
