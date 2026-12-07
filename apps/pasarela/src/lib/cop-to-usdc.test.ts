@@ -42,7 +42,7 @@ vi.mock("./network", async (orig) => ({
 }));
 
 import { POLLAR } from "./pollar";
-import { convertCopToUsdc } from "./cop-to-usdc";
+import { convertCopToUsdc, usdcToRegister } from "./cop-to-usdc";
 
 const kp = Keypair.random();
 const wallet = { kind: "demo" as const, publicKey: kp.publicKey(), sign: vi.fn(async (xdr: string) => xdr) };
@@ -128,6 +128,21 @@ describe("convertir COP de Pollar a USDC", () => {
     horizonMock.submitThrows = true;
     horizonMock.usdcAfter = "0";
     await expect(convertCopToUsdc(wallet, "20000")).rejects.toThrow(/no aceptó|dinero sigue/i);
+  });
+});
+
+describe("cuánto se registra en Truway", () => {
+  it("si el mercado de prueba entrega de más, registra el equivalente de los pesos con la TRM", () => {
+    // $4.550 a la TRM de $3.523,12 son 1,29 dólares, aunque el mercado de testnet entregó 10,92.
+    expect(usdcToRegister("4550", "10.9200000", "3523.12")).toBe("1.291469");
+  });
+
+  it("si el mercado entrega menos que el equivalente, registra lo que llegó", () => {
+    expect(usdcToRegister("4550", "1.0000000", "3523.12")).toBe("1");
+  });
+
+  it("los pesos de una donación completa del sandbox ($19.400) dan 5,51 dólares", () => {
+    expect(usdcToRegister("19400", "48.1000000", "3523.12")).toBe("5.5064829");
   });
 });
 

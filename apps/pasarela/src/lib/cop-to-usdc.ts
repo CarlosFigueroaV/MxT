@@ -1,4 +1,5 @@
 import { Asset, BASE_FEE, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { fromStroops, pesosToUsdc, toStroops } from "./amounts";
 import { ASSETS, NETWORK, horizon } from "./network";
 import { POLLAR } from "./pollar";
 import type { Wallet } from "../wallet/types";
@@ -14,6 +15,19 @@ export interface Converted {
   cop: string;
   /** USDC recibidos. */
   usdc: string;
+}
+
+/**
+ * Dólares digitales que se registran en Truway por los pesos que pagó la persona: su equivalente
+ * con la tasa del día (la TRM). En testnet el mercado de COP a USDC tiene precios arbitrarios y a
+ * veces entrega varias veces más: registrarlo todo haría que $4.550 subieran la meta como $38.500.
+ * El sobrante se queda en la cuenta de prueba de quien dona. Si el mercado entregó menos que el
+ * equivalente, se registra lo que llegó.
+ */
+export function usdcToRegister(copPaid: string, usdcReceived: string, copPerUsd: string): string {
+  const atRate = pesosToUsdc(toStroops(copPaid), copPerUsd);
+  const received = toStroops(usdcReceived);
+  return fromStroops(received < atRate ? received : atRate);
 }
 
 const NO_ROUTE = "No encontramos una ruta de cambio de COP a USDC. Prueba con otro monto.";
