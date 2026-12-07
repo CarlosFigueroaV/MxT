@@ -1,7 +1,8 @@
 # Decisiones de producto de la pasarela
 
 Este documento cubre las tareas T42, T43 y T44 del tablero (`TAREAS.md`). La T42 ya quedó
-decidida y hecha. La T43 y la T44 son propuestas: necesitan que Truway decida.
+decidida y hecha. La T43 está hecha en la demostración, pero llevarla a producción necesita que
+Truway decida. La T44 es una propuesta que también espera esa decisión.
 
 ## T42. Historial del panel: decidido y hecho
 
