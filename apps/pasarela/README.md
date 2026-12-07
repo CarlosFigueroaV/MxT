@@ -89,9 +89,18 @@ Fundación                         Red Stellar (testnet)                   Perso
   (`lib/foundation.ts`: `mxt:name` y `c:<código>`), así que desde otro equipo reaparecen. Alternativa sin
   correo: `#/codigo`, con el código de acceso (la llave de la cuenta) que "Mi fundación" puede mostrar.
   La contraseña no se puede recuperar.
-- **Cómo paga quien dona:** "Cuenta de prueba" (se crea sola) o "Mi billetera" (Freighter). Con la
-  billetera, `wallet/prepare-wallet.ts` la deja lista: saldo de Friendbot si la cuenta no existe,
-  activa los dólares digitales (firma la persona) y avisa si no le alcanzan para donar en USDC.
+- **Cómo paga quien dona: en pesos, por Pollar.** En las campañas con tesorería (todas las que se
+  crean en "Recibir donaciones") solo se escribe el monto y se pulsa Donar; la cuenta de prueba se
+  crea sola. `lib/pollar.ts` habilita en esa cuenta los pesos digitales de Pollar (COP), se
+  autentica con el ancla (SEP-10) y prepara un depósito interactivo (SEP-24) por el monto en pesos:
+  entre $4.000 y $20.000 por pago, y unos $80.000 al día por cuenta (si Pollar avisa el tope, se
+  ofrece una cuenta de prueba nueva). La persona paga en la ventana de Pollar, donde la
+  transferencia bancaria se simula, y la app espera a que lleguen los COP. `lib/cop-to-usdc.ts` los
+  cambia a USDC (*path payment strict send*) y `usdcToRegister` registra en Truway el equivalente
+  de esos pesos con la TRM, no lo que dé el mercado de prueba, cuyos precios son arbitrarios.
+  Pollar cobra 1 % + $400: de $20.000 llegan $19.400, y eso es lo que se agradece y se guarda en
+  Mis donaciones. Los enlaces sueltos, sin tesorería, siguen con "¿Con qué donas?" (XLM o USDC) y
+  una tarjeta de prueba que no cobra nada.
 - **Identificación del cobro:** cada cobro lleva un memo de texto `MxT-` + 6 caracteres.
 - **QR doble:** uno abre el checkout web (cámara del celular) y otro es un URI
   [SEP-7](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md)
