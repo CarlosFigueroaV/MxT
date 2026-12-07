@@ -80,8 +80,10 @@ pasar esos dólares digitales a pesos (T44).
 
 ## T44. Pago en pesos con Abroad Finance: propuesta, falta que Truway decida
 
-**Situación.** Hoy el peso solo se usa para mostrar montos. No hay retiro a una cuenta en COP. La
-API de Abroad Finance es solo de producción y no tiene sandbox.
+**Situación.** La entrada en pesos ya existe: quien dona paga en pesos en el sandbox de Pollar, que
+le entrega pesos digitales (COP), y la red de Stellar los cambia a USDC antes de registrar la
+donación (T54). Lo que falta es la salida: no hay retiro a una cuenta en pesos. La API de Abroad
+Finance es solo de producción y no tiene sandbox.
 
 **Propuesta: el retiro a pesos es un gasto de la tesorería.** No hace falta que la pasarela tenga
 credenciales de Abroad:
