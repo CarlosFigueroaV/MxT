@@ -7,10 +7,11 @@ Truway** (contrato `budget-treasury`, estándar Proof of Spend de este repositor
 
 La fundación crea su campaña con una **meta en pesos** (o **sin límite**) y comparte un enlace o
 QR. La persona donante abre el enlace, ve cuánto lleva la campaña, **elige libremente cuánto
-donar**, crea su cuenta de prueba en un clic (sin instalar nada) y dona con lo que tenga
-(XLM o USDC): Stellar convierte la moneda en el mismo pago (*path payment*). Cada donación se
-registra en Truway llamando a `fund(from, project, source, amount)` de la tesorería de la
-fundación, que emite el evento público `project_funded`.
+donar en pesos** y su cuenta de prueba se crea sola (sin instalar nada). **Paga en pesos en
+[Pollar](https://docs.pollar.xyz/)**, un ancla de Stellar en modo de pruebas que le entrega pesos
+digitales (COP) en su cuenta; la red de Stellar los cambia a dólares digitales (USDC, *path
+payment*) y la donación se registra en Truway llamando a `fund(from, project, source, amount)` de
+la tesorería de la fundación, que emite el evento público `project_funded`.
 
 > **Solo red de pruebas (testnet).** El dinero es de prueba y no vale nada real.
 
