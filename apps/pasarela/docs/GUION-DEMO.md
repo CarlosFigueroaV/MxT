@@ -37,6 +37,10 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 
 - **La red de pruebas tarda o no responde:** di "la red de pruebas a veces se demora" y enseña el
   comprobante que dejaste abierto. Es una donación real en testnet.
+- **Pollar avisa que superaste el tope:** cierra su ventana, vuelve a la pestaña de la donación y
+  pulsa **Probar con una cuenta de prueba nueva**. Luego **Abrir pasarela** otra vez.
+- **Pollar no abre o se queda cargando:** di "la pasarela de prueba a veces se demora", vuelve a
+  pulsar **Abrir pasarela** y, si sigue igual, enseña el comprobante que dejaste abierto.
 - **El QR no abre en el celular:** revisa que el celular tenga internet. Como respaldo, usa
   **Copiar enlace** y envíalo por WhatsApp.
 - **No carga el panel en vivo:** los eventos de la red se leen con unos segundos de retraso; recarga
