@@ -20,15 +20,24 @@ const NO_ROUTE = "No encontramos una ruta de cambio de COP a USDC. Prueba con ot
 const NETWORK_ERROR = "Hay un problema con la red de Stellar. Revisa tu conexión e inténtalo de nuevo.";
 const FAILED = "La red no aceptó el cambio de COP a USDC. Tu dinero sigue en tu cuenta.";
 
-export async function convertCopToUsdc(wallet: Wallet, amountCop: string): Promise<Converted> {
+export async function convertCopToUsdc(wallet: Wallet): Promise<Converted> {
   const server = horizon();
   const cop = new Asset("COP", POLLAR.copIssuer);
   const usdc = ASSETS.USDC.asset();
 
-  // La red busca cuánto USDC recibimos por `amountCop` COP, probando por los libros abiertos.
+  const account = await server.loadAccount(wallet.publicKey);
+  const before = balanceOf(account.balances, usdc);
+  // Pollar cobra comisión (1% + 400 fijos), así que el COP acreditado es menor al pedido. Si usamos
+  // `amountCop` aquí, el path payment falla con `op_underfunded` porque no hay saldo suficiente.
+  // Convertimos TODO el COP disponible en la cuenta.
+  const copDisponible = balanceOf(account.balances, cop).toFixed(7).replace(/\.?0+$/, "");
+  if (Number(copDisponible) <= 0) throw new Error("Aún no te llegó el COP de Pollar. Espera un momento y vuelve a intentar.");
+  const sendAmount = copDisponible;
+
+  // La red busca cuánto USDC recibimos por `sendAmount` COP, probando por los libros abiertos.
   let paths: { destination_amount: string; path: Array<{ asset_type: string; asset_code?: string; asset_issuer?: string }> }[];
   try {
-    const res = await server.strictSendPaths(cop, amountCop, [usdc]).call();
+    const res = await server.strictSendPaths(cop, sendAmount, [usdc]).call();
     paths = (res as unknown as { records: typeof paths }).records;
   } catch {
     throw new Error(NETWORK_ERROR);
@@ -43,12 +52,10 @@ export async function convertCopToUsdc(wallet: Wallet, amountCop: string): Promi
   const SLIPPAGE = 0.80;
   const destMin = (Number(best.destination_amount) * SLIPPAGE).toFixed(7);
 
-  const account = await server.loadAccount(wallet.publicKey);
-  const before = usdcBalance(account.balances, usdc);
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
     .addOperation(Operation.pathPaymentStrictSend({
       sendAsset: cop,
-      sendAmount: amountCop,
+      sendAmount,
       destination: wallet.publicKey,
       destAsset: usdc,
       destMin,
@@ -68,13 +75,13 @@ export async function convertCopToUsdc(wallet: Wallet, amountCop: string): Promi
   // El monto real recibido puede variar un poco del cotizado (slippage); se lee el balance después
   // de confirmar para registrar en Truway exactamente lo que llegó, no la estimación.
   const after = await server.loadAccount(wallet.publicKey);
-  const receivedAmt = usdcBalance(after.balances, usdc) - before;
+  const receivedAmt = balanceOf(after.balances, usdc) - before;
   if (receivedAmt <= 0) throw new Error(FAILED);
-  return { hash: hash ?? "", cop: amountCop, usdc: receivedAmt.toFixed(7) };
+  return { hash: hash ?? "", cop: sendAmount, usdc: receivedAmt.toFixed(7) };
 }
 
 /** Saldo de un activo en una lista de balances de Horizon, o 0 si la cuenta no lo tiene. */
-function usdcBalance(balances: Array<{ asset_code?: string; asset_issuer?: string; balance: string }>, asset: Asset): number {
+function balanceOf(balances: Array<{ asset_code?: string; asset_issuer?: string; balance: string }>, asset: Asset): number {
   const line = balances.find((b) => b.asset_code === asset.code && b.asset_issuer === asset.issuer);
   return line ? Number(line.balance) : 0;
 }

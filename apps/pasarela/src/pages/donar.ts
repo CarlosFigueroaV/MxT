@@ -221,7 +221,7 @@ export function donar(encoded: string): HTMLElement {
     const show = (step: string) => renderSteps(status, steps, steps.indexOf(step));
     try {
       show("Convirtiendo tus pesos digitales a dólares digitales");
-      const converted = await convertCopToUsdc(from, amountCop);
+      const converted = await convertCopToUsdc(from);
       donation.amount = converted.usdc;
       show("Registrando tu donación en Truway");
       const reg = await fundDonation(from, donation.treasury!, donation.campaign ?? donation.memo, donation.amount);
