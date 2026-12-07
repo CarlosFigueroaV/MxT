@@ -1,0 +1,2 @@
+var e=new Intl.RelativeTimeFormat(`es`,{numeric:`auto`});function t(t){let n=Math.round((new Date(t).getTime()-Date.now())/1e3);return n>-60?e.format(n,`second`):n>-3600?e.format(Math.round(n/60),`minute`):n>-86400?e.format(Math.round(n/3600),`hour`):e.format(Math.round(n/86400),`day`)}export{t};
+//# sourceMappingURL=time-ago-yB_EkEpE.js.map

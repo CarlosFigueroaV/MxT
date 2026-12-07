@@ -1,0 +1,2 @@
+import{a as e,r as t}from"./index-CRCTK2yo.js";function n(n=``){let r=t(`a`,{href:`#/`,class:`muted${n?` ${n}`:``}`},t(`span`,{"aria-hidden":`true`},`← `),`Volver`);return r.addEventListener(`click`,t=>{e()&&(t.preventDefault(),history.back())}),r}export{n as t};
+//# sourceMappingURL=back-link-g3u3S1lm.js.map
