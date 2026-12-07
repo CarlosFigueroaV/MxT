@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { payWithPollar } from "./pollar";
 
 // El recorrido completo en testnet: la fundación crea su campaña, alguien dona desde el enlace,
 // abre su comprobante y la donación aparece en el panel público. Nada de esto es simulado.
@@ -28,7 +29,7 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     return `./#/pagar/${shared.split("#/pagar/")[1]}`;
   });
 
-  const panel = await test.step("alguien dona $20.000 sin tener billetera", async () => {
+  const panel = await test.step("alguien dona $20.000 en pesos por Pollar sin tener billetera", async () => {
     await page.goto(link);
     await expect(page.getByText("Fundación E2E", { exact: true })).toBeVisible();
     await expect(page.locator(".goal")).toContainText("de $1.000.000");
@@ -37,12 +38,11 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     const donate = page.getByRole("button", { name: "Donar $20.000" });
     await expect(donate).toBeEnabled();
     await donate.click();
-    // Antes de donar se "paga" con una tarjeta: no cobra nada y no guarda nada de la tarjeta.
-    await expect(page.getByLabel("Número de tarjeta")).toBeVisible();
-    await page.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
-    await page.getByRole("button", { name: "Pagar $20.000" }).click();
-    await expect(page.getByRole("heading", { name: "¡Gracias por donar $20.000!" })).toBeVisible({ timeout: 150_000 });
-    await expect(page.getByRole("heading", { name: "¡Gracias por donar $20.000!" })).toBeFocused();
+    // Se paga en pesos en el sandbox de Pollar. Llegan $19.400 tras su comisión y eso es lo que se dona.
+    await payWithPollar(page);
+    const thanks = page.getByRole("heading", { name: "¡Gracias por donar $19.400!" });
+    await expect(thanks).toBeVisible({ timeout: 150_000 });
+    await expect(thanks).toBeFocused();
     await expect(page.getByText("Tu donación quedó registrada en Truway")).toBeVisible();
     return page.getByRole("link", { name: "Ver todas las donaciones de la campaña" }).getAttribute("href");
   });
@@ -75,7 +75,7 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     await expect(card.getByRole("button", { name: "Retirar", exact: true })).toBeDisabled();
     // Lo recaudado sigue contando: retirar no baja la meta.
     await page.reload();
-    await expect(page.locator(".fcampaign .goal-raised")).toHaveText("$20.000", { timeout: 90_000 });
+    await expect(page.locator(".fcampaign .goal-raised")).toHaveText("$19.400", { timeout: 90_000 });
     await expect(page.locator(".fcampaign")).toContainText("Todavía no hay nada para retirar", { timeout: 90_000 });
   });
 
@@ -87,7 +87,7 @@ test("campaña → enlace → donar → comprobante → panel → Mis donaciones
     const saved = page.locator(".saved-item");
     await expect(saved).toHaveCount(1);
     await expect(saved).toContainText("Fundación E2E");
-    await expect(saved).toContainText("$20.000");
+    await expect(saved).toContainText("$19.400");
     await saved.getByRole("link", { name: "Ver campaña" }).click();
     await expect(page.getByText("1 donación", { exact: true })).toBeVisible({ timeout: 90_000 });
     await page.getByRole("link", { name: "Volver", exact: true }).click();
