@@ -21,6 +21,10 @@ test("¿Con qué donas? se recorre con Tab y flechas, y se anuncia como grupo de
   const lumens = group.getByRole("radio", { name: /Lumens/ });
   await expect(usdc).toBeChecked();
   await expect(lumens).not.toBeChecked();
+  // Las flechas saltan la opción sin precio: se espera a que Horizon cotice los lumens, que con
+  // varias pruebas a la vez puede tardar o fallar una vez (se vuelve a cotizar cada 15 s).
+  await expect(lumens).toBeEnabled();
+  await expect(lumens).toContainText(/\d XLM/);
 
   // Tab entra al grupo una sola vez, por la opción elegida.
   for (let i = 0; i < 15 && !(await usdc.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
