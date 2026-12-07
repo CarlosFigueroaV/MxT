@@ -16,6 +16,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
   truway.campaignTotal.mockReset();
   truway.campaignDonations.mockReset();
+  localStorage.clear();
 });
 afterEach(() => {
   document.body.replaceChildren();
@@ -48,10 +49,26 @@ describe("campaña en vivo", () => {
     expect(el.textContent).toContain("50 %");
     expect(el.textContent).toContain("2 donaciones");
     const items = [...el.querySelectorAll(".feed-item")];
-    expect(items[0].textContent).toContain("Alguien donó $40.000");
+    // El contrato solo guarda USDC; sin el monto real guardado localmente no se inventa un peso
+    // (podría no corresponder a la tasa con la que esa persona pagó realmente, p. ej. vía Pollar).
+    expect(items[0].textContent).toContain("Alguien donó 10,00 dólares digitales");
     expect(items[0].textContent).toContain("GAMF…GMKW");
     expect(items[0].querySelector("a")!.getAttribute("href")).toBe("#/recibo/t1");
     expect(items[1].textContent).toContain("hace 3 horas");
+  });
+
+  it("si la donación fue hecha desde este navegador, muestra el peso real pagado (no el recalculado con la tasa de hoy)", async () => {
+    const HASH = "cb0fd8774dbcf45bab5355dae383b06eb0ad818c2d6fe2371bbef21755401f04";
+    const { saveDonation } = await import("../lib/my-donations");
+    saveDonation({ hash: HASH, label: "$19.400", foundation: "F", cause: "C", at: "2026-12-05T11:59:30Z", panel: `#/panel/${TREASURY}/MxT-AB23CD` });
+    truway.campaignTotal.mockResolvedValue(usdc(10));
+    truway.campaignDonations.mockResolvedValue({ donations: [donation(10, HASH, "2026-12-05T11:59:30Z")], latestLedger: 10 });
+    const el = campaignLive(TREASURY, "MxT-AB23CD");
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(0);
+    const item = el.querySelector(".feed-item")!;
+    expect(item.textContent).toContain("Alguien donó $19.400");
+    expect(item.textContent).not.toContain("$40.000");
   });
 
   it("cada 6 s pide solo lo nuevo y lo resalta", async () => {
@@ -65,7 +82,7 @@ describe("campaña en vivo", () => {
     await vi.advanceTimersByTimeAsync(6000);
     expect(truway.campaignDonations).toHaveBeenLastCalledWith(TREASURY, "MxT-AB23CD", 10);
     expect(el.textContent).toContain("2 donaciones");
-    expect(el.querySelector(".feed-item.new")!.textContent).toContain("$20.000");
+    expect(el.querySelector(".feed-item.new")!.textContent).toContain("5,00 dólares digitales");
   });
 
   it("por defecto no dibuja gráficas: el paso de compartir se queda compacto", async () => {

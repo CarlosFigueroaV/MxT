@@ -1,4 +1,5 @@
 import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "../lib/amounts";
+import { savedDonations } from "../lib/my-donations";
 import { FALLBACK_RATE, copPerUsd, describeRate } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
@@ -57,14 +58,22 @@ export function campaignLive(treasury: string, campaign: string, goal?: string, 
       list.replaceChildren(h("li", { class: "feed-empty muted" }, "Todavía no hay donaciones. ¡Comparte el enlace!"));
       return;
     }
+    // El contrato solo guarda USDC; recalcular pesos con la tasa de HOY puede dar un monto muy
+    // distinto al que esa persona realmente pagó (por ejemplo, vía Pollar con su propia tasa de
+    // testnet). Si la donación se hizo desde este navegador, usamos el monto real guardado; si no,
+    // mostramos el USDC (lo verificable en cadena) como dato principal, sin inventar un peso falso.
+    const mine = new Map(savedDonations().map((d) => [d.hash, d.label]));
     list.replaceChildren(
-      ...items.map((d) =>
-        h("li", { class: `feed-item${fresh.has(d.txHash) ? " new" : ""}` },
+      ...items.map((d) => {
+        const label = mine.get(d.txHash);
+        const titulo = label ? `Alguien donó ${label}` : `Alguien donó ${formatStroops(d.amount)} dólares digitales`;
+        return h("li", { class: `feed-item${fresh.has(d.txHash) ? " new" : ""}` },
           h("span", { class: "feed-dot", "aria-hidden": "true" }, "♥"),
           h("div", {},
-            h("strong", {}, `Alguien donó ${pesos(d.amount)}`),
+            h("strong", {}, titulo),
             h("div", { class: "muted" }, `${formatStroops(d.amount)} USDC · ${short(d.from)} · ${timeAgo(d.at)}`)),
-          h("a", { href: `#/recibo/${d.txHash}`, "aria-label": "Ver el comprobante de esta donación" }, "Ver"))),
+          h("a", { href: `#/recibo/${d.txHash}`, "aria-label": "Ver el comprobante de esta donación" }, "Ver"));
+      }),
     );
   };
 
