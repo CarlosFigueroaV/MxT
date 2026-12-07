@@ -19,10 +19,11 @@ export function costComparison(): HTMLElement {
         ...GATEWAY_REFERENCE.rates.map((r) => h("th", {}, r.method)))),
     h("tbody", {},
       ...rows.map((row) =>
+        // Cada celda lleva el nombre de su columna: en el celular la tabla se apila y lo muestra al lado.
         h("tr", {},
-          h("td", {}, pesos(Number(row.cop))),
-          h("td", { class: "cost-ours" }, `${pesos(row.ours)} (${row.oursPct.toFixed(1).replace(".", ",")} %)`),
-          ...row.gateway.map((g) => h("td", {}, `${pesos(g.cop)} (${g.pct.toFixed(2).replace(".", ",")} %)`))))));
+          h("td", { "data-label": "Donación" }, pesos(Number(row.cop))),
+          h("td", { class: "cost-ours", "data-label": "Esta pasarela" }, `${pesos(row.ours)} (${row.oursPct.toFixed(1).replace(".", ",")} %)`),
+          ...row.gateway.map((g) => h("td", { "data-label": g.method }, `${pesos(g.cop)} (${g.pct.toFixed(2).replace(".", ",")} %)`))))));
 
   return h("div", { class: "cost-comparison" },
     h("h3", {}, "Comisiones bajas"),

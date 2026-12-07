@@ -16,6 +16,11 @@ describe("comparación de costos frente a una pasarela tradicional", () => {
     expect(link).not.toBeNull();
   });
 
+  it("cada celda dice su columna, para apilar la tabla en el celular", () => {
+    const cells = [...costComparison().querySelectorAll("tbody tr:first-child td")];
+    expect(cells.map((td) => td.getAttribute("data-label"))).toEqual(["Donación", "Esta pasarela", "Nequi o Bancolombia", "Tarjeta", "PSE de otros bancos"]);
+  });
+
   it("explica que la comisión de esta pasarela es fija (1 % + 400 COP)", () => {
     const el = costComparison();
     expect(el.textContent).toMatch(/1 ?%.*400|400.*1 ?%/);
