@@ -12,7 +12,8 @@ export const TRUWAY = {
   demoTreasury: "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN",
   /** Fuente de financiación con la que se marcan todas las donaciones de la pasarela. */
   source: "donaciones-mxt",
-  explorerContract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`,
+  // Abre la pestaña de eventos: ahí se ve cada `project_funded`, el registro de cada donación.
+  explorerContract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}?filter=events`,
 } as const;
 
 /**

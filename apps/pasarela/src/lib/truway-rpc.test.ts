@@ -81,7 +81,7 @@ describe("cliente RPC", () => {
   it("es uno solo y apunta a testnet", () => {
     expect(sorobanRpc()).toBe(sorobanRpc());
     expect(TRUWAY.rpcUrl).toContain("testnet");
-    expect(TRUWAY.explorerContract("CABC")).toBe("https://stellar.expert/explorer/testnet/contract/CABC");
+    expect(TRUWAY.explorerContract("CABC")).toBe("https://stellar.expert/explorer/testnet/contract/CABC?filter=events");
   });
 });
 
