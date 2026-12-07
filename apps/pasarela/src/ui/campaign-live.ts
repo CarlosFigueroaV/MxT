@@ -4,6 +4,7 @@ import { FALLBACK_RATE, copPerUsd, describeRate } from "../lib/rates";
 import { campaignDonations, campaignTotal, type Donation } from "../lib/truway";
 import { goalProgress } from "../lib/goal";
 import { olderDonations } from "../lib/history";
+import { costComparison } from "./cost-comparison";
 import { h } from "./dom";
 import { donationCharts } from "./donation-charts";
 import { goalBar } from "./goal-bar";
@@ -34,6 +35,7 @@ export function campaignLive(treasury: string, campaign: string, goal?: string, 
   const older = h("p", { class: "muted feed-older", hidden: true });
   const el = h("section", { class: "campaign-live" },
     h("div", { class: "card total-card" }, h("p", { class: "muted" }, "Total donado"), totalEl, bar.el, usdEl, countEl, rateEl),
+    options.charts ? costComparison() : null,
     charts?.el,
     h("h2", {}, "Donaciones en vivo"),
     list,

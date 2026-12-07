@@ -13,3 +13,14 @@
 .feed-empty { padding: 16px; text-align: center; }
 .contract-note { font-size: 13px; color: var(--muted); text-align: center; }
 @keyframes arrive { from { transform: translateY(-12px) scale(0.97); opacity: 0; box-shadow: 0 0 0 4px var(--lime); } to { transform: none; opacity: 1; } }
+
+/* Comparación de costos: comisión fija de esta pasarela frente a una tradicional por porcentaje. */
+.cost-comparison { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius-sm); background: var(--surface); }
+.cost-comparison h3 { margin: 0; font-size: 16px; }
+.cost-comparison p { margin: 0; font-size: 14px; }
+.cost-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cost-table th, .cost-table td { padding: 8px 10px; text-align: right; }
+.cost-table th:first-child, .cost-table td:first-child { text-align: left; }
+.cost-table thead th { font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--surface-2); }
+.cost-table tbody tr:not(:last-child) td { border-bottom: 1px solid var(--surface-2); }
+.cost-ours { font-weight: 700; color: var(--ink); }

@@ -92,6 +92,17 @@ describe("campaña en vivo", () => {
     document.body.append(el);
     await vi.advanceTimersByTimeAsync(0);
     expect(el.querySelector(".insights")).toBeNull();
+    expect(el.querySelector(".cost-comparison")).toBeNull();
+  });
+
+  it("con gráficas, también muestra la comparación de costos frente a una pasarela tradicional", async () => {
+    truway.campaignTotal.mockResolvedValue(usdc(10));
+    truway.campaignDonations.mockResolvedValue({ donations: [donation(10, "t1", "2026-12-05T11:00:00Z")], latestLedger: 10 });
+    const el = campaignLive(TREASURY, "MxT-AB23CD", undefined, { charts: true });
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.querySelector(".cost-comparison")).not.toBeNull();
+    expect(el.textContent).toContain("Wompi");
   });
 
   it("con gráficas: las muestra vacías si no hay nada y se actualiza con cada donación nueva", async () => {
