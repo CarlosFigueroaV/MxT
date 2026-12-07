@@ -120,3 +120,4 @@ Santiago cambió la tarjeta de prueba por un pago en pesos de verdad con Pollar 
 | # | Tarea | Dueño | Estado |
 |---|---|---|---|
 | T52 | **Retirar lo recaudado.** Desde "Mi fundación", cada campaña puede retirar lo recaudado a la cuenta de la fundación (`lib/withdraw.ts`, `ui/withdraw-box.ts`): presupuesto y pago en la tesorería, cada uno propuesto y aprobado (4 transacciones). Lo recaudado que se muestra suma lo retirado, así la meta no baja. Es una simulación: pasar esos dólares digitales a pesos sigue pendiente (T44). Commits 84d9919, 6c339c6, dd0f5c2, 7a7ea2a, 5422c69; prueba de punta a punta en 7f36d2b | Santiago | [x] |
+| T53 | **Tarjeta de prueba antes de donar.** Un formulario de tarjeta que no cobra nada, para que donar se sienta como un pago conocido (`ui/card-form.ts`, 7ef2773; sin avisos de prueba desde a75c41a). Desde que llegó Pollar (T54), solo se usa en los enlaces sueltos, sin tesorería | Santiago | [x] |
