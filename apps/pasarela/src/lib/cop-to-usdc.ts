@@ -30,7 +30,9 @@ export async function convertCopToUsdc(wallet: Wallet): Promise<Converted> {
   // Pollar cobra comisión (1% + 400 fijos), así que el COP acreditado es menor al pedido. Si usamos
   // `amountCop` aquí, el path payment falla con `op_underfunded` porque no hay saldo suficiente.
   // Convertimos TODO el COP disponible en la cuenta.
-  const copDisponible = balanceOf(account.balances, cop).toFixed(7).replace(/\.?0+$/, "");
+  // `.toFixed(7)` deja la cadena con 7 decimales; el replace quita solo los ceros sobrantes
+  // DESPUÉS del punto, y luego el punto si queda suelto. Nunca toca la parte entera.
+  const copDisponible = balanceOf(account.balances, cop).toFixed(7).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
   if (Number(copDisponible) <= 0) throw new Error("Aún no te llegó el COP de Pollar. Espera un momento y vuelve a intentar.");
   const sendAmount = copDisponible;
 
