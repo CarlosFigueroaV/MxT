@@ -23,6 +23,7 @@ dependencias. Cada hallazgo corregido tiene su prueba.
 | 7 | **Llave secreta de la cuenta de prueba en el navegador** (`wallet/demo.ts`). Desde el commit 4a53a48 de Santiago vive en `localStorage` (antes en `sessionStorage`), para que la cuenta no se pierda al cerrar la pestaña. | Bajo en testnet | **Aceptado, solo para testnet.** Ver "Riesgos que quedan". | `demo.test.ts` |
 | 8 | **Freighter en la red real.** | — | **No hay.** `connectFreighter()` rechaza cualquier red que no sea testnet. | `freighter.test.ts` |
 | 9 | **Dependencias con vulnerabilidades conocidas.** | — | `npm audit`: 0 vulnerabilidades (incluidas las de desarrollo). | — |
+| 10 | **El reto de Pollar se firma sin revisarlo** (`lib/pollar.ts › authenticate`). Para entrar a Pollar (SEP-10), la cuenta de quien dona firma la transacción "reto" que manda el ancla, sin comprobar que sea solo un reto (número de secuencia 0, firmada por la llave de Pollar, solo operaciones `manage_data`). Si alguien controlara esa respuesta, podría hacer firmar un pago que vacíe la cuenta. | Bajo (la firma solo vale en testnet y la cuenta es de prueba) | **Pendiente.** Antes de firmar, validar el reto con `WebAuth.readChallengeTx` de `@stellar/stellar-sdk`, contra el `SIGNING_KEY` del `stellar.toml` de Pollar. Es obligatorio antes de usar un ancla en la red real. | — |
 
 ## Riesgos que quedan
 
