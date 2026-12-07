@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { payWithPollar } from "./pollar";
 
 // T39: cada pantalla, de 320 px (celular pequeño) a 1920 px (escritorio), sin desbordarse a lo
 // ancho. Guarda una captura por pantalla y ancho en test-results/ para revisarlas a ojo.
@@ -91,9 +92,9 @@ test("la pantalla de éxito no se desborda de 320 a 1920 px", async ({ page }, i
   const donate = page.getByRole("button", { name: "Donar $5.000" });
   await expect(donate).toBeEnabled({ timeout: 60_000 });
   await donate.click();
-  await page.getByRole("button", { name: "Usar la tarjeta de prueba" }).click();
-  await page.getByRole("button", { name: "Pagar $5.000" }).click();
-  await expect(page.getByRole("heading", { name: "¡Gracias por donar $5.000!" })).toBeVisible({ timeout: 150_000 });
+  await payWithPollar(page);
+  // Pollar cobra 1 % + $400: de $5.000 llegan $4.550, y eso es lo que se agradece.
+  await expect(page.getByRole("heading", { name: "¡Gracias por donar $4.550!" })).toBeVisible({ timeout: 150_000 });
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await checkWidth(page, info, "éxito", width);
