@@ -24,3 +24,15 @@
 .cost-table thead th { font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--surface-2); }
 .cost-table tbody tr:not(:last-child) td { border-bottom: 1px solid var(--surface-2); }
 .cost-ours { font-weight: 700; color: var(--ink); }
+/* En el celular las cinco columnas no caben: cada monto se vuelve un bloque, con el nombre de la
+   columna a la izquierda de cada valor (data-label). */
+@media (max-width: 480px) {
+  .cost-table thead { display: none; }
+  .cost-table, .cost-table tbody, .cost-table tr { display: block; }
+  .cost-table tbody tr { padding: 8px 0; }
+  .cost-table tbody tr:not(:last-child) { border-bottom: 1px solid var(--surface-2); }
+  .cost-table tbody tr:not(:last-child) td { border-bottom: 0; }
+  .cost-table td { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .cost-table td::before { content: attr(data-label); color: var(--muted); font-weight: 400; text-align: left; }
+  .cost-table td:first-child { font-weight: 700; }
+}
