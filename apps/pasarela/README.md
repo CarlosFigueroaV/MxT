@@ -121,7 +121,11 @@ apps/pasarela/
 │   │   ├── rates.ts          TRM oficial de hoy (datos.gov.co), tasa del mercado de respaldo
 │   │   ├── quotes.ts         cotización con strictReceivePaths de Horizon
 │   │   ├── payments.ts       construir y enviar el pago; errores en lenguaje claro
-│   │   └── listener.ts       escuchar pagos del comercio por memo
+│   │   ├── pollar.ts         pago en pesos: ancla Pollar en modo de pruebas (SEP-10 y SEP-24)
+│   │   ├── cop-to-usdc.ts    pesos digitales (COP) a USDC y cuánto registrar con la TRM
+│   │   ├── truway.ts         registrar la donación con fund() y leer la campaña de la tesorería
+│   │   ├── treasury.ts       crear la tesorería propia de la fundación (WASM oficial)
+│   │   └── withdraw.ts       retirar lo recaudado: propuesta y aprobación en la tesorería
 │   ├── wallet/               cuenta de prueba (demo) y Freighter
 │   ├── ui/                   helper de DOM, iconos SVG, componentes
 │   ├── pages/                inicio, cobrar, donar, panel, recibo
