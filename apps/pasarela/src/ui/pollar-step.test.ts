@@ -32,6 +32,17 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => vi.restoreAllMocks());
 
 describe("paso de pago con Pollar", () => {
+  it("antes de pagar dice cuánto cobra Pollar y cuánto le llega a la fundación, en pesos y en dólares", () => {
+    const { el } = make({ amountCop: "20000", copPerUsd: "3523.12" });
+    expect(el.querySelector(".pollar-breakdown")?.textContent).toMatch(
+      /^Pagas \$20\.000\. Pollar cobra \$600 de comisión, así que a la fundación le llegan \$19\.400 \(US\$5,5\d con la tasa de hoy\)\.$/);
+  });
+
+  it("sin tasa, el desglose queda solo en pesos", () => {
+    const { el } = make({ amountCop: "5000" });
+    expect(el.querySelector(".pollar-breakdown")?.textContent).toBe("Pagas $5.000. Pollar cobra $450 de comisión, así que a la fundación le llegan $4.550.");
+  });
+
   it("muestra el monto, el ancla y explica que es una pasarela real", () => {
     const { el } = make();
     expect(el.textContent).toContain("Pollar");
