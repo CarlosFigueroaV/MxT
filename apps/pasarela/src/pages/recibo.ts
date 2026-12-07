@@ -1,4 +1,5 @@
 import { STROOPS_PER_UNIT, formatStroops, mulDiv, roundPesos, toStroops } from "../lib/amounts";
+import { savedDonations } from "../lib/my-donations";
 import { NETWORK } from "../lib/network";
 import { ReceiptError, fetchReceipt, type Receipt } from "../lib/receipt";
 import { copPerUsd } from "../lib/rates";
@@ -23,7 +24,13 @@ async function copy(text: string): Promise<boolean> {
 }
 
 function voucher(receipt: Receipt, rate: string): HTMLElement {
-  const pesos = `$${formatStroops(roundPesos(mulDiv(receipt.amount, toStroops(rate), STROOPS_PER_UNIT)), 0)}`;
+  // El contrato solo guarda dólares digitales (USDC), nunca los pesos exactos que se pagaron. Si
+  // esta donación se hizo desde este navegador, usamos el monto en pesos tal como se mostró al
+  // donar (guardado en "Mis donaciones"); si no, se estima con la tasa de hoy y se avisa que es
+  // aproximado, porque pudo pagarse con otra tasa (por ejemplo, vía Pollar en otro momento).
+  const saved = savedDonations().find((d) => d.hash === receipt.hash);
+  const pesos = saved?.label ?? `$${formatStroops(roundPesos(mulDiv(receipt.amount, toStroops(rate), STROOPS_PER_UNIT)), 0)}`;
+  const pesosNote = saved ? null : h("p", { class: "muted" }, "Equivalente aproximado a la tasa de hoy; puede no coincidir con lo que pagaste.");
   const link = h("button", { class: "btn btn-ghost", type: "button" }, "Copiar enlace del comprobante");
   link.addEventListener("click", async () => {
     link.textContent = (await copy(location.href)) ? "¡Enlace copiado!" : "Copia el enlace desde la barra del navegador";
@@ -37,6 +44,7 @@ function voucher(receipt: Receipt, rate: string): HTMLElement {
       h("p", { class: "muted" }, "Donación"),
       h("div", { class: "amount" }, pesos),
       h("p", { class: "muted" }, `${formatStroops(receipt.amount)} dólares digitales · al cambio de hoy`),
+      pesosNote,
       h("dl", { class: "receipt-rows" },
         row("Fecha", WHEN.format(new Date(receipt.at))),
         row("De", external(NETWORK.explorerAccount(receipt.from), short(receipt.from), "Ver la cuenta de quien donó en Stellar")),

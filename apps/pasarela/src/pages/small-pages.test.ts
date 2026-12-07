@@ -20,6 +20,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   live.mockReset().mockImplementation(() => document.createElement("section"));
   fetchReceipt.mockReset();
+  localStorage.clear();
   vi.stubGlobal("IntersectionObserver", class {
     observe() {}
     unobserve() {}
@@ -139,6 +140,44 @@ describe("comprobante", () => {
     expect(el.querySelector(".amount")!.textContent).toBe("$6.000");
     expect(el.textContent).toContain("#6093729");
     expect(el.querySelector(`a[href$="${HASH}"]`)).not.toBeNull();
+  });
+
+  it("si la donación se hizo desde este navegador, muestra el monto real pagado, no el recalculado con la tasa de hoy", async () => {
+    // El contrato solo guarda USDC; si se pagó vía Pollar con una tasa interna distinta a la TRM
+    // oficial del día, recalcular con la tasa de hoy da un número que no corresponde a lo pagado
+    // (bug real: 22,80 USDC con TRM de hoy mostraba $80.300 cuando en realidad se pagaron $20.000).
+    saveDonation({ hash: HASH, label: "$20.000", foundation: "Fundación Luz", cause: "Útiles", at: "2026-12-06T19:33:00Z", panel: `#/panel/${TREASURY}/MxT-AB23CD` });
+    fetchReceipt.mockResolvedValue({
+      hash: HASH,
+      at: "2026-12-06T19:33:00Z",
+      ledger: 6115994,
+      from: "GBEA4ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LURIHL",
+      treasury: TREASURY,
+      amount: 228_000_000n, // 22,80 USDC
+      networkFee: 1018000n,
+    });
+    const el = recibo(HASH);
+    document.body.append(el);
+    await flush();
+    expect(el.querySelector(".amount")!.textContent).toBe("$20.000");
+    expect(el.textContent).not.toContain("aproximado");
+  });
+
+  it("sin donación guardada (otro dispositivo o navegador), estima con la tasa de hoy y lo avisa", async () => {
+    fetchReceipt.mockResolvedValue({
+      hash: HASH,
+      at: "2026-12-05T17:38:13Z",
+      ledger: 6093729,
+      from: "GAMFO5ECMCT5ABQSRAAALCPYWEWOZLO2PGUJGN6A7W6Z6ROXN6LNGMKW",
+      treasury: TREASURY,
+      amount: 15_000_000n,
+      networkFee: 840085n,
+    });
+    const el = recibo(HASH);
+    document.body.append(el);
+    await flush();
+    expect(el.querySelector(".amount")!.textContent).toBe("$6.000");
+    expect(el.textContent).toContain("aproximado");
   });
 
   it("copia el enlace del comprobante o explica cómo hacerlo", async () => {
