@@ -11,6 +11,10 @@ const PASSWORD = `Prueba-${stamp}-dos`;
 const FOUNDATION = "Fundación Dos Equipos";
 const CAUSE = `Prueba en dos equipos ${stamp}`;
 
+// La donación pasa por el sandbox de Pollar y la red de pruebas, que a veces tardan: un reintento
+// (con correo y fundación nuevos) evita que una demora suya se lea como una falla de la app.
+test.describe.configure({ retries: 1 });
+
 const newDevice = async (browser: Browser): Promise<Page> => (await browser.newContext()).newPage();
 
 /** Las cifras de Mi fundación como "Recaudado: $5.000 · Campañas: 1 · …", sin depender del diseño. */
