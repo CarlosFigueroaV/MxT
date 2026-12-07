@@ -25,6 +25,8 @@ a { color: var(--blue); }
   box-shadow: var(--shadow);
   backdrop-filter: blur(14px);
 }
+/* `hidden` siempre oculta: si no, un `display` de clase (como el de .btn) lo deja a la vista. */
+[hidden] { display: none !important; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 56px; padding: 0 30px; border: 0; border-radius: var(--pill);
