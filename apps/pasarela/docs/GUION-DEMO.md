@@ -51,6 +51,12 @@ Demo en vivo: https://carlosfigueroav.github.io/MxT/ (red de pruebas: el dinero 
 - **¿Es dinero real?** No. Todo corre en la red de pruebas de Stellar. Pasar a la red real es otro
   proyecto: exige auditar el contrato, revisar la parte legal y cambiar las cuentas de prueba por
   billeteras con fondos.
+- **¿Qué es Pollar?** Una pasarela conectada a Stellar (un "ancla"): recibe pesos por transferencia
+  bancaria y entrega pesos digitales (COP) en la cuenta de quien dona. Usamos su modo de pruebas, así
+  que la transferencia se simula. Después, la red de Stellar cambia esos pesos digitales por dólares
+  digitales (USDC) y eso es lo que llega a la tesorería de la fundación.
+- **¿Por qué doné $20.000 y dice $19.400?** Pollar cobra 1 % más $400 por pago. En Truway se
+  registra el equivalente en dólares de los $19.400 que llegaron, con la TRM del día.
 - **¿Dónde se guarda el registro?** En el contrato `budget-treasury` de Truway: cada donación emite
   el evento público `project_funded` (estándar Proof of Spend de este repositorio).
 - **¿Por qué los pesos cambian un poco?** Las donaciones viajan en dólares digitales (USDC) y los
