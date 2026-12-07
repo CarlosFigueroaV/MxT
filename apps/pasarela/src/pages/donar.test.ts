@@ -160,7 +160,7 @@ describe("Donar a una campaña de Truway", () => {
     expect(m.createDemo).toHaveBeenCalledWith("pagar", expect.any(Function));
     expect(m.startDeposit).toHaveBeenCalledOnce();
     // El sandbox de Pollar sólo acepta hasta 20.000 COP por depósito; el monto se limita a eso.
-    expect(m.convertCopToUsdc).toHaveBeenCalledWith(wallet);
+    expect(m.convertCopToUsdc).toHaveBeenCalledWith(wallet, "20000");
     expect(m.fundDonation).toHaveBeenCalledWith(wallet, TREASURY, "MxT-AB23CD", "12.5");
     expect(m.celebrate).toHaveBeenCalledOnce();
     // El pedido era $50.000 pero el sandbox topa en 20.000 COP: el saludo refleja lo real convertido.

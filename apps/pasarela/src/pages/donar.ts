@@ -184,7 +184,7 @@ export function donar(encoded: string): HTMLElement {
         onPaid: () => {
           if (!payer) return;
           root.replaceChildren(...screen);
-          void startDonationWithCop(payer);
+          void startDonationWithCop(payer, amountCop);
         },
       });
       root.replaceChildren(step);
@@ -215,7 +215,7 @@ export function donar(encoded: string): HTMLElement {
   }
 
   /** Flujo real tras pagar en Pollar: convertir COP a USDC y registrar la donación en Truway. */
-  async function startDonationWithCop(from: Wallet): Promise<void> {
+  async function startDonationWithCop(from: Wallet, amountCop: string): Promise<void> {
     if (!destAmount) return;
     btn.disabled = true;
     const donation: Charge = { ...charge, amount: destAmount };
@@ -223,7 +223,7 @@ export function donar(encoded: string): HTMLElement {
     const show = (step: string) => renderSteps(status, steps, steps.indexOf(step));
     try {
       show("Convirtiendo tus pesos digitales a dólares digitales");
-      const converted = await convertCopToUsdc(from);
+      const converted = await convertCopToUsdc(from, amountCop);
       donation.amount = converted.usdc;
       show("Registrando tu donación en Truway");
       const reg = await fundDonation(from, donation.treasury!, donation.campaign ?? donation.memo, donation.amount);

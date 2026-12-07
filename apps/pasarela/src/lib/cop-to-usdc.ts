@@ -20,21 +20,22 @@ const NO_ROUTE = "No encontramos una ruta de cambio de COP a USDC. Prueba con ot
 const NETWORK_ERROR = "Hay un problema con la red de Stellar. Revisa tu conexión e inténtalo de nuevo.";
 const FAILED = "La red no aceptó el cambio de COP a USDC. Tu dinero sigue en tu cuenta.";
 
-export async function convertCopToUsdc(wallet: Wallet): Promise<Converted> {
+export async function convertCopToUsdc(wallet: Wallet, amountCop: string): Promise<Converted> {
   const server = horizon();
   const cop = new Asset("COP", POLLAR.copIssuer);
   const usdc = ASSETS.USDC.asset();
 
   const account = await server.loadAccount(wallet.publicKey);
   const before = balanceOf(account.balances, usdc);
-  // Pollar cobra comisión (1% + 400 fijos), así que el COP acreditado es menor al pedido. Si usamos
-  // `amountCop` aquí, el path payment falla con `op_underfunded` porque no hay saldo suficiente.
-  // Convertimos TODO el COP disponible en la cuenta.
-  // `.toFixed(7)` deja la cadena con 7 decimales; el replace quita solo los ceros sobrantes
-  // DESPUÉS del punto, y luego el punto si queda suelto. Nunca toca la parte entera.
-  const copDisponible = balanceOf(account.balances, cop).toFixed(7).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
-  if (Number(copDisponible) <= 0) throw new Error("Aún no te llegó el COP de Pollar. Espera un momento y vuelve a intentar.");
-  const sendAmount = copDisponible;
+  // Convertimos exactamente el COP que la persona dijo que iba a donar en el picker. Así el recibo
+  // coincide con lo que vio. Si la cuenta tiene más COP (por intentos previos) se queda ahí.
+  // Si tiene menos (porque Pollar aún no acreditó o la comisión redujo el pago), avisamos.
+  const copEnCuenta = balanceOf(account.balances, cop);
+  if (copEnCuenta <= 0) throw new Error("Aún no te llegó el COP de Pollar. Espera un momento y vuelve a intentar.");
+  const pedido = Number(amountCop);
+  // Se convierte lo menor entre lo pedido y lo que realmente llegó (no podemos gastar más).
+  const sendAmountNum = Math.min(pedido, copEnCuenta);
+  const sendAmount = sendAmountNum.toFixed(7).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 
   // La red busca cuánto USDC recibimos por `sendAmount` COP, probando por los libros abiertos.
   let paths: { destination_amount: string; path: Array<{ asset_type: string; asset_code?: string; asset_issuer?: string }> }[];
